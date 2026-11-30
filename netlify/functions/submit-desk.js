@@ -6,8 +6,8 @@
 // team has been told.
 //
 // Order matters. The row is saved first and nothing after that can lose it.
-// Every later step (emails, CRM mirror, Spacebring set-up) records its own
-// failure and never turns a saved sign-up into an error for the person.
+// Every later step (emails, the lead-tracker copy, Spacebring set-up) records
+// its own failure and never turns a saved sign-up into an error for the person.
 
 const L  = require('./_lib');
 const T  = require('./_emails');
@@ -29,38 +29,47 @@ async function sendTwice(send, args, wait) {
   return { ok: Boolean(r) && !r.error && !r.skipped, skipped: Boolean(r && r.skipped), error: (r && r.error) || null };
 }
 
-// Mirror into Zoho so the CRM pipeline sees it. Never blocks the sign-up.
-async function mirrorToZoho(app, o, fetchFn) {
+// The same sign-up, copied into public.leads so the lead tracker sees it.
+// external_ref is the application reference, so a repeat within ten minutes
+// (or a retry after a failed copy) does not create a second lead.
+function deskLeadRow(app, o) {
+  const u = app.utm && typeof app.utm === 'object' ? app.utm : {};
+  const paid = Boolean(u.gclid || /cpc|paid|google_ads/i.test(u.utm_medium || ''));
+  return {
+    source: paid ? 'google_ads' : 'website',
+    source_detail: 'Desk sign-up',
+    landing_page: app.source_page || null,
+    product: 'hot_desk',
+    first_name: app.first_name || null,
+    last_name: app.last_name || null,
+    company: app.company_name || null,
+    email: app.email || null,
+    phone: app.phone || null,
+    preferred_date: app.preferred_start_date || null,
+    message: [
+      `Desk sign-up ${app.reference}`,
+      `Plan: ${app.plan}`,
+      o ? `Price: ${D.rand(o.price)} a month excl. VAT${o.discounted ? ` (${o.percentOff}% off for ${o.months} months)` : ''}` : '',
+      app.preferred_start_date ? `Preferred start: ${app.preferred_start_date}` : '',
+      'Signed up through the desk sign-up form. No documents required.',
+    ].filter(Boolean).join('\n'),
+    utm_source: u.utm_source || null,
+    utm_medium: u.utm_medium || null,
+    utm_campaign: u.utm_campaign || null,
+    utm_term: u.utm_term || null,
+    utm_content: u.utm_content || null,
+    gclid: u.gclid || null,
+    external_ref: app.reference || null,
+  };
+}
+
+// Never blocks the sign-up. A row without an email is not a lead we can use.
+async function copyDeskLead(io, app, now) {
+  if (!app || !app.email || !io.insertLead) return;
   try {
-    const body = new URLSearchParams({
-      xnQsjsdp: '3bab74f7e8aba6be99b9d1863cff751310a973b2c6f80cb471b7a4eede332658',
-      xmIwtLD: 'bdb9fc7c567f2c2566b234583069f587376dc60a5539756d51c3e410227569ad393d23a4d15100a62a79b7c7a7284819',
-      actionType: 'TGVhZHM=',
-      returnURL: 'https://www.villagehub.co.za/',
-      'First Name': app.first_name,
-      'Last Name':  app.last_name,
-      Email:        app.email,
-      Phone:        app.phone,
-      Company:      app.company_name || '',
-      'Lead Source': 'Website - Application Form',
-      Description: [
-        `Plan Interest: ${app.plan}`,
-        `Desk sign-up reference: ${app.reference}`,
-        `Price: ${D.rand(o.price)} a month excl. VAT${o.discounted ? ` (${o.percentOff}% off for ${o.months} months)` : ''}`,
-        app.preferred_start_date ? `Preferred start: ${app.preferred_start_date}` : '',
-        'Signed up through the desk sign-up form. No documents required.',
-      ].filter(Boolean).join('\n'),
-    });
-    await (fetchFn || fetch)('https://crm.zoho.com/crm/WebToLeadForm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-      redirect: 'manual',
-    });
-    return true;
+    await io.insertLead(deskLeadRow(app, D.offer(app.plan, now)));
   } catch (err) {
-    console.error('Zoho mirror failed (non-blocking):', err.message);
-    return false;
+    console.error('submit-desk lead copy failed (non-blocking):', err.message);
   }
 }
 
@@ -82,8 +91,11 @@ async function run(payload, io) {
   try {
     const tenMinutesAgo = new Date(now.getTime() - 10 * 60_000).toISOString();
     const dupes = await io.select('applications',
-      `type=eq.desk&email=eq.${encodeURIComponent(row.email)}&plan=eq.${encodeURIComponent(row.plan)}&created_at=gte.${tenMinutesAgo}&select=id,reference,plan&order=created_at.desc&limit=1`);
+      `type=eq.desk&email=eq.${encodeURIComponent(row.email)}&plan=eq.${encodeURIComponent(row.plan)}&created_at=gte.${tenMinutesAgo}` +
+      '&select=id,reference,plan,type,first_name,last_name,email,phone,company_name,preferred_start_date,source_page,utm' +
+      '&order=created_at.desc&limit=1');
     if (dupes && dupes.length) {
+      await copyDeskLead(io, dupes[0], now);
       return { status: 200, body: { reference: dupes[0].reference, plan: dupes[0].plan, already_received: true } };
     }
     const hourAgo = new Date(now.getTime() - 3600_000).toISOString();
@@ -149,8 +161,8 @@ async function run(payload, io) {
     });
   }
 
-  // 4. CRM mirror, then Spacebring. Neither can undo the sign-up.
-  await io.mirror(app, o);
+  // 4. Lead tracker, then Spacebring. Neither can undo the sign-up.
+  await copyDeskLead(io, app, now);
 
   let onboarding = null;
   if (io.provisioning.mode() !== 'off' && io.provisioning.planMapped(app.plan)) {
@@ -181,7 +193,7 @@ function liveIo() {
     update: (table, filter, patch) => L.updateRows(table, filter, patch),
     log: (id, type, actor, detail) => L.logEvent(id, type, actor, detail),
     send: (args) => L.sendEmail(args),
-    mirror: (app, o) => mirrorToZoho(app, o),
+    insertLead: (row) => L.insertLead(row),
     staffEmails: L.STAFF_EMAILS,
     notifyEmail: L.NOTIFY_EMAIL,
     siteUrl: L.SITE_URL,
@@ -215,4 +227,4 @@ exports.handler = async function (event) {
 
 exports.run = run;
 exports.sendTwice = sendTwice;
-exports.mirrorToZoho = mirrorToZoho;
+exports.deskLeadRow = deskLeadRow;

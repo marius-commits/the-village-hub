@@ -696,7 +696,7 @@
       var plan = params.get('plan'), sel = document.getElementById('pl-interest');
       if (plan && sel) { for (var i = 0; i < sel.options.length; i++) { if (sel.options[i].value.toLowerCase().indexOf(plan.toLowerCase()) !== -1) { sel.value = sel.options[i].value; break; } } }
 
-      // Lead form -> Netlify function -> Zoho
+      // Lead form -> Netlify function -> public.leads
       var form = document.getElementById('pricing-lead');
       form.addEventListener('submit', async function (e) {
         e.preventDefault();

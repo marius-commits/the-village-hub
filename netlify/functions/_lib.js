@@ -101,6 +101,27 @@ async function insertRow(table, row) {
   return Array.isArray(rows) ? rows[0] : rows;
 }
 
+// A second copy of the same application or sign-up is the same enquiry.
+// leads_external_uniq is (source, external_ref). Null external_ref values
+// do not collide, so ordinary website enquiries can repeat.
+function duplicateLead(err) {
+  const message = err && err.message ? err.message : '';
+  return /23505|leads_external_uniq|duplicate key/i.test(message);
+}
+
+// Returns true when the row is stored, or was already stored. Returns false
+// when the insert failed for any other reason. Never throws.
+async function insertLead(row) {
+  try {
+    await insertRow('leads', row);
+    return true;
+  } catch (err) {
+    if (duplicateLead(err)) return true;
+    console.error('leads insert failed:', err.message);
+    return false;
+  }
+}
+
 async function updateRows(table, filter, patch) {
   return sb(`/rest/v1/${table}?${filter}`, {
     method: 'PATCH',
@@ -424,7 +445,7 @@ module.exports = {
   SUPABASE_URL, BUCKET, PLANS, REQUIRED_DOCS, ALLOWED_MIME, MAX_FILE_BYTES,
   NOTIFY_EMAIL, STAFF_EMAILS, MAIL_DESK_EMAILS, OWNER_EMAIL, SITE_URL, PUBLISHABLE_KEY,
   ok, bad, configured,
-  sb, insertRow, updateRows, selectRows, logEvent,
+  sb, insertRow, insertLead, duplicateLead, updateRows, selectRows, logEvent,
   createSignedUploadUrl, createSignedViewUrl, uploadObject, downloadObject, deleteObject,
   bearerToken, accessStatus, staffView, staffByEmail,
   requireStaff, gate, guard, readUser,

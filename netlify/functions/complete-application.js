@@ -1,8 +1,8 @@
 // POST /.netlify/functions/complete-application
 //
 // Phase 2. Called once the browser has finished uploading every document.
-// Confirms the files actually landed in storage, then sends the applicant
-// confirmation and the internal alert, and mirrors a lead into Zoho.
+// Confirms the files actually landed in storage, copies the enquiry into
+// public.leads, then sends the applicant confirmation and the internal alert.
 //
 // Verifying against storage rather than trusting the browser matters: a
 // half-uploaded application that emails "we have your documents" is worse
@@ -23,41 +23,61 @@ async function storedPaths(applicationId) {
   return new Set((items || []).map(i => `${prefix}/${i.name}`));
 }
 
-// Mirror the lead into Zoho so the CRM pipeline still sees it. Uses the
-// existing Web-to-Lead form, which is the only Zoho path that works without
-// OAuth credentials. Failure here never blocks the application.
-async function mirrorToZoho(app) {
-  try {
-    const body = new URLSearchParams({
-      xnQsjsdp: '3bab74f7e8aba6be99b9d1863cff751310a973b2c6f80cb471b7a4eede332658',
-      xmIwtLD: 'bdb9fc7c567f2c2566b234583069f587376dc60a5539756d51c3e410227569ad393d23a4d15100a62a79b7c7a7284819',
-      actionType: 'TGVhZHM=',
-      returnURL: 'https://the-village-hub.netlify.app/success',
-      'First Name': app.first_name,
-      'Last Name':  app.last_name,
-      Email:        app.email,
-      Phone:        app.phone,
-      Company:      app.company_name || app.institution || '',
-      'Lead Source': 'Website - Application Form',
-      Description: [
-        `Plan Interest: ${app.plan}`,
-        `Application reference: ${app.reference}`,
-        app.preferred_start_date ? `Preferred start: ${app.preferred_start_date}` : '',
-        'Submitted through the KYC application form. Documents are in Supabase.',
-      ].filter(Boolean).join('\n'),
-    });
+function leadDate(value) {
+  if (!value) return null;
+  const s = value instanceof Date ? value.toISOString() : String(value);
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+  return m ? m[1] : null;
+}
 
-    await fetch('https://crm.zoho.com/crm/WebToLeadForm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: body.toString(),
-      redirect: 'manual',
-    });
+// One leads row per finished application. external_ref is the application
+// reference, so finishing twice (a retry after a dropped response) does not
+// open a second lead. Desk sign-ups are copied from submit-desk instead.
+function applicationLeadRow(app) {
+  const utm = app.utm && typeof app.utm === 'object' ? app.utm : {};
+  const paid = Boolean(utm.gclid || /cpc|paid|google_ads/i.test(utm.utm_medium || ''));
+  const product = app.type === 'student' ? 'student'
+    : app.type === 'virtual_office' ? 'virtual_office'
+    : app.type === 'desk' ? 'hot_desk'
+    : 'other';
+  return {
+    source: paid ? 'google_ads' : 'website',
+    source_detail: 'Website - Application Form',
+    landing_page: app.source_page || null,
+    product,
+    first_name: app.first_name || null,
+    last_name: app.last_name || null,
+    company: app.company_name || app.institution || null,
+    email: app.email || null,
+    phone: app.phone || null,
+    preferred_date: leadDate(app.preferred_start_date),
+    message: [
+      `Application ${app.reference}`,
+      `Plan: ${app.plan}`,
+      app.preferred_start_date ? `Preferred start: ${leadDate(app.preferred_start_date) || app.preferred_start_date}` : '',
+      'Submitted through the application form. Documents are stored with the application.',
+    ].filter(Boolean).join('\n'),
+    utm_source: utm.utm_source || null,
+    utm_medium: utm.utm_medium || null,
+    utm_campaign: utm.utm_campaign || null,
+    utm_term: utm.utm_term || null,
+    utm_content: utm.utm_content || null,
+    gclid: utm.gclid || null,
+    external_ref: app.reference || null,
+  };
+}
+
+async function saveApplicationLead(app, insert) {
+  try {
+    return await insert(applicationLeadRow(app));
   } catch (err) {
-    console.error('Zoho mirror failed (non-blocking):', err.message);
+    console.error('complete-application lead copy failed:', err.message);
+    return false;
   }
 }
 
+exports.applicationLeadRow = applicationLeadRow;
+exports.saveApplicationLead = saveApplicationLead;
 exports.handler = async function (event) {
   if (event.httpMethod !== 'POST') return L.bad('Method Not Allowed', 405);
   if (!L.configured()) return L.bad('Applications are temporarily unavailable.', 503);
@@ -97,6 +117,15 @@ exports.handler = async function (event) {
       return L.bad(`These documents did not upload: ${missing.join(', ')}. Please try again.`, 422);
     }
 
+    // The lead tracker is the record the team works from. Record it before
+    // the emails, and again on a retry, so a dropped response can finish
+    // without a second lead. The visitor is not told this succeeded until
+    // that row is stored.
+    const recorded = await saveApplicationLead(app, (row) => L.insertLead(row));
+    if (!recorded) {
+      return L.bad('We have your documents, but we could not record the enquiry. Please try again, or email hello@villagehub.co.za.', 500);
+    }
+
     // Only email once. If the browser retries, do not spam the applicant.
     if (app.notified_at) {
       return L.ok({ reference: app.reference, already_complete: true });
@@ -115,8 +144,6 @@ exports.handler = async function (event) {
     await L.updateRows('applications', `id=eq.${app.id}`, { notified_at: new Date().toISOString() });
     await L.logEvent(app.id, 'documents_received', 'system', { documents: landed.map(d => d.doc_type) });
     await L.logEvent(app.id, 'emails_sent', 'system', { applicant: app.email, staff: L.STAFF_EMAILS });
-
-    await mirrorToZoho(app);
 
     return L.ok({ reference: app.reference, documents: landed.length });
   } catch (err) {
