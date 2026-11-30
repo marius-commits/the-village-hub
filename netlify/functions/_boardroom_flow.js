@@ -124,25 +124,39 @@ async function provision(b, d) {
       }
     }
 
-    // 3. Hold the room.
+    // 3. Hold the room, or book it on an existing member's plan (member rate applies).
     step = 'booking';
+    const onPlan = Boolean(sb(b).existing_member);
     if (!steps(b).booking) {
-      const booking = dry ? { id: fake('booking') } : await d.sb.createBooking({
+      const booking = dry ? { id: fake('booking'), status: onPlan ? 'confirmed' : 'tentative' } : await d.sb.createBooking({
         resourceRef: b.resource_ref, startDate: b.starts_at, endDate: b.ends_at,
         membershipRefOwner: sb(b).membership_ref,
-        title: holdTitle(b), memo: memo(b),
-        metadata: { vh_reference: b.reference, vh_hold: 'true', vh_guests: String(b.guests) },
+        title: onPlan ? paidTitle(b) : holdTitle(b), memo: memo(b),
+        sendUpdates: onPlan ? 'all' : 'none',
+        metadata: onPlan
+          ? { vh_reference: b.reference, vh_member: 'true', vh_hold: 'false', vh_guests: String(b.guests) }
+          : { vh_reference: b.reference, vh_hold: 'true', vh_guests: String(b.guests) },
       });
       if (!booking || !booking.id) throw new Error('Spacebring returned no booking id');
-      await save(b, { spacebring: { ...sb(b), booking_id: booking.id } }, d);
-      await record(b, 'booking', { dry }, d);
+      await save(b, { spacebring: { ...sb(b), booking_id: booking.id, booking_status: booking.status || null } }, d);
+      await record(b, 'booking', { dry, member: onPlan }, d);
+    }
+
+    const pr = priceOf(b);
+    if (onPlan) {
+      const confirmed = dry || (sb(b).booking_status || 'confirmed') === 'confirmed';
+      await save(b, {
+        status: dry ? 'received' : (confirmed ? 'confirmed' : 'held'),
+        paid_at: (!dry && confirmed) ? d.now().toISOString() : null,
+      }, d);
+      await d.store.log(b.id, dry ? 'dry_run_complete' : (confirmed ? 'member_confirmed' : 'member_held'), 'system', { member: true });
+      return { state: dry ? 'dry' : (confirmed ? 'confirmed' : 'held'), price: pr, member: true };
     }
 
     // 4. Draft the invoice, and check Spacebring's total against ours before
     //    it is issued. An issued invoice cannot be edited, so a VAT setting
     //    that is not what this code expects is caught here, not by a client.
     step = 'invoice';
-    const pr = priceOf(b);
     if (!steps(b).invoice) {
       const invoice = dry ? { id: fake('invoice'), totalAmount: pr.inclVat } : await d.sb.createInvoice({
         ...(sb(b).company_ref ? { companyRef: sb(b).company_ref } : { membershipRef: sb(b).membership_ref }),
@@ -187,8 +201,50 @@ async function provision(b, d) {
 }
 
 // One pass over a held booking. Returns { changed, state }.
+async function syncMemberHold(b, d) {
+  const now = d.now();
+  const pr = priceOf(b);
+  const refs = sb(b);
+  if (typeof d.sb.getBooking === 'function' && refs.booking_id) {
+    const booking = await d.sb.getBooking(refs.booking_id);
+    const status = booking && booking.status;
+    if (status === 'confirmed') {
+      await save(b, { status: 'confirmed', paid_at: now.toISOString(), spacebring: { ...refs, booking_status: status } }, d);
+      await d.store.log(b.id, 'member_confirmed', 'system', { member: true });
+      if (!steps(b).confirmed_mail) {
+        await record(b, 'confirmed_mail', { member: true }, d);
+        await d.mail.confirmed(b, pr, { member: true });
+        await d.mail.staffPaid(b, pr, { member: true });
+      }
+      return { changed: true, state: 'confirmed' };
+    }
+    if (status === 'canceled' || status === 'cancelled') {
+      await save(b, { status: 'cancelled', spacebring: { ...refs, booking_status: status } }, d);
+      await d.store.log(b.id, 'cancelled', 'system', { reason: 'member booking cancelled in Spacebring' });
+      return { changed: true, state: 'cancelled' };
+    }
+  }
+
+  const expires = new Date(b.hold_expires_at).getTime();
+  if (now.getTime() < expires) return { changed: false };
+  if (!d.autoRelease()) {
+    if (steps(b).lapse_alert) return { changed: false };
+    await record(b, 'lapse_alert', null, d);
+    await d.mail.staffLapsed(b, pr, { released: false });
+    return { changed: true, state: 'held' };
+  }
+  await save(b, { status: 'released' }, d);
+  try { await d.sb.cancelBooking(refs.booking_id); }
+  catch (err) { return stop(b, 'release_booking', err, d); }
+  await d.store.log(b.id, 'released', 'system', { member: true, invoice_voided: false });
+  await d.mail.released(b, pr);
+  await d.mail.staffLapsed(b, pr, { released: true, invoiceVoided: false });
+  return { changed: true, state: 'released' };
+}
+
 async function sync(b, d) {
   if (b.status !== 'held') return { changed: false };
+  if (sb(b).existing_member && !sb(b).invoice_id) return syncMemberHold(b, d);
   const now = d.now();
   const pr = priceOf(b);
   const refs = sb(b);

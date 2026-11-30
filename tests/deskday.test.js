@@ -92,17 +92,19 @@ test('the hold lasts 24 hours, or until 30 minutes before the desk, never under 
 
 // ---------- availability --------------------------------------------------
 
-test('seats: a slot is free while fewer than 8 seats are taken at every moment', () => {
-  const list = [...seats(7, '2026-11-30T07:00:00Z', '2026-11-30T09:00:00Z'), { start: '2026-11-30T08:00:00Z', end: '2026-11-30T10:00:00Z', seats: 1 }];
-  assert.equal(A.seatsUsed(list, '2026-11-30T06:00:00Z', '2026-11-30T12:00:00Z'), 8);
-  assert.equal(A.isFree('hour', list, '2026-11-30T08:00:00Z', '2026-11-30T09:00:00Z'), false);
-  assert.equal(A.isFree('hour', list, '2026-11-30T09:00:00Z', '2026-11-30T10:00:00Z'), true); // touching ends do not clash
+test('seats: a slot is free while fewer than 36 seats are taken at every moment on the shared floor', () => {
+  const almost = [...seats(35, '2026-11-30T07:00:00Z', '2026-11-30T09:00:00Z'), { start: '2026-11-30T08:00:00Z', end: '2026-11-30T10:00:00Z', seats: 1 }];
+  assert.equal(A.seatsUsed(almost, '2026-11-30T06:00:00Z', '2026-11-30T12:00:00Z'), 36);
+  assert.equal(A.isFree('hour', almost, '2026-11-30T08:00:00Z', '2026-11-30T09:00:00Z'), false);
+  assert.equal(A.isFree('hour', almost, '2026-11-30T09:00:00Z', '2026-11-30T10:00:00Z'), true); // touching ends do not clash
   assert.equal(A.seatsUsed([{ start: '2026-11-30T07:00:00Z', end: '2026-11-30T09:00:00Z', seats: 3 }], '2026-11-30T07:00:00Z', '2026-11-30T08:00:00Z'), 3);
+  const eight = seats(8, '2026-11-30T07:00:00Z', '2026-11-30T09:00:00Z');
+  assert.equal(A.isFree('hour', eight, '2026-11-30T07:00:00Z', '2026-11-30T08:00:00Z'), true);
 });
 
 test('the day view lists only what can really be booked', () => {
-  const full = seats(8, '2026-11-30T08:00:00Z', '2026-11-30T09:00:00Z'); // 10:00 to 11:00 SAST
-  const v = A.dayView(MON, { products: { hour: full, half: seats(8, '2026-11-30T11:00:00Z', '2026-11-30T15:00:00Z'), day: [] }, live: true }, NOW);
+  const full = seats(36, '2026-11-30T08:00:00Z', '2026-11-30T09:00:00Z'); // 10:00 to 11:00 SAST
+  const v = A.dayView(MON, { floor: full, products: { hour: full, half: [], day: [] }, live: true }, NOW);
   const starts = Object.fromEntries(v.hour.starts.map(s => [s.start, s.max_minutes]));
   assert.equal(starts['08:00'], 120);
   assert.equal(starts['09:00'], 60);
@@ -111,8 +113,8 @@ test('the day view lists only what can really be booked', () => {
   assert.equal(starts['11:00'], 180);
   assert.equal(starts['16:00'], 60);
   assert.equal(starts['16:30'], undefined);
-  assert.deepEqual(v.half.options.map(o => [o.key, o.free]), [['morning', true], ['afternoon', false]]);
-  assert.equal(v.day.free, true);
+  assert.deepEqual(v.half.options.map(o => [o.key, o.free]), [['morning', false], ['afternoon', true]]);
+  assert.equal(v.day.free, false);
 });
 
 test('today only offers what is far enough ahead, and weekends offer nothing', () => {
@@ -142,6 +144,43 @@ test('website bookings not yet in Spacebring still take a seat; old abandoned on
   assert.equal(A.isFree('hour', r.products.hour, '2026-11-30T07:00:00Z', '2026-11-30T08:00:00Z'), true);
 });
 
+
+test('the site notice states limited services, self-service desks and that Village Stay stays open', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'vh.js'), 'utf8');
+  assert.match(js, /19 December to 3 January/);
+  assert.match(js, /desks and private offices stay open/);
+  assert.match(js, /Boardrooms are closed over this period/);
+  assert.match(js, /Village Stay is open as usual/);
+  assert.match(js, /members\.villagehub\.co\.za/);
+});
+
+test('desks stay open over the holidays, including weekdays between 19 December and 3 January', () => {
+  assert.equal(D.isOpenDay('2026-12-18'), true);
+  assert.equal(D.isOpenDay('2026-12-21'), true); // Monday in the limited-service window
+  assert.equal(D.isOpenDay('2027-01-04'), true);
+  assert.equal(D.isOpenDay('2027-01-18'), true);
+  assert.equal(D.parse({ product: 'day', date: '2026-12-21', first_name: 'A', last_name: 'B', email: 'a@b.co.za', phone: '082 123 4567', terms_accepted: true, popia_consent: true }, NOW).error, undefined);
+  assert.equal(D.isLimitedServiceDate('2026-12-21'), true);
+  assert.equal(D.isLimitedServiceDate('2027-01-04'), false);
+  assert.match(D.limitedServiceDoorNote(), /Village app/);
+});
+
+test('bookings on other desk products count against the same 36 seats', async () => {
+  const io = {
+    now: () => NOW,
+    spacebringReady: () => true,
+    listBookings: async ({ resourceRef }) => resourceRef === D.FLOOR_RESOURCES.wanderer
+      ? seats(36, '2026-11-30T07:00:00Z', '2026-11-30T15:00:00Z').map(x => ({ startDate: x.start, endDate: x.end, seats: 1 }))
+      : [],
+    select: async () => [],
+  };
+  const r = await A.busy(MON, io);
+  assert.equal(r.floor.length, 36);
+  assert.equal(A.isFree('hour', r.floor, '2026-11-30T07:00:00Z', '2026-11-30T08:00:00Z'), false);
+  const v = A.dayView(MON, r, NOW);
+  assert.equal(v.day.free, false);
+});
+
 // ---------- submit ---------------------------------------------------------
 
 function submitIo(opts) {
@@ -157,7 +196,10 @@ function submitIo(opts) {
     insert: async (row) => { if (o.insertFails) throw new Error('db'); const b = { id: 'id' + (++n), reference: 'HD-2026-00' + (50 + n), created_at: NOW.toISOString(), spacebring: {}, steps: {}, ...row }; rows.push(b); return b; },
     update: async (id, patch) => Object.assign(rows.find(r => r.id === id) || {}, patch),
     log: async (id, type, actor, detail) => events.push([type, detail]),
-    busy: async () => ({ products: { hour: o.full ? seats(8, '2026-11-30T07:00:00Z', '2026-11-30T09:00:00Z') : [], half: [], day: [] }, live: true }),
+    busy: async () => {
+      const taken = o.full ? seats(36, '2026-11-30T07:00:00Z', '2026-11-30T09:00:00Z') : [];
+      return { products: { hour: taken, half: [], day: [] }, floor: taken, live: true };
+    },
     provision: async (b) => {
       if (o.provision) return o.provision(b);
       b.spacebring = { invoice_title: 'INV-77' }; b.status = 'held'; return { state: 'held' };
@@ -303,6 +345,21 @@ test('provision: a company invoice goes to the company', async () => {
   const { d, calls } = deps();
   await F.provision(b, d);
   assert.equal(calls.find(c => c[0] === 'createInvoice')[1].companyRef, 'co-1');
+});
+
+test('provision: an existing member is booked on their plan, with no website invoice', async () => {
+  const b = booking();
+  const { d, calls } = deps({ member: { id: 'mem-old', type: 'member' } });
+  const r = await F.provision(b, d);
+  assert.equal(r.state, 'confirmed');
+  assert.equal(r.member, true);
+  assert.deepEqual(calls.map(c => c[0]), ['checkAvailability', 'createBooking']);
+  assert.equal(b.status, 'confirmed');
+  assert.equal(b.spacebring.existing_member, true);
+  assert.equal(b.spacebring.invoice_id, undefined);
+  assert.doesNotMatch(calls[1][1].title, /HOLD unpaid/);
+  assert.equal(calls[1][1].sendUpdates, 'all');
+  assert.equal(calls[1][1].metadata.vh_member, 'true');
 });
 
 test('provision: no seat left means a clash and nothing booked', async () => {

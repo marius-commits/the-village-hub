@@ -66,7 +66,8 @@ async function run(payload, io) {
   // A seat has to be free right now.
   const date = D.sastDate(new Date(row.starts_at));
   const busy = await io.busy(date);
-  if (!A.isFree(row.product, busy.products[row.product], row.starts_at, row.ends_at, row.seats)) {
+  const taken = A.floorList(busy);
+  if (!A.isFree(row.product, taken, row.starts_at, row.ends_at, row.seats)) {
     return { status: 409, body: { code: 'taken', error: 'That slot has just filled up. Please choose another time.' } };
   }
   const pr = D.price(row.product, Math.round((new Date(row.ends_at) - new Date(row.starts_at)) / 60000));
@@ -84,6 +85,7 @@ async function run(payload, io) {
     try {
       const r = await io.provision(b);
       if (r.state === 'held') state = 'held';
+      else if (r.state === 'confirmed') state = 'confirmed';
       else if (r.state === 'dry') state = 'dry';
       else if (r.state === 'clash') return { status: 409, body: { code: 'taken', error: 'That slot filled up a moment ago. Please choose another time.' } };
       else if (r.state === 'attention') { state = 'attention'; attention = r.message; }
@@ -94,7 +96,11 @@ async function run(payload, io) {
   }
 
   const refs = b.spacebring || {};
-  const toPerson = state === 'held' ? E.held(b, pr, { invoiceTitle: refs.invoice_title, invoiceUrl: refs.invoice_pdf_url }) : E.received(b, pr);
+  const toPerson = state === 'held'
+    ? E.held(b, pr, { invoiceTitle: refs.invoice_title, invoiceUrl: refs.invoice_pdf_url })
+    : state === 'confirmed'
+      ? E.confirmed(b, pr, { member: Boolean(refs.existing_member) })
+      : E.received(b, pr);
   const toStaff = E.staffNew(b, pr, { state, message: attention, invoiceTitle: refs.invoice_title, existingMember: Boolean(refs.existing_member) });
   const [person, staff] = await Promise.all([
     sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
@@ -128,6 +134,7 @@ function liveIo() {
     now: () => new Date(),
     select: (query) => L.selectRows(Live.TABLE, query),
     listBookings: (args) => SB.listBookings(args),
+    getResource: (args) => SB.getResource(args),
     spacebringReady: () => SB.credentialsSet(),
   };
   return {

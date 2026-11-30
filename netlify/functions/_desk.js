@@ -13,6 +13,13 @@ const VAT = 0.15;
 // Sign-ups on the offer close at the end of this day, South African time.
 const OFFER_ENDS = '2026-12-31';
 const OFFER_MONTHS = 12;
+// One shared pool across DESK50 (Local, Resident) and PASS30 (Wanderer,
+// Visitor). Spacebring cannot natively share a cap across two coupons, so
+// the website enforces it. Offer applications started when the coupons
+// went live on 26 Nov 2026.
+const OFFER_SPOTS = 12;
+const OFFER_STARTED = '2026-11-26';
+const OFFER_DEAD_STATUSES = ['declined', 'rejected', 'spam', 'cancelled', 'withdrawn', 'failed'];
 
 // kind: 'pass'    a set number of desk days a month, booked day by day
 //       'monthly' a desk every working day
@@ -41,6 +48,27 @@ function sastDate(d) {
 
 function offerOpen(now) {
   return sastDate(now || new Date()) <= OFFER_ENDS;
+}
+
+function countsTowardOffer(row) {
+  if (!row || !PLANS[row.plan]) return false;
+  return !OFFER_DEAD_STATUSES.includes(String(row.status || '').toLowerCase());
+}
+
+// Application rows are the source of truth. Coupon redemptions, if known,
+// are a floor so a hand-applied coupon still counts toward the 12.
+function spotsTaken(rows, couponRedemptions) {
+  const fromApps = (rows || []).filter(countsTowardOffer).length;
+  const fromCoupons = Number(couponRedemptions) || 0;
+  return Math.max(fromApps, fromCoupons);
+}
+
+function spotsLeft(taken) {
+  return Math.max(0, OFFER_SPOTS - taken);
+}
+
+function spotsFullMessage() {
+  return 'The introductory offer of 12 spots is fully subscribed. WhatsApp us on 063 260 3513 to sign up at the standard price, or check back after 31 December.';
 }
 
 // Everything an email or a page needs to state the price of one plan.
@@ -150,6 +178,6 @@ function looksAutomated(payload) {
 
 module.exports = {
   PLANS, PLAN_TITLES, COUPON_REFS, OFFER_ENDS, OFFER_MONTHS, VAT,
-  offer, offerOpen, rand, round2, sastDate,
+  OFFER_SPOTS, OFFER_STARTED, OFFER_DEAD_STATUSES, offer, offerOpen, countsTowardOffer, spotsTaken, spotsLeft, spotsFullMessage, rand, round2, sastDate,
   validEmail, validPhone, startDate, clean, parse, looksAutomated,
 };

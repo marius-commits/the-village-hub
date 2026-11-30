@@ -35,6 +35,7 @@ function io(opts) {
     wait: async () => {},
     async select(table, query) {
       if (o.selectFails) throw new Error('db down');
+      if (/type=eq.desk/.test(query) && /created_at=gte/.test(query) && !/email=eq/.test(query)) return o.spots || [];
       if (/created_at=gte/.test(query) && /plan=eq/.test(query)) return o.duplicate ? [o.duplicate] : [];
       if (/created_at=gte/.test(query)) return o.recent || [];
       return rows;
@@ -326,6 +327,25 @@ test('with the automation off nothing is sent to Spacebring', async () => {
   assert.deepEqual(f.provisioned, []);
 });
 
+
+test('the twelfth offer sign-up is accepted and the thirteenth is refused', async () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => ({ id: 'a' + i, plan: i < 6 ? 'Village Local' : 'Village Wanderer', status: 'approved' }));
+  assert.equal(D.spotsTaken(twelve), 12);
+  assert.equal(D.spotsLeft(12), 0);
+  const declined = twelve.slice(0, 11).concat([{ id: 'x', plan: 'Village Local', status: 'declined' }]);
+  assert.equal(D.spotsTaken(declined), 11);
+  const f = io({ spots: twelve });
+  const r = await S.run(good({ plan: 'Village Visitor' }), f.api);
+  assert.equal(r.status, 409);
+  assert.match(r.body.error, /fully subscribed/);
+  assert.equal(f.rows.length, 0);
+});
+
+test('coupon redemptions are a floor on the shared 12-spot cap, across both offer codes', () => {
+  assert.equal(D.spotsTaken([{ plan: 'Village Local', status: 'approved' }], 12), 12);
+  assert.equal(D.OFFER_SPOTS, 12);
+});
+
 test('with the automation live a pass is set up in Spacebring straight away', async () => {
   const f = io({ mode: 'live' });
   const r = await S.run(good({ plan: 'Village Visitor' }), f.api);
@@ -335,15 +355,14 @@ test('with the automation live a pass is set up in Spacebring straight away', as
   assert.match(staff.html, /Nothing to do yet/);
 });
 
-test('the two monthly desks stay manual even when the automation is live', async () => {
+test('the two monthly desks are set up in Spacebring when the automation is live', async () => {
   for (const plan of ['Village Local', 'Village Resident']) {
     const f = io({ mode: 'live' });
     const r = await S.run(good({ plan }), f.api);
-    assert.deepEqual(f.provisioned, [], plan);
-    assert.equal(r.body.automated, false);
+    assert.deepEqual(f.provisioned, [plan], plan);
+    assert.equal(r.body.automated, true);
     const staff = f.sent.find(m => Array.isArray(m.to));
-    assert.match(staff.html, /Apply promo code <strong>DESK50<\/strong>/);
-    assert.match(staff.html, /Mark as activated/);
+    assert.match(staff.html, /Nothing to do yet/);
   }
 });
 
@@ -487,8 +506,9 @@ test('the real Spacebring call puts the coupon on the plan item', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'netlify', 'functions', '_spacebring.js'), 'utf8');
   assert.match(src, /grantedDiscounts: \[\{ coupon: \{ id: couponRef \} \}\]/);
   assert.ok(SB.PLAN_REFS['Village Wanderer'] && SB.PLAN_REFS['Village Visitor']);
-  assert.equal(SB.PLAN_REFS['Village Local'], undefined);
-  assert.equal(SB.PLAN_REFS['Village Resident'], undefined);
+  assert.ok(SB.PLAN_REFS['Village Local'] && SB.PLAN_REFS['Village Resident']);
+  assert.equal(SB.PLAN_REFS['Village Local'].id, 'c9e95102-e995-41e3-93ae-d3bf930ebc7a');
+  assert.equal(SB.PLAN_REFS['Village Resident'].id, 'ec24ae5e-4512-475e-82cb-51216e571c69');
 });
 
 test('a member who already exists stops the set-up and the team is told', async () => {

@@ -157,7 +157,42 @@
       if (!dismissed) setTimeout(function () { box.classList.add('is-nudging'); }, 14000);
       $('.vh-wa__close', box).addEventListener('click', function () { box.classList.remove('is-nudging'); try { sessionStorage.setItem('vh-nudge', '1'); } catch (e) {} });
     }
+    mountHolidayNotice();
     mountPromo();
+  }
+
+
+  /* ---------- limited-services notice, about 1 Dec 2026 through 3 Jan 2027 ---------- */
+  function mountHolidayNotice() {
+    var FROM = '2026-11-30T00:00:00+02:00';
+    var UNTIL = '2027-01-03T23:59:59+02:00';
+    var KEY = 'vh-notice-limited-2026';
+    var now = new Date();
+    if (now < new Date(FROM) || now > new Date(UNTIL)) return;
+    if (d.body.hasAttribute('data-no-promo') || /^\/admin/.test(location.pathname)) return;
+    if ($('.vh-notice')) return;
+    try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
+
+    var bar = el('div', 'vh-notice');
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-label', 'Limited services over the holidays');
+    bar.innerHTML =
+      '<div class="vh-notice__in">' +
+        '<span class="vh-notice__tag">Limited services</span>' +
+        '<span class="vh-notice__txt"><b>19 December to 3 January:</b> desks and private offices stay open, with self-service access through the <a href="https://members.villagehub.co.za">Village app</a>. Boardrooms are closed over this period. Village Stay is open as usual.</span>' +
+      '</div>' +
+      '<button class="vh-notice__x" aria-label="Dismiss this notice">&times;</button>';
+    d.body.insertBefore(bar, d.body.firstChild);
+    d.body.classList.add('vh-notice-on');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { bar.classList.add('is-in'); });
+    });
+    $('.vh-notice__x', bar).addEventListener('click', function () {
+      bar.classList.remove('is-in');
+      d.body.classList.remove('vh-notice-on');
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 400);
+    });
   }
 
   /* ---------- 50% off coworking promo banner ----------

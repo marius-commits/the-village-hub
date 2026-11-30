@@ -48,6 +48,14 @@ test('what a person must price goes to the quote route', () => {
   assert.deepEqual(B.parse(good({ guests: 20 }), NOW).reasons, ['more_than_12_guests']);
   assert.deepEqual(B.parse(good({ date: '2026-12-05' }), NOW).reasons, ['saturday']);
   assert.deepEqual(B.parse(good({ date: '2026-12-06' }), NOW).reasons, ['sunday']);
+  const closed = B.parse(good({ date: '2026-12-21' }), NOW); // Monday in the boardroom close
+  assert.equal(closed.error, B.closedMessage());
+  assert.equal(B.parse(good({ date: '2027-01-03' }), NOW).error, B.closedMessage());
+  assert.equal(B.parse(good({ date: '2026-12-18' }), NOW).error, undefined); // Friday before the close
+  assert.equal(B.parse(good({ date: '2027-01-04' }), NOW).error, undefined); // first weekday after it
+  const Av = require('../netlify/functions/_boardroom_availability');
+  assert.equal(Av.dayView('2026-12-21', { rooms: { boardroom: [], chamber: [] }, live: true }, NOW).bookable_online, false);
+  assert.equal(Av.dayView('2027-01-04', { rooms: { boardroom: [], chamber: [] }, live: true }, NOW).bookable_online, true);
   assert.deepEqual(B.parse(good({ start: '19:30' }), NOW).reasons, ['outside_hours']);
   assert.deepEqual(B.parse(good({ start: '06:30' }), NOW).reasons, ['outside_hours']);
   assert.deepEqual(B.parse(good({ start: '07:00' }), NOW).reasons, []); // online booking opens 07:00
@@ -343,14 +351,32 @@ test('provision: guest created without an app invite, room held, invoice checked
   assert.equal(b.spacebring.invoice_title, 'INV-0099');
 });
 
-test('provision: a returning person is reused, a company is invoiced as a company', async () => {
-  const d = deps({ membership: { id: 'old', type: 'member' } });
+test('provision: a returning guest is reused, a company is invoiced as a company', async () => {
+  const d = deps({ membership: { id: 'old', type: 'nonmember' } });
   const b = booking({ billing: 'company', company_name: 'Acme (Pty) Ltd', company_vat: '4123' });
   await F.provision(b, d);
   assert.deepEqual(names(d), ['findMembership', 'findCompany', 'createCompany', 'checkAvailability', 'createBooking', 'createInvoice', 'getInvoice', 'issueInvoice']);
-  assert.equal(b.spacebring.existing_member, true);
+  assert.equal(b.spacebring.existing_member, false);
   assert.equal(d.calls.find(c => c[0] === 'createInvoice')[1].companyRef, 'co1');
   assert.match(d.calls.find(c => c[0] === 'createBooking')[1].title, /Acme \(Pty\) Ltd/);
+});
+
+test('provision: an existing member is booked on their plan, with no website invoice', async () => {
+  const d = deps({ membership: { id: 'old', type: 'member' } });
+  const b = booking({ billing: 'company', company_name: 'Acme (Pty) Ltd', company_vat: '4123' });
+  const r = await F.provision(b, d);
+  assert.equal(r.state, 'confirmed');
+  assert.equal(r.member, true);
+  assert.deepEqual(names(d), ['findMembership', 'findCompany', 'createCompany', 'checkAvailability', 'createBooking']);
+  assert.equal(b.spacebring.existing_member, true);
+  assert.equal(b.status, 'confirmed');
+  assert.equal(b.spacebring.invoice_id, undefined);
+  const bk = d.calls.find(c => c[0] === 'createBooking')[1];
+  assert.match(bk.title, /Acme \(Pty\) Ltd/);
+  assert.doesNotMatch(bk.title, /HOLD unpaid/);
+  assert.equal(bk.sendUpdates, 'all');
+  assert.equal(bk.metadata.vh_member, 'true');
+  assert.equal(bk.metadata.vh_hold, 'false');
 });
 
 test('provision: Spacebring says 0 on create, the re-read total is what is checked', async () => {

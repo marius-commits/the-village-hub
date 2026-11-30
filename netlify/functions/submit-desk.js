@@ -108,6 +108,20 @@ async function run(payload, io) {
     console.error('duplicate check failed, allowing through:', err.message);
   }
 
+  // One shared pool of 12 offer spots across DESK50 and PASS30.
+  if (D.offerOpen(now)) {
+    try {
+      const since = D.OFFER_STARTED + 'T00:00:00+02:00';
+      const rows = await io.select('applications',
+        `type=eq.desk&created_at=gte.${since}&select=id,status,plan&limit=200`);
+      if (D.spotsLeft(D.spotsTaken(rows)) <= 0) {
+        return { status: 409, body: { code: 'offer_full', error: D.spotsFullMessage() } };
+      }
+    } catch (err) {
+      console.error('offer cap check failed, allowing through:', err.message);
+    }
+  }
+
   // 1. Save. If this fails the person is told plainly and nothing was sent.
   let app;
   try {

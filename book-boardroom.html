@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=3">
+  <link rel="stylesheet" href="/assets/vh.css?v=5">
   <style>
     body{ background:var(--vh-linen); }
     .hero-gradient{ background:linear-gradient(135deg,var(--vh-cream) 0%,var(--vh-sand) 100%); }
@@ -209,7 +209,7 @@
         <div>
           <label class="lbl" for="phone">Mobile number</label>
           <input class="field" type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="082 123 4567" required>
-          <p class="hint">Your Wi-Fi code comes by WhatsApp on the day.</p>
+          <p class="hint">Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
           <p class="err-msg">Please give a number we can reach you on.</p>
         </div>
       </div>
@@ -300,6 +300,8 @@
   function guests(){ var n = parseInt($('#guests').value, 10); return n >= 1 && n <= 60 ? n : null; }
   function duration(){ return parseInt($('#duration').value, 10); }
   function weekday(d){ return new Date(d + 'T12:00:00Z').getUTCDay(); }
+  var VH_CLOSED = [{ from: '2026-12-19', to: '2027-01-03' }];
+  function isClosedDate(d){ return VH_CLOSED.some(function(r){ return d >= r.from && d <= r.to; }); }
   function niceDate(d){ try{ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-ZA', { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }); }catch(e){ return d; } }
 
   // Durations: 1 hour to 11 hours in half-hour steps.
@@ -314,6 +316,7 @@
   function quoteWhy(){
     var d = $('#date').value, g = guests();
     if(!d) return null;
+    if(isClosedDate(d)) return null;
     var wd = weekday(d);
     if(g && g > MAX_ROOM) return 'Our two boardrooms seat up to 12. For ' + g + ' people we quote the open floor, which is available on Saturdays for corporate events of up to 60. Send the details and we come back with a quote within one business day.';
     if(wd === 6) return 'Saturdays are quoted, not booked online. Send the details and we come back with availability and a quote within one business day.';
@@ -322,6 +325,10 @@
     return null;
   }
   function isQuote(){ return Boolean(quoteWhy()); }
+  function closedWhy(){
+    var d = $('#date').value;
+    return d && isClosedDate(d) ? 'Boardrooms are closed from 19 December to 3 January. Desks stay open for self-service access. Please choose another date, or WhatsApp us on 063 260 3513.' : null;
+  }
 
   function fits(room, start, dur){
     if(start < OPEN || start + dur > CLOSE) return false;
@@ -408,11 +415,12 @@
 
   var reqId = 0;
   function loadDay(){
-    var d = $('#date').value, why = quoteWhy();
-    $('#quoteNote').hidden = !why; if(why) $('#quoteNote').textContent = why;
-    $('#manualTime').hidden = !why;
+    var d = $('#date').value, why = quoteWhy(), closed = closedWhy();
+    var note = closed || why;
+    $('#quoteNote').hidden = !note; if(note) $('#quoteNote').textContent = note;
+    $('#manualTime').hidden = !why || Boolean(closed);
     $('#pickFirst').hidden = Boolean(d && guests());
-    if(why || !d || !guests()){ $('#avail').hidden = true; state.day = null; if(why){ state.room = null; state.start = null; } renderSummary(); return; }
+    if(closed || why || !d || !guests()){ $('#avail').hidden = true; state.day = null; if(closed || why){ state.room = null; state.start = null; } renderSummary(); return; }
 
     $('#avail').hidden = false;
     if(state.day && state.day.date === d){ recheckSlot(); renderRooms(); renderSummary(); return; }
@@ -448,6 +456,12 @@
   function renderSummary(){
     var box = $('#summary'), btn = $('#send'), hint = $('#sendHint');
     var d = $('#date').value, g = guests(), dur = duration(), s = slot();
+    btn.disabled = Boolean(closedWhy());
+    if(closedWhy()){
+      btn.textContent = 'Choose another date'; hint.textContent = closedWhy();
+      box.textContent = closedWhy();
+      return;
+    }
     if(isQuote()){
       btn.textContent = 'Request my quote'; hint.textContent = 'No payment now. We reply within one business day.';
       if(!d || !g){ box.textContent = 'Choose a date and the number of people.'; return; }
@@ -487,6 +501,7 @@
   function validate(){
     var first = null, good = true;
     function fail(el){ good = false; if(!first) first = el; }
+    if(closedWhy()){ showErr($('#date')); fail($('#date')); }
     if(!$('#date').value){ showErr($('#date')); fail($('#date')); }
     if(!guests()){ showErr($('#guests')); fail($('#guests')); }
     if(!slot()){ $('#err-slot').style.display = 'block'; fail($('#avail').hidden ? $('#date') : $('#avail')); }
@@ -575,7 +590,10 @@
         $('#doneText').textContent = 'We will send you availability and a quote within one business day.';
       } else if(data.state === 'held'){
         $('#doneTitle').textContent = 'Your room is reserved';
-        $('#doneText').textContent = 'Your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT is on its way by email. Once it is paid, your booking is confirmed. On the day, we will WhatsApp you the Wi-Fi code.';
+        $('#doneText').textContent = 'Your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT is on its way by email. Once it is paid, your booking is confirmed. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).';
+      } else if(data.state === 'confirmed'){
+        $('#doneTitle').textContent = 'Your room is booked';
+        $('#doneText').textContent = 'The booking is on your Village Hub membership, so your member rate or credits apply. Spacebring will email you as usual. Your Wi-Fi code comes by WhatsApp once the booking is confirmed, usually immediately.';
       } else {
         $('#doneTitle').textContent = 'Thanks, we have your booking request';
         $('#doneText').textContent = 'We will reserve the room for you and email your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT, usually within an hour during office hours. Once it is paid, your booking is confirmed.';

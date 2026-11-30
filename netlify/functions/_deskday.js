@@ -3,12 +3,13 @@
 // boardroom (_boardroom.js): live availability from Spacebring, the desk is
 // held, an invoice goes out, payment confirms it.
 //
-// The three products are three hot desk resources in Spacebring, each with
-// its own seats. Ids, seat counts and prices were read from Spacebring on
-// 27 Nov 2026. Prices exclude 15% VAT, like every other Village Hub price.
+// The three walk-in products and the four member desk plans share one
+// 36-desk floor. Ids and prices were read from Spacebring on 27 Nov 2026.
+// Prices exclude 15% VAT, like every other Village Hub price.
 //
 // Online bookings follow the front desk: Monday to Friday, 08:00 to 17:00.
 
+const Closed = require('./_closed_days');
 const VAT = 0.15;
 const SAST_OFFSET_MS = 2 * 3600_000; // UTC+2, no daylight saving
 
@@ -48,6 +49,20 @@ const PRODUCTS = {
   },
 };
 const PRODUCT_KEYS = Object.keys(PRODUCTS);
+
+// Every desk product shares one 36-desk floor. Member plans count too.
+const FLOOR_SEATS = 36;
+const FLOOR_RESOURCES = {
+  hour:      PRODUCTS.hour.resourceRef,
+  half:      PRODUCTS.half.resourceRef,
+  day:       PRODUCTS.day.resourceRef,
+  wanderer:  process.env.SPACEBRING_DESK_WANDERER || '101d41b5-9ca9-4eed-85f0-f7e3c3f189ab',
+  visitor:   process.env.SPACEBRING_DESK_VISITOR  || 'add342f3-dabb-4aac-ae70-a315536fac31',
+  local:     process.env.SPACEBRING_DESK_LOCAL    || '62006d9a-9f27-44ac-9bdf-440656496788',
+  resident:  process.env.SPACEBRING_DESK_RESIDENT || 'fdf3d571-53ed-4a97-a728-0ea37a89315b',
+};
+// Locals and Residents occupy a seat every open day, whether they booked or not.
+const ASSIGNMENT_RESOURCES = ['local', 'resident'];
 
 const HALVES = {
   morning:   { key: 'morning',   label: 'Morning',   start: 8 * 60,  end: 12 * 60 },
@@ -118,7 +133,10 @@ function describe(b) {
   return `${h} ${h === 1 ? 'hour' : 'hours'}, ${slotText(b.starts_at, b.ends_at)}`;
 }
 
-function isOpenDay(dateStr) { const d = weekday(dateStr); return d >= 1 && d <= 5; }
+function isOpenDay(dateStr) {
+  const d = weekday(dateStr);
+  return d >= 1 && d <= 5 && !Closed.isDeskClosedDate(dateStr);
+}
 
 // The slot a choice books, as South African minutes, or { error }.
 // p: { product, date, start, duration_minutes, half }
@@ -132,6 +150,7 @@ function slotFor(p, now) {
   if (p.date > sastDate(new Date(at.getTime() + BOOK_AHEAD_DAYS * 86400_000))) {
     return { error: 'We take desk bookings up to three months ahead. Please choose an earlier date.' };
   }
+  if (Closed.isDeskClosedDate(p.date)) return { error: 'Online desk bookings are not available on that day. WhatsApp us on 063 260 3513.' };
   if (!isOpenDay(p.date)) return { error: 'Online desk bookings are for Monday to Friday. For a weekend, WhatsApp us on 063 260 3513.' };
 
   if (p.product === 'day') {
@@ -192,7 +211,7 @@ function parse(payload, now) {
   const email = clean(p.email, 160), phone = clean(p.phone, 40);
   if (!firstName || !lastName) return { error: 'Please give your first and last name.' };
   if (!validEmail(email || '')) return { error: 'Please give a valid email address. Your invoice goes there.' };
-  if (!validPhone(phone || '')) return { error: 'Please give a mobile number. Your Wi-Fi code comes by WhatsApp on the day.' };
+  if (!validPhone(phone || '')) return { error: 'Please give a mobile number. Your Wi-Fi code comes by WhatsApp on this number.' };
 
   const billing = p.billing === 'company' ? 'company' : 'personal';
   const companyName = clean(p.company_name, 160);
@@ -247,7 +266,8 @@ function autoRelease() { return String(process.env.DESK_AUTO_RELEASE || 'true').
 
 module.exports = {
   VAT, OPEN_MIN, CLOSE_MIN, STEP_MIN, MIN_LEAD_MIN, FULL_DAY_TODAY_UNTIL, BOOK_AHEAD_DAYS,
-  DAY_FROM, DAY_TO, PRODUCTS, PRODUCT_KEYS, HALVES,
+  DAY_FROM, DAY_TO, PRODUCTS, PRODUCT_KEYS, HALVES, FLOOR_SEATS, FLOOR_RESOURCES, ASSIGNMENT_RESOURCES,
+  isLimitedServiceDate: Closed.isLimitedServiceDate, limitedServiceDoorNote: Closed.limitedServiceDoorNote,
   round2, rand, clean, validEmail, validPhone, sastDate, sastMinutes, validDate, weekday,
   minutesOf, hhmm, instant, dayText, timeText, slotText, price, describe, isOpenDay,
   slotFor, holdExpiry, parse, looksAutomated, mode, autoRelease,
