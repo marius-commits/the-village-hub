@@ -10,14 +10,19 @@ const MAPS = 'https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7';
 function whoPays(b) { return b.billing === 'company' && b.company_name ? b.company_name : `${b.first_name} ${b.last_name}`; }
 function what(b) { return D.PRODUCTS[b.product] ? D.PRODUCTS[b.product].title : 'Hot desk'; }
 
-function bookingBox(b, pr) {
+function bookingBox(b, pr, opts) {
+  const o = opts || {};
   const lines = [
     `<strong>Reference</strong> ${esc(b.reference)}`,
     `<strong>Desk</strong> Hot desk, ${esc(what(b).toLowerCase())}`,
     `<strong>Date</strong> ${esc(D.dayText(b.starts_at))}`,
     `<strong>Time</strong> ${b.product === 'day' ? 'Full day. Front desk open 08:00 to 17:00' : esc(D.slotText(b.starts_at, b.ends_at))}`,
   ];
-  if (pr) lines.push(`<strong>Price</strong> ${D.rand(pr.exVat)} excl. VAT (${D.rand(pr.inclVat)} incl. VAT)`);
+  if (o.member) {
+    lines.push('<strong>Billing</strong> Booked on your Village Hub membership. Your plan, day passes or member rate apply. Spacebring emails you the usual confirmation, and an invoice only if something is payable.');
+  } else if (pr) {
+    lines.push(`<strong>Price</strong> ${D.rand(pr.exVat)} excl. VAT (${D.rand(pr.inclVat)} incl. VAT)`);
+  }
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.cream};border-left:3px solid ${BRAND.gold};border-radius:6px;margin:20px 0;">
     <tr><td style="padding:14px 16px;font:400 14px/1.7 Arial,sans-serif;color:${BRAND.ink};">${lines.join('<br>')}</td></tr></table>`;
 }
@@ -40,7 +45,7 @@ function held(b, pr, opts) {
       <p style="margin:0 0 14px;"><strong>Your invoice</strong> is made out to ${esc(whoPays(b))} and comes in a separate email from Spacebring, our booking system${o.invoiceTitle ? `, number <strong>${esc(o.invoiceTitle)}</strong>` : ''}. It shows how to pay.</p>
       ${o.invoiceUrl ? button(o.invoiceUrl, 'Open the invoice (PDF)') : ''}
       <p style="margin:0 0 14px;"><strong>We hold the desk until ${esc(holdText(b))}.</strong> If the invoice is not paid by then the desk opens up again.</p>
-      <p style="margin:0 0 14px;">Once you have paid we email your confirmation, and on the day your Wi-Fi code comes by WhatsApp to ${esc(b.phone)}.</p>
+      <p style="margin:0 0 14px;">Once you have paid we email your confirmation. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
       <p style="margin:0 0 6px;">Need to change something? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
     `, `Desk held for ${D.dayText(b.starts_at)}. Pay the invoice to confirm.`),
@@ -58,7 +63,7 @@ function received(b, pr) {
       <p style="margin:0 0 8px;"><strong>What happens next</strong></p>
       <p style="margin:0 0 6px;">1. We hold the desk and email your invoice, made out to ${esc(whoPays(b))}. During office hours that is usually within the hour.</p>
       <p style="margin:0 0 6px;">2. You pay the invoice. That confirms the booking.</p>
-      <p style="margin:0 0 14px;">3. On the day your Wi-Fi code comes by WhatsApp to ${esc(b.phone)}.</p>
+      <p style="margin:0 0 14px;">3. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
     `, `Desk booking ${b.reference} received. Your invoice follows.`),
@@ -70,7 +75,11 @@ function staffNew(b, pr, opts) {
   const o = opts || {};
   const name = `${b.first_name} ${b.last_name}`;
   let todo;
-  if (o.state === 'held') {
+  if (o.state === 'confirmed' && o.existingMember) {
+    todo = `<p style="margin:0 0 14px;"><strong>Nothing to do.</strong> This person is already a Spacebring member. The booking was created on their membership so their plan, day passes or member rate apply. Spacebring sends its usual emails. The website did not issue a second invoice.</p>`;
+  } else if (o.state === 'held' && o.existingMember && !o.invoiceTitle) {
+    todo = `<p style="margin:0 0 14px;"><strong>Member booking held in Spacebring.</strong> No website invoice was issued. Spacebring will apply their plan or email them if something is payable. You will be told when it is confirmed.</p>`;
+  } else if (o.state === 'held') {
     todo = `<p style="margin:0 0 14px;"><strong>Nothing to do yet.</strong> The desk is held in Spacebring and invoice ${esc(o.invoiceTitle || '')} has gone out. You will be told when it is paid. The hold lapses at ${esc(holdText(b))}.</p>`;
   } else if (o.state === 'dry') {
     todo = `<p style="margin:0 0 14px;"><strong>Dry run.</strong> The steps were recorded but nothing was created in Spacebring. Book the desk and send the invoice by hand for this one.</p>`;
@@ -82,7 +91,7 @@ function staffNew(b, pr, opts) {
       <p style="margin:0 0 6px;">2. Issue the invoice: ${D.rand(pr.exVat)} excl. VAT.</p>
       <p style="margin:0 0 14px;">3. They have been told the invoice follows, usually within the hour.</p>`;
   }
-  const member = o.existingMember
+  const member = o.existingMember && o.state !== 'confirmed' && o.invoiceTitle
     ? `<p style="margin:0 0 14px;"><strong>Note:</strong> this email already belongs to a Spacebring member. Check whether their plan or day passes should cover this before the invoice is paid.</p>`
     : '';
   return {
@@ -99,17 +108,24 @@ function staffNew(b, pr, opts) {
 }
 
 // To the person, when the invoice is paid.
-function confirmed(b, pr) {
+function confirmed(b, pr, opts) {
+  const o = opts || {};
+  const intro = o.member
+    ? 'Your desk is booked on your Village Hub membership. Your plan, day passes or member rate apply, and Spacebring will send its usual emails.'
+    : 'Payment received, thank you. Your desk is booked.';
+  const wifi = o.member
+    ? `Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the booking is confirmed, usually immediately. The network is "The Village Hub Guest".`
+    : `Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours). The network is "The Village Hub Guest".`;
   return {
     subject: `Confirmed: your desk on ${D.dayText(b.starts_at)} (${b.reference})`,
     html: shell(`
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
-      <p style="margin:0 0 14px;">Payment received, thank you. Your desk is booked.</p>
-      ${bookingBox(b, pr)}
-      <p style="margin:0 0 8px;"><strong>On the day</strong></p>
+      <p style="margin:0 0 14px;">${intro}</p>
+      ${bookingBox(b, pr, o)}
+      <p style="margin:0 0 8px;"><strong>When you arrive</strong></p>
       <p style="margin:0 0 6px;">We are on the 1st Floor of The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch, with parking at the door. <a href="${MAPS}" style="color:${BRAND.brown};">Get directions</a>.</p>
       <p style="margin:0 0 6px;">Come up to the front desk, open Monday to Friday 08:00 to 17:00, and we show you to a desk.</p>
-      <p style="margin:0 0 6px;">Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} on the day. The network is "The Village Hub Guest".</p>
+      <p style="margin:0 0 6px;">${wifi}</p>
       <p style="margin:0 0 14px;">Coffee and tea are on us.</p>
       <p style="margin:0 0 6px;">Plans changed? Reply to this email or WhatsApp us on ${HUB_WHATSAPP} as early as you can, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}

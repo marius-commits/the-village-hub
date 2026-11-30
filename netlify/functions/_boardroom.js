@@ -11,6 +11,7 @@
 // Room ids and hourly rates were read from Spacebring on 27 Nov 2026.
 // Prices exclude 15% VAT, like every other Village Hub price.
 
+const Closed = require('./_closed_days');
 const VAT = 0.15;
 const SAST_OFFSET_MS = 2 * 3600_000; // UTC+2, no daylight saving
 
@@ -154,6 +155,7 @@ function quoteReasons({ date, startMin, duration, guests, now }) {
   const reasons = [];
   const day = weekday(date);
   if (guests > MAX_ROOM_GUESTS) reasons.push('more_than_12_guests');
+  if (Closed.isClosedDate(date)) reasons.push('closed');
   if (day === 6) reasons.push('saturday');
   if (day === 0) reasons.push('sunday');
   if (startMin < OPEN_MIN || startMin + duration > CLOSE_MIN) reasons.push('outside_hours');
@@ -184,6 +186,7 @@ function parse(payload, now) {
   if (p.date > sastDate(new Date(at.getTime() + BOOK_AHEAD_DAYS * 86400_000))) {
     return { error: 'We take bookings up to six months ahead. Please choose an earlier date.' };
   }
+  if (Closed.isClosedDate(p.date)) return { error: Closed.closedMessage() };
 
   const startMin = minutesOf(p.start);
   if (startMin === null || startMin % STEP_MIN !== 0) return { error: 'Please choose a start time on the hour or half hour.' };
@@ -283,6 +286,7 @@ function autoRelease() {
 
 const REASON_TEXT = {
   more_than_12_guests: 'More than 12 guests, so this needs the open floor (Saturdays) or a tailored set-up',
+  closed: 'The Village Hub is closed on that day',
   saturday: 'A Saturday. Saturday hire is quoted, not booked online',
   sunday: 'A Sunday. Sunday hire is by arrangement',
   outside_hours: 'Outside 07:00 to 20:00, so it is by arrangement',
@@ -290,6 +294,7 @@ const REASON_TEXT = {
 };
 
 module.exports = {
+  isClosedDate: Closed.isClosedDate, closedMessage: Closed.closedMessage,
   VAT, ROOMS, ROOM_KEYS, MAX_ROOM_GUESTS, MAX_EVENT_GUESTS,
   OPEN_MIN, CLOSE_MIN, STEP_MIN, MIN_DURATION, MIN_LEAD_MIN, BOOK_AHEAD_DAYS,
   MEETING_TYPES, NEEDS, CATERING, REASON_TEXT,

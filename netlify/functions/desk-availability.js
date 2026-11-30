@@ -17,6 +17,7 @@ function io() {
     now: () => new Date(),
     select: (query) => L.selectRows(Live.TABLE, query),
     listBookings: (args) => SB.listBookings(args),
+    getResource: (args) => SB.getResource(args),
     spacebringReady: () => SB.credentialsSet(),
   };
 }
@@ -32,7 +33,7 @@ exports.handler = async function (event) {
   const hit = cache.get(date);
   let result = hit && now.getTime() - hit.at < CACHE_MS ? hit.result : null;
   if (!result) {
-    result = L.configured() || SB.credentialsSet() ? await A.busy(date, io()) : { products: { hour: [], half: [], day: [] }, live: false };
+    result = L.configured() || SB.credentialsSet() ? await A.busy(date, io()) : { products: { hour: [], half: [], day: [] }, floor: [], live: false };
     cache.set(date, { at: now.getTime(), result });
     if (cache.size > 60) cache.delete(cache.keys().next().value);
   }

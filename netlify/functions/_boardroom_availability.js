@@ -82,7 +82,7 @@ function dayView(date, result, now) {
   return {
     date,
     weekday: day,
-    bookable_online: day >= 1 && day <= 5,
+    bookable_online: day >= 1 && day <= 5 && !B.isClosedDate(date),
     open: B.hhmm(B.OPEN_MIN),
     close: B.hhmm(B.CLOSE_MIN),
     step_minutes: B.STEP_MIN,

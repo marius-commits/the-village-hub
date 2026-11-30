@@ -374,7 +374,7 @@
     </ul>
 
     <h2 class="text-3xl text-gray-900 mt-12 mb-4">How booking works</h2>
-    <p><strong>By the hour, half day or full day:</strong> choose your day above and you see what is free. Give your details and we hold the desk and email your invoice. Paying it confirms the booking, and your Wi-Fi code comes by WhatsApp on the day. An unpaid hold lapses after 24 hours, or 30 minutes before the booking if that is sooner.</p>
+    <p><strong>By the hour, half day or full day:</strong> choose your day above and you see what is free. Give your details and we hold the desk and email your invoice. Paying it confirms the booking. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours). Already a member? Book here and your plan, day passes or member rate apply automatically. An unpaid hold lapses after 24 hours, or 30 minutes before the booking if that is sooner.</p>
     <p><strong>Monthly plans:</strong> choose a plan and give your details. We set up your membership and email your first invoice, and your access starts when it is paid.</p>
     <p><strong>First visit?</strong> Park in the main estate lot, walk into The Foundry and come up to the first floor. The front desk is open Monday to Friday, 08:00 to 17:00.</p>
 
@@ -445,9 +445,11 @@
   function addMin(hhmm, m){ var t = Number(hhmm.slice(0,2)) * 60 + Number(hhmm.slice(3)) + m; return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); }
   function hoursText(m){ var h = m / 60; return h + (h === 1 ? ' hour' : ' hours'); }
 
+  var VH_CLOSED = [{ from: '2026-12-19', to: '2027-01-18' }];
+  function isClosedDate(d){ return VH_CLOSED.some(function(r){ return d >= r.from && d <= r.to; }); }
   function weekdays(n){
     var out = []; var d = sast(new Date()); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
+    while(out.length < n){ var w = d.getUTCDay(); var id = iso(d); if(w >= 1 && w <= 5 && !isClosedDate(id)) out.push(id); d = new Date(d.getTime() + 86400000); }
     return out;
   }
 
@@ -530,9 +532,13 @@
     }
 
     if(c === 'day'){
-      $('#dayNote').innerHTML = v.day.free
-        ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> Come any time the front desk is open, 08:00 to 17:00.'
-        : '<strong>We are full on ' + longDay(v.date) + ', or it is too late to book today.</strong> Choose another day, or book a few hours.';
+      if(v.bookable_online === false){
+        $('#dayNote').innerHTML = '<strong>The Village Hub is closed on ' + longDay(v.date) + '.</strong> Please choose another date, or WhatsApp us on 063 260 3513.';
+      } else {
+        $('#dayNote').innerHTML = v.day.free
+          ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> Come any time the front desk is open, 08:00 to 17:00.'
+          : '<strong>We are full on ' + longDay(v.date) + ', or it is too late to book today.</strong> Choose another day, or book a few hours.';
+      }
     }
     summary();
   }
@@ -672,9 +678,11 @@
         $('#doneTitle').textContent = 'You are signed up';
         $('#doneText').textContent = 'We are setting up your ' + c + ' membership. Your first invoice follows by email, and your access starts when it is paid.';
       } else {
-        $('#doneTitle').textContent = data.state === 'held' ? 'Your desk is held' : 'We have your booking';
-        $('#doneText').textContent = DAY[c].title + ', ' + longDay(state.date) + ': ' + s.text + '. ' + (data.state === 'held'
-          ? 'Your invoice comes in a separate email. Pay it to confirm the booking. Your Wi-Fi code comes by WhatsApp on the day.'
+        $('#doneTitle').textContent = data.state === 'confirmed' ? 'Your desk is booked' : data.state === 'held' ? 'Your desk is held' : 'We have your booking';
+        $('#doneText').textContent = DAY[c].title + ', ' + longDay(state.date) + ': ' + s.text + '. ' + (data.state === 'confirmed'
+          ? 'The booking is on your Village Hub membership, so your plan, day passes or member rate apply. Spacebring will email you as usual. Your Wi-Fi code comes by WhatsApp once the booking is confirmed, usually immediately.'
+          : data.state === 'held'
+          ? 'Your invoice comes in a separate email. Pay it to confirm the booking. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).'
           : 'We hold the desk and email your invoice, usually within the hour during office hours. Paying it confirms the booking.');
       }
       $('#emailLine').textContent = data.email_sent === false

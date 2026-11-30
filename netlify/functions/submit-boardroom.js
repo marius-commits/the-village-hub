@@ -126,6 +126,7 @@ async function run(payload, io) {
     try {
       const r = await io.provision(b);
       if (r.state === 'held') state = 'held';
+      else if (r.state === 'confirmed') state = 'confirmed';
       else if (r.state === 'dry') state = 'dry';
       else if (r.state === 'clash') {
         return { status: 409, body: { code: 'taken', error: 'That slot was taken a moment ago. Please choose another time, or the other room.' } };
@@ -149,6 +150,7 @@ async function run(payload, io) {
   const sbRefs = b.spacebring || {};
   const toPerson = b.route === 'quote' ? E.quote(b)
     : state === 'held' ? E.held(b, pr, { invoiceTitle: sbRefs.invoice_title, invoiceUrl: sbRefs.invoice_pdf_url })
+    : state === 'confirmed' ? E.confirmed(b, pr, { member: Boolean(sbRefs.existing_member) })
     : E.received(b, pr);
   const toStaff = E.staffNew(b, pr, {
     state, message: attention, invoiceTitle: sbRefs.invoice_title,
