@@ -231,7 +231,7 @@ function leadAlert(lead) {
   const body = `${paid}<p style="margin:0 0 14px 0;font:600 18px/1.3 Georgia,serif;color:${BRAND.brown};">New lead &middot; ${esc(label)}</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="font:400 14px/1.5 Arial,sans-serif;color:${BRAND.ink};">${table}</table>${msg}
     ${button(`${lead.site_url}/admin/leads`, 'Open the lead tracker')}
-    <p style="margin:0;font-size:13px;color:${BRAND.muted};">Reply to this email to answer ${esc(lead.first_name || 'the lead')} directly. Saved in the lead tracker and Zoho.</p>`;
+    <p style="margin:0;font-size:13px;color:${BRAND.muted};">Reply to this email to answer ${esc(lead.first_name || 'the lead')} directly. Saved in the lead tracker.</p>`;
   return { subject: `New lead – ${label}: ${name}${lead.company ? ` (${lead.company})` : ''}`, html: shell(body, `${label} enquiry from ${name}`) };
 }
 

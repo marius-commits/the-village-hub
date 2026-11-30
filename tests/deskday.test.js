@@ -405,6 +405,45 @@ test('the page sells the same prices the server charges, books through the websi
   }
 });
 
+test('retired desk URLs redirect to the current desk page, and the query string is not replaced', () => {
+  const toml = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+  const rules = [
+    ['/your-desk-2027', '/hot-desk-stellenbosch'],
+    ['/your-desk-2027.html', '/hot-desk-stellenbosch'],
+    ['/founding-rate', '/hot-desk-stellenbosch'],
+    ['/founding-rate.html', '/hot-desk-stellenbosch'],
+    ['/hotdesks', '/hot-desk-stellenbosch'],
+    ['/hotdesks.html', '/hot-desk-stellenbosch'],
+    ['/coworking-vs-traditional-combined', '/coworking-vs-traditional-2'],
+    ['/coworking-vs-traditional-combined.html', '/coworking-vs-traditional-2'],
+    ['/book-a-boardroom.html', '/book-boardroom'],
+  ];
+  for (const [from, to] of rules) {
+    const re = new RegExp(`from = "${from.replace(/\//g, '\\/')}"\\s+to = "${to.replace(/\//g, '\\/')}"\\s+status = 301`);
+    assert.match(toml, re, from);
+    const block = toml.slice(toml.indexOf(`from = "${from}"`), toml.indexOf(`from = "${from}"`) + 180);
+    assert.match(block, /force = true/, from);
+    assert.doesNotMatch(block, /to = "[^"]+\?/, from);
+  }
+  assert.doesNotMatch(toml, /to = "\/your-desk-2027"/);
+  assert.doesNotMatch(toml, /to = "\/hotdesks"/);
+  const site = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(site, /your-desk-2027/);
+  const compare = fs.readFileSync(path.join(root, 'coworking-vs-traditional-2.html'), 'utf8');
+  assert.match(compare, /rel="canonical" href="https:\/\/www\.villagehub\.co\.za\/coworking-vs-traditional-2"/);
+  const thanks = fs.readFileSync(path.join(root, 'success.html'), 'utf8');
+  assert.match(thanks, /name="robots" content="noindex"/);
+  const chrome = fs.readFileSync(path.join(root, 'assets/vh.js'), 'utf8');
+  assert.match(chrome, /PROMO_PATH = '\/hot-desk-stellenbosch'/);
+  assert.doesNotMatch(chrome, /href="\/your-desk-2027"/);
+  for (const page of ['index.html', 'pricing.html', 'hot-desk-stellenbosch.html']) {
+    const html = fs.readFileSync(path.join(root, page), 'utf8');
+    assert.doesNotMatch(html, /href="\/your-desk-2027"/, page);
+    assert.match(html, /\/assets\/vh\.js\?v=5/, page);
+  }
+  assert.match(fs.readFileSync(path.join(root, 'pricing.html'), 'utf8'), /href="#your-desk-2027"/);
+});
+
 test('old sign-up links land on the combined page, and the boardroom still books as before', () => {
   const toml = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   assert.match(toml, /from = "\/apply-desk"\s+to = "\/hot-desk-stellenbosch"\s+status = 301/);

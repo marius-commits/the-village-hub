@@ -28,6 +28,7 @@ function io(opts) {
   const sent = [];
   const events = [];
   const provisioned = [];
+  const leads = [];
   let n = 0;
   const api = {
     now: () => o.now || NOW,
@@ -55,7 +56,7 @@ function io(opts) {
       if (o.skipped) return { skipped: true };
       return { id: 'email-' + sent.length };
     },
-    async mirror() { events.push(['mirror', null]); return true; },
+    async insertLead(row) { leads.push(row); return true; },
     staffEmails: ['marius@brick-field.co.za', 'christel@villagehub.co.za', 'francois@brick-field.co.za'],
     notifyEmail: 'hello@villagehub.co.za',
     siteUrl: 'https://www.villagehub.co.za',
@@ -66,7 +67,7 @@ function io(opts) {
       async provision(app) { provisioned.push(app.plan); if (o.provisionThrows) throw new Error('spacebring down'); return { state: 'in_progress' }; },
     },
   };
-  return { api, rows, sent, events, provisioned };
+  return { api, rows, sent, events, provisioned, leads };
 }
 
 // ---------------------------------------------------------------------------
@@ -209,7 +210,13 @@ test('a sign-up is saved, accepted, and both emails go out, once', async () => {
   assert.deepEqual(staff.to, ['marius@brick-field.co.za', 'christel@villagehub.co.za', 'francois@brick-field.co.za']);
   assert.equal(staff.replyTo, 'thandi@example.co.za');
   assert.ok(f.events.some(e => e[0] === 'auto_accepted'));
-  assert.ok(f.events.some(e => e[0] === 'mirror'));
+  assert.equal(f.leads.length, 1);
+  assert.equal(f.leads[0].product, 'hot_desk');
+  assert.equal(f.leads[0].email, 'thandi@example.co.za');
+  assert.equal(f.leads[0].external_ref, r.body.reference);
+  assert.equal(f.leads[0].source, 'website');
+  assert.match(f.leads[0].message, /Village Local/);
+  assert.match(f.leads[0].message, /R1,500/);
 });
 
 test('team alerts go to the Hub inbox and Schalk, not Brickfield addresses', () => {
@@ -242,6 +249,24 @@ test('pressing the button twice gives the same reference and no second email', a
   assert.equal(r.body.already_received, true);
   assert.equal(f.rows.length, 0);
   assert.equal(f.sent.length, 0);
+  assert.equal(f.leads.length, 0);
+});
+
+test('a repeat desk sign-up copies the lead if the first copy was missed, and sends no second email', async () => {
+  const f = io({ duplicate: {
+    id: 'app-9', reference: 'DK-2026-0031', plan: 'Village Local', type: 'desk',
+    first_name: 'Thandi', last_name: 'Mokoena', email: 'thandi@example.co.za', phone: '082 123 4567',
+    company_name: null, preferred_start_date: '2026-12-01', source_page: '/hot-desk-stellenbosch', utm: null,
+  } });
+  const r = await S.run(good(), f.api);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.already_received, true);
+  assert.equal(f.sent.length, 0);
+  assert.equal(f.rows.length, 0);
+  assert.equal(f.leads.length, 1);
+  assert.equal(f.leads[0].external_ref, 'DK-2026-0031');
+  assert.equal(f.leads[0].product, 'hot_desk');
+  assert.equal(f.leads[0].preferred_date, '2026-12-01');
 });
 
 test('a fourth sign-up in an hour from one address is turned away', async () => {

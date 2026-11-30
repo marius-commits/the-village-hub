@@ -483,7 +483,17 @@ test('the ads landing page leads into the booking page and keeps its enquiry for
   assert.ok(html.includes('id="vh-book-start" action="/book-boardroom"'));
   assert.ok(html.includes('href="/book-boardroom?room=boardroom"'));
   assert.ok(html.includes('href="/book-boardroom?room=chamber"'));
-  assert.ok(html.includes('form action="https://crm.zoho.com/crm/WebToLeadForm"'));
+  assert.ok(html.includes('id="br-enquiry" action="/.netlify/functions/submit-lead"'));
+  assert.ok(html.includes('name="aG9uZXlwb3Q"'));
+  assert.ok(!html.includes('crm.zoho.com'));
+  assert.ok(!html.includes('WebToLeadForm'));
+  assert.ok(!html.includes('skip_zoho'));
+  assert.ok(!html.includes('VHLeadConversion'));
+  assert.ok(!html.includes('vh_conv'));
+  const thanks = fs.readFileSync(path.join(root, 'thank-you-boardroom.html'), 'utf8');
+  assert.ok(thanks.includes("gtag('config','AW-18265049370')"));
+  assert.ok(!thanks.includes('dmUlCOyuh8UcEJqSuoVE'));
+  assert.ok(!thanks.includes("gtag('event','conversion'"));
   assert.ok(html.includes('id="saturday-quote"') || html.includes('#saturday-quote'));
   const toml = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   assert.ok(toml.includes('from = "/book-boardroom.html"'));

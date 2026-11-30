@@ -26,59 +26,86 @@
 [functions."onboarding-sync"]
   schedule = "*/15 * * * *"
 
-# The founding rate is closed. Old URLs go to Your Desk 2027.
+# Retired desk URLs. The current page is /hot-desk-stellenbosch.
+# force is required because the HTML files still exist; without it Netlify
+# serves the file and the 301 never runs. Query strings are not set on `to`,
+# so Netlify appends the original query (gclid, utm, plan) to the target.
 # These rules stay above the extensionless 301s so they win first.
 [[redirects]]
+  from = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/your-desk-2027.html"
+  to = "/hot-desk-stellenbosch"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/hotdesks"
+  to = "/hot-desk-stellenbosch"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/hotdesks.html"
+  to = "/hot-desk-stellenbosch"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/founding-rate"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/founding-rate/"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/founding-rate.html"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/founding-rate/index.html"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/Founding-Rate"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/Founding-Rate.html"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/the-founding-rate"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/foundingrate"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
 [[redirects]]
   from = "/founding_rate"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
@@ -179,7 +206,7 @@
 # engine evaluates the rewritten path again. The identity rewrites were
 # removed for that reason. /index.html goes to /, which is the directory
 # index and is not rewritten back to index.html. Rules above this block
-# still win, including every /founding-rate* redirect to /your-desk-2027.
+# still win, including every retired desk URL redirect to /hot-desk-stellenbosch.
 
 [[redirects]]
   from = "/accommodation.html"
@@ -209,6 +236,12 @@
   from = "/book-a-boardroom"
   to = "/book-boardroom"
   status = 301
+
+[[redirects]]
+  from = "/book-a-boardroom.html"
+  to = "/book-boardroom"
+  status = 301
+  force = true
 
 # The desk sign-up form now lives on the hot desk page, next to booking by
 # the hour, half day and full day. ?plan= is carried across by Netlify.
@@ -279,8 +312,14 @@
   force = true
 
 [[redirects]]
+  from = "/coworking-vs-traditional-combined"
+  to = "/coworking-vs-traditional-2"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/coworking-vs-traditional-combined.html"
-  to = "/coworking-vs-traditional-combined"
+  to = "/coworking-vs-traditional-2"
   status = 301
   force = true
 
@@ -316,7 +355,7 @@
 
 [[redirects]]
   from = "/hotdesks.html"
-  to = "/hotdesks"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
@@ -454,7 +493,7 @@
 
 [[redirects]]
   from = "/your-desk-2027.html"
-  to = "/your-desk-2027"
+  to = "/hot-desk-stellenbosch"
   status = 301
   force = true
 
