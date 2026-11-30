@@ -286,7 +286,7 @@ function autoRelease() {
 
 const REASON_TEXT = {
   more_than_12_guests: 'More than 12 guests, so this needs the open floor (Saturdays) or a tailored set-up',
-  closed: 'The Village Hub is closed on that day',
+  closed: 'Boardrooms are closed from 19 December to 3 January',
   saturday: 'A Saturday. Saturday hire is quoted, not booked online',
   sunday: 'A Sunday. Sunday hire is by arrangement',
   outside_hours: 'Outside 07:00 to 20:00, so it is by arrangement',

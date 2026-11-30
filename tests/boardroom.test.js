@@ -48,11 +48,14 @@ test('what a person must price goes to the quote route', () => {
   assert.deepEqual(B.parse(good({ guests: 20 }), NOW).reasons, ['more_than_12_guests']);
   assert.deepEqual(B.parse(good({ date: '2026-12-05' }), NOW).reasons, ['saturday']);
   assert.deepEqual(B.parse(good({ date: '2026-12-06' }), NOW).reasons, ['sunday']);
-  const closed = B.parse(good({ date: '2026-12-21' }), NOW); // Monday in the Dec-Jan close
+  const closed = B.parse(good({ date: '2026-12-21' }), NOW); // Monday in the boardroom close
   assert.equal(closed.error, B.closedMessage());
+  assert.equal(B.parse(good({ date: '2027-01-03' }), NOW).error, B.closedMessage());
   assert.equal(B.parse(good({ date: '2026-12-18' }), NOW).error, undefined); // Friday before the close
+  assert.equal(B.parse(good({ date: '2027-01-04' }), NOW).error, undefined); // first weekday after it
   const Av = require('../netlify/functions/_boardroom_availability');
   assert.equal(Av.dayView('2026-12-21', { rooms: { boardroom: [], chamber: [] }, live: true }, NOW).bookable_online, false);
+  assert.equal(Av.dayView('2027-01-04', { rooms: { boardroom: [], chamber: [] }, live: true }, NOW).bookable_online, true);
   assert.deepEqual(B.parse(good({ start: '19:30' }), NOW).reasons, ['outside_hours']);
   assert.deepEqual(B.parse(good({ start: '06:30' }), NOW).reasons, ['outside_hours']);
   assert.deepEqual(B.parse(good({ start: '07:00' }), NOW).reasons, []); // online booking opens 07:00

@@ -3,6 +3,7 @@
 
 const T = require('./_emails');
 const D = require('./_deskday');
+const Closed = require('./_closed_days');
 
 const { shell, button, esc, BRAND, HUB_WHATSAPP } = T;
 const MAPS = 'https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7';
@@ -28,6 +29,13 @@ function bookingBox(b, pr, opts) {
 }
 
 function sign() { return `<p style="margin:18px 0 0;">The Village Hub team<br>WhatsApp ${HUB_WHATSAPP}</p>`; }
+
+function doorNote(b) {
+  const day = D.sastDate(new Date(b.starts_at));
+  if (!Closed.isLimitedServiceDate(day)) return '';
+  return `<p style="margin:0 0 14px;">${esc(Closed.limitedServiceDoorNote())}</p>`;
+}
+
 function holdText(b) { return `${D.timeText(b.hold_expires_at)} on ${D.dayText(b.hold_expires_at)}`; }
 function contact(b) {
   return `<p style="margin:0 0 14px;"><strong>Contact</strong> ${esc(b.first_name)} ${esc(b.last_name)}, ${esc(b.phone)}, <a href="mailto:${esc(b.email)}" style="color:${BRAND.brown};">${esc(b.email)}</a>${b.company_name ? `<br><strong>Invoice to</strong> ${esc(b.company_name)}${b.company_vat ? ` (VAT no. ${esc(b.company_vat)})` : ''}` : ''}</p>`;
@@ -46,6 +54,7 @@ function held(b, pr, opts) {
       ${o.invoiceUrl ? button(o.invoiceUrl, 'Open the invoice (PDF)') : ''}
       <p style="margin:0 0 14px;"><strong>We hold the desk until ${esc(holdText(b))}.</strong> If the invoice is not paid by then the desk opens up again.</p>
       <p style="margin:0 0 14px;">Once you have paid we email your confirmation. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+      ${doorNote(b)}
       <p style="margin:0 0 6px;">Need to change something? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
     `, `Desk held for ${D.dayText(b.starts_at)}. Pay the invoice to confirm.`),
@@ -64,6 +73,7 @@ function received(b, pr) {
       <p style="margin:0 0 6px;">1. We hold the desk and email your invoice, made out to ${esc(whoPays(b))}. During office hours that is usually within the hour.</p>
       <p style="margin:0 0 6px;">2. You pay the invoice. That confirms the booking.</p>
       <p style="margin:0 0 14px;">3. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+      ${doorNote(b)}
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
     `, `Desk booking ${b.reference} received. Your invoice follows.`),
@@ -126,6 +136,7 @@ function confirmed(b, pr, opts) {
       <p style="margin:0 0 6px;">We are on the 1st Floor of The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch, with parking at the door. <a href="${MAPS}" style="color:${BRAND.brown};">Get directions</a>.</p>
       <p style="margin:0 0 6px;">Come up to the front desk, open Monday to Friday 08:00 to 17:00, and we show you to a desk.</p>
       <p style="margin:0 0 6px;">${wifi}</p>
+      ${doorNote(b)}
       <p style="margin:0 0 14px;">Coffee and tea are on us.</p>
       <p style="margin:0 0 6px;">Plans changed? Reply to this email or WhatsApp us on ${HUB_WHATSAPP} as early as you can, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}

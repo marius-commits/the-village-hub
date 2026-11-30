@@ -145,12 +145,24 @@ test('website bookings not yet in Spacebring still take a seat; old abandoned on
 });
 
 
-test('the floor is closed from 19 December through 18 January, including weekdays', () => {
-  assert.equal(D.isOpenDay('2026-12-18'), true);  // Friday before the close
-  assert.equal(D.isOpenDay('2026-12-21'), false); // Monday inside the close
-  assert.equal(D.isOpenDay('2027-01-18'), false); // last day of the existing January close
-  assert.equal(D.isOpenDay('2027-01-19'), true);  // Tuesday after it
-  assert.match(D.parse({ product: 'day', date: '2026-12-21', first_name: 'A', last_name: 'B', email: 'a@b.co.za', phone: '082 123 4567', terms_accepted: true, popia_consent: true }, NOW).error, /closed on that day/);
+test('the site notice states limited services, self-service desks and that Village Stay stays open', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'vh.js'), 'utf8');
+  assert.match(js, /19 December to 3 January/);
+  assert.match(js, /desks and private offices stay open/);
+  assert.match(js, /Boardrooms are closed over this period/);
+  assert.match(js, /Village Stay is open as usual/);
+  assert.match(js, /members\.villagehub\.co\.za/);
+});
+
+test('desks stay open over the holidays, including weekdays between 19 December and 3 January', () => {
+  assert.equal(D.isOpenDay('2026-12-18'), true);
+  assert.equal(D.isOpenDay('2026-12-21'), true); // Monday in the limited-service window
+  assert.equal(D.isOpenDay('2027-01-04'), true);
+  assert.equal(D.isOpenDay('2027-01-18'), true);
+  assert.equal(D.parse({ product: 'day', date: '2026-12-21', first_name: 'A', last_name: 'B', email: 'a@b.co.za', phone: '082 123 4567', terms_accepted: true, popia_consent: true }, NOW).error, undefined);
+  assert.equal(D.isLimitedServiceDate('2026-12-21'), true);
+  assert.equal(D.isLimitedServiceDate('2027-01-04'), false);
+  assert.match(D.limitedServiceDoorNote(), /Village app/);
 });
 
 test('bookings on other desk products count against the same 36 seats', async () => {

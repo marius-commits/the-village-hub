@@ -135,7 +135,7 @@ function describe(b) {
 
 function isOpenDay(dateStr) {
   const d = weekday(dateStr);
-  return d >= 1 && d <= 5 && !Closed.isClosedDate(dateStr);
+  return d >= 1 && d <= 5 && !Closed.isDeskClosedDate(dateStr);
 }
 
 // The slot a choice books, as South African minutes, or { error }.
@@ -150,7 +150,7 @@ function slotFor(p, now) {
   if (p.date > sastDate(new Date(at.getTime() + BOOK_AHEAD_DAYS * 86400_000))) {
     return { error: 'We take desk bookings up to three months ahead. Please choose an earlier date.' };
   }
-  if (Closed.isClosedDate(p.date)) return { error: Closed.closedMessage() };
+  if (Closed.isDeskClosedDate(p.date)) return { error: 'Online desk bookings are not available on that day. WhatsApp us on 063 260 3513.' };
   if (!isOpenDay(p.date)) return { error: 'Online desk bookings are for Monday to Friday. For a weekend, WhatsApp us on 063 260 3513.' };
 
   if (p.product === 'day') {
@@ -267,6 +267,7 @@ function autoRelease() { return String(process.env.DESK_AUTO_RELEASE || 'true').
 module.exports = {
   VAT, OPEN_MIN, CLOSE_MIN, STEP_MIN, MIN_LEAD_MIN, FULL_DAY_TODAY_UNTIL, BOOK_AHEAD_DAYS,
   DAY_FROM, DAY_TO, PRODUCTS, PRODUCT_KEYS, HALVES, FLOOR_SEATS, FLOOR_RESOURCES, ASSIGNMENT_RESOURCES,
+  isLimitedServiceDate: Closed.isLimitedServiceDate, limitedServiceDoorNote: Closed.limitedServiceDoorNote,
   round2, rand, clean, validEmail, validPhone, sastDate, sastMinutes, validDate, weekday,
   minutesOf, hhmm, instant, dayText, timeText, slotText, price, describe, isOpenDay,
   slotFor, holdExpiry, parse, looksAutomated, mode, autoRelease,

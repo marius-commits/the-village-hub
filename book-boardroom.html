@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=3">
+  <link rel="stylesheet" href="/assets/vh.css?v=5">
   <style>
     body{ background:var(--vh-linen); }
     .hero-gradient{ background:linear-gradient(135deg,var(--vh-cream) 0%,var(--vh-sand) 100%); }
@@ -300,7 +300,7 @@
   function guests(){ var n = parseInt($('#guests').value, 10); return n >= 1 && n <= 60 ? n : null; }
   function duration(){ return parseInt($('#duration').value, 10); }
   function weekday(d){ return new Date(d + 'T12:00:00Z').getUTCDay(); }
-  var VH_CLOSED = [{ from: '2026-12-19', to: '2027-01-18' }];
+  var VH_CLOSED = [{ from: '2026-12-19', to: '2027-01-03' }];
   function isClosedDate(d){ return VH_CLOSED.some(function(r){ return d >= r.from && d <= r.to; }); }
   function niceDate(d){ try{ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-ZA', { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }); }catch(e){ return d; } }
 
@@ -327,7 +327,7 @@
   function isQuote(){ return Boolean(quoteWhy()); }
   function closedWhy(){
     var d = $('#date').value;
-    return d && isClosedDate(d) ? 'The Village Hub is closed on that day. Please choose another date, or WhatsApp us on 063 260 3513.' : null;
+    return d && isClosedDate(d) ? 'Boardrooms are closed from 19 December to 3 January. Desks stay open for self-service access. Please choose another date, or WhatsApp us on 063 260 3513.' : null;
   }
 
   function fits(room, start, dur){
@@ -631,6 +631,6 @@
   loadDay();
 })();
 </script>
-<script src="/assets/vh.js?v=4" defer></script>
+<script src="/assets/vh.js?v=5" defer></script>
 </body>
 </html>
