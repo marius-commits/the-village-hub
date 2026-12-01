@@ -622,8 +622,144 @@
     }, true);
   }
 
+  /* ---------- Flow help: desk, day pass, virtual office, boardroom ----------
+     A small brand button on the self-service pages. The prefilled WhatsApp
+     message names the flow and the step in view. No chatbot. */
+  function flowHelp() {
+    if (!d.documentElement.hasAttribute('data-vh-flow')) return;
+    var root = d.documentElement;
+
+    function flowName() { return root.getAttribute('data-vh-flow') || 'booking'; }
+    function shown(el) { return el && !el.closest('[hidden]'); }
+    function current() {
+      var list = $$('[data-vh-step]').filter(shown);
+      var step = { n: '1', name: 'this step' };
+      if (!list.length) return step;
+      var line = Math.min(280, w.innerHeight * 0.45);
+      var best = list[0];
+      list.forEach(function (node) {
+        if (node.getBoundingClientRect().top <= line) best = node;
+      });
+      var num = best.querySelector('.step-n');
+      step.n = (num && num.textContent.trim()) || best.getAttribute('data-vh-step') || '1';
+      step.name = best.getAttribute('data-vh-step-name') || 'this step';
+      return step;
+    }
+    function message() {
+      var c = current();
+      return 'Hi, I need help with my ' + flowName() + ' (step ' + c.n + ': ' + c.name + ').';
+    }
+    function track(channel, placement) {
+      var c = current();
+      try {
+        gtag('event', 'need_help', {
+          flow: flowName(),
+          step: String(c.n),
+          step_name: c.name,
+          channel: channel,
+          placement: placement
+        });
+      } catch (err) {}
+    }
+
+    var box = el('div', 'vh-help');
+    box.id = 'vh-help';
+    box.innerHTML =
+      '<div class="vh-help__pop" id="vh-help-pop" hidden>' +
+        '<p class="vh-help__pop-k">Call or email</p>' +
+        '<a data-vh-help-call href="tel:+27632603513">Call +27 63 260 3513</a>' +
+        '<a data-vh-help-mail href="mailto:hello@villagehub.co.za">hello@villagehub.co.za</a>' +
+      '</div>' +
+      '<a class="vh-help__wa" href="' + wa(message()) + '" target="_blank" rel="noopener">Need help? WhatsApp us</a>' +
+      '<button type="button" class="vh-help__more" aria-expanded="false" aria-controls="vh-help-pop">Call or email</button>';
+    d.body.appendChild(box);
+
+    var pop = $('#vh-help-pop', box);
+    var link = $('.vh-help__wa', box);
+    var more = $('.vh-help__more', box);
+
+    function refresh() { link.href = wa(message()); }
+    function baseBottom() {
+      var gap = 12;
+      var promo = $('.vh-promo');
+      if (promo && d.body.classList.contains('vh-promo-on') && promo.classList.contains('is-in')) {
+        var pr = promo.getBoundingClientRect();
+        if (pr.height > 20 && pr.top < w.innerHeight) gap = Math.round(Math.min(pr.height, w.innerHeight * 0.45) + 12);
+      }
+      return gap;
+    }
+    function place() {
+      var bottom = baseBottom();
+      box.style.bottom = bottom + 'px';
+      var wr = box.getBoundingClientRect();
+      var blocks = $$('#send, #next, #de-submit, input, textarea, select, label').filter(function (el) {
+        if (!el || el.closest('#vh-help') || el.hidden || !el.offsetParent) return false;
+        if (el.tagName === 'INPUT' && /hidden|radio|checkbox/i.test(el.type || '')) return false;
+        return true;
+      });
+      blocks.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.width < 1 || r.bottom < 0 || r.top > w.innerHeight) return;
+        var clear = r.right < wr.left - 4 || r.left > wr.right + 4 || r.bottom < wr.top - 4 || r.top > wr.bottom + 4;
+        if (clear) return;
+        var needed = Math.round(w.innerHeight - r.top + 12);
+        if (needed > bottom) bottom = needed;
+      });
+      var max = Math.max(baseBottom(), w.innerHeight - box.offsetHeight - 80);
+      if (bottom > max) bottom = baseBottom();
+      box.style.bottom = bottom + 'px';
+    }
+    function setOpen(open) {
+      pop.hidden = !open;
+      more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    more.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(pop.hidden);
+    });
+    link.addEventListener('click', function () { refresh(); track('whatsapp', 'float'); });
+    $('[data-vh-help-call]', box).addEventListener('click', function () { track('call', 'popover'); });
+    $('[data-vh-help-mail]', box).addEventListener('click', function () { track('email', 'popover'); });
+    d.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+
+    var scheduled = false;
+    function schedule() {
+      if (scheduled) return;
+      scheduled = true;
+      w.requestAnimationFrame(function () { scheduled = false; refresh(); place(); });
+    }
+    w.addEventListener('scroll', schedule, { passive: true });
+    w.addEventListener('resize', schedule);
+    d.addEventListener('change', schedule, true);
+    if (w.MutationObserver) {
+      new MutationObserver(schedule).observe(d.body, { attributes: true, attributeFilter: ['class'] });
+      var promo = $('.vh-promo');
+      if (promo) new MutationObserver(schedule).observe(promo, { attributes: true, attributeFilter: ['class'] });
+    }
+    refresh();
+    place();
+    setTimeout(schedule, 700);
+
+    function placeIn(target) {
+      if (!target) return;
+      var a = target.querySelector('a.vh-help-inline');
+      if (!a) {
+        var row = el('p', 'vh-help-inline-row');
+        a = el('a', 'vh-help-inline', 'Need help? WhatsApp us');
+        a.target = '_blank';
+        a.rel = 'noopener';
+        row.appendChild(a);
+        target.appendChild(row);
+        a.addEventListener('click', function () { track('whatsapp', 'error'); });
+      }
+      a.href = wa(message());
+    }
+    w.VHNeedHelp = { message: message, href: function () { return wa(message()); }, placeIn: placeIn };
+  }
+
   function boot() {
-    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking();
+    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
   w.VH = { wa: wa, plans: PLANS };

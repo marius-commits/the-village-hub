@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-ZA">
+<html lang="en-ZA" data-vh-flow="boardroom booking">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=6">
+  <link rel="stylesheet" href="/assets/vh.css?v=7">
   <style>
     body{ background:var(--vh-linen); }
     .hero-gradient{ background:linear-gradient(135deg,var(--vh-cream) 0%,var(--vh-sand) 100%); }
@@ -81,7 +81,7 @@
   <form id="bk" novalidate>
 
     <!-- 1 -->
-    <h2 class="font-bold text-lg text-gray-900 mb-3 flex items-center"><span class="step-n">1</span>When, and how many people?</h2>
+    <h2 class="font-bold text-lg text-gray-900 mb-3 flex items-center" data-vh-step="1" data-vh-step-name="date and guests"><span class="step-n">1</span>When, and how many people?</h2>
     <div class="card p-5 sm:p-6 space-y-4">
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
         <div class="col-span-2 sm:col-span-1">
@@ -124,7 +124,7 @@
     </div>
 
     <!-- 2 -->
-    <h2 class="font-bold text-lg text-gray-900 mt-8 mb-3 flex items-center"><span class="step-n">2</span>About your meeting</h2>
+    <h2 class="font-bold text-lg text-gray-900 mt-8 mb-3 flex items-center" data-vh-step="2" data-vh-step-name="meeting details"><span class="step-n">2</span>About your meeting</h2>
     <div class="card p-5 sm:p-6 space-y-5">
       <div>
         <label class="lbl" for="meeting_type">Type of meeting or event</label>
@@ -172,7 +172,7 @@
     </div>
 
     <!-- 3 -->
-    <h2 class="font-bold text-lg text-gray-900 mt-8 mb-3 flex items-center"><span class="step-n">3</span>Who is the invoice for?</h2>
+    <h2 class="font-bold text-lg text-gray-900 mt-8 mb-3 flex items-center" data-vh-step="3" data-vh-step-name="invoice details"><span class="step-n">3</span>Who is the invoice for?</h2>
     <div class="card p-5 sm:p-6 space-y-4">
       <div class="seg" role="radiogroup" aria-label="Invoice to">
         <label class="opt"><input type="radio" name="billing" value="personal" checked><span>Me, in my own name</span></label>
@@ -217,7 +217,7 @@
     </div>
 
     <!-- 4 -->
-    <h2 class="font-bold text-lg text-gray-900 mt-8 mb-3 flex items-center"><span class="step-n">4</span>Check and confirm</h2>
+    <h2 class="font-bold text-lg text-gray-900 mt-8 mb-3 flex items-center" data-vh-step="4" data-vh-step-name="check and confirm"><span class="step-n">4</span>Check and confirm</h2>
     <div class="card p-5 sm:p-6 space-y-4">
       <div id="summary" class="note">Choose a date, the number of people and a start time to see your price.</div>
 
@@ -623,6 +623,7 @@
       var strong = document.createElement('strong'); strong.textContent = 'Not booked yet. ';
       var tail = /whatsapp/i.test(msg) ? ' Nothing is lost.' : ' Nothing is lost. You can also WhatsApp us on 063 260 3513.';
       errBox.appendChild(strong); errBox.appendChild(document.createTextNode(msg + tail));
+      if (window.VHNeedHelp) VHNeedHelp.placeIn(errBox);
       errBox.hidden = false; errBox.scrollIntoView({ behavior:'smooth', block:'center' });
       btn.disabled = false; btn.textContent = label;
     }finally{ sending = false; }
@@ -645,6 +646,6 @@
   loadDay();
 })();
 </script>
-<script src="/assets/vh.js?v=8" defer></script>
+<script src="/assets/vh.js?v=9" defer></script>
 </body>
 </html>

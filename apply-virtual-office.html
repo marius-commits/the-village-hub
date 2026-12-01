@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-ZA">
+<html lang="en-ZA" data-vh-flow="virtual office application">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=6">
+  <link rel="stylesheet" href="/assets/vh.css?v=7">
   <style>
     body{ background:var(--vh-linen); }
     /* Same hero wash as the virtual-office landing page, so arriving here from
@@ -80,7 +80,7 @@
     <form id="app" novalidate>
 
       <!-- STEP 1: package -->
-      <section data-step="1">
+      <section data-step="1" data-vh-step="1" data-vh-step-name="choose your package">
         <div class="card p-4 mb-4 text-sm text-gray-600" style="background:#fff;border-left:3px solid var(--vh-gold)">
           <strong class="text-gray-800">All three have a three-month minimum</strong>, then month to month. Nothing is payable now. We check your documents, approve you, and only then send the invoice.
         </div>
@@ -155,7 +155,7 @@
       </section>
 
       <!-- STEP 2: you -->
-      <section data-step="2" hidden>
+      <section data-step="2" data-vh-step="2" data-vh-step-name="your details" hidden>
         <div class="card p-6 space-y-4">
           <h2 class="font-bold text-lg text-gray-900">Who are we dealing with?</h2>
           <div class="grid sm:grid-cols-2 gap-4">
@@ -196,7 +196,7 @@
       </section>
 
       <!-- STEP 3: business -->
-      <section data-step="3" hidden>
+      <section data-step="3" data-vh-step="3" data-vh-step-name="about the business" hidden>
         <div class="card p-6 space-y-4">
           <h2 class="font-bold text-lg text-gray-900">About the business</h2>
 
@@ -282,7 +282,7 @@
       </section>
 
       <!-- STEP 4: documents + consent -->
-      <section data-step="4" hidden>
+      <section data-step="4" data-vh-step="4" data-vh-step-name="documents and consent" hidden>
         <div class="card p-6 space-y-5">
           <div>
             <h2 class="font-bold text-lg text-gray-900">Your documents</h2>
@@ -731,6 +731,7 @@
       errBox.innerHTML = '<strong class="text-gray-900">We could not submit that.</strong><br>' +
         (err.message || 'Something went wrong.') +
         '<br><span class="text-gray-600">Nothing is lost. Try again, or email <a href="mailto:hello@villagehub.co.za" class="underline">hello@villagehub.co.za</a> and we will take it from there.</span>';
+      if (window.VHNeedHelp) VHNeedHelp.placeIn(errBox);
       errBox.hidden = false;
       btn.disabled = false;
       btn.textContent = 'Submit application';
@@ -740,6 +741,6 @@
   render();
 })();
 </script>
-<script src="/assets/vh.js?v=8" defer></script>
+<script src="/assets/vh.js?v=9" defer></script>
 </body>
 </html>

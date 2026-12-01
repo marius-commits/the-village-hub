@@ -266,7 +266,7 @@ test('every page loads the new vh.js, and no page still asks for v=7', () => {
   assert.ok(loaders.length >= 37);
   for (const name of loaders) {
     const text = fs.readFileSync(path.join(root, name), 'utf8');
-    assert.match(text, /\/assets\/vh\.js\?v=8/, name);
+    assert.match(text, /\/assets\/vh\.js\?v=9/, name);
     assert.equal(text.includes('/assets/vh.js?v=7'), false, name);
   }
   assert.equal(fs.readFileSync(path.join(root, 'assets', 'vh.js'), 'utf8').includes("var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid']"), true);
