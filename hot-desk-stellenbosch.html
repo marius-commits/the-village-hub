@@ -155,6 +155,7 @@
       <p class="mt-4 text-lg text-gray-700">See what is free and book your desk here in two minutes. <strong>R60 an hour</strong>, <strong>R150 a half day</strong>, <strong>R250 a full day</strong>, or a monthly desk at up to <strong>50% off</strong>. Fibre Wi-Fi, free parking and coffee included.</p>
       <div class="mt-6 flex flex-wrap justify-center lg:justify-start gap-3">
         <a href="#book" class="btn btn-sage">Book a desk</a>
+        <a href="#enquire" class="btn btn-outline-sage">Enquire</a>
         <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20hire%20a%20desk" class="btn btn-outline-sage">WhatsApp us</a>
       </div>
       <p class="mt-4 text-sm text-gray-500">5.0&#9733; on Google &middot; 36 hot desks &middot; Front desk Mon to Fri, 08:00 to 17:00 &middot; Prices exclude VAT</p>
@@ -338,6 +339,51 @@
     </div>
 
   </div>
+  </section>
+
+  <section id="enquire" class="px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="max-w-3xl mx-auto">
+      <div class="text-center mb-6">
+        <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">Not ready to book?</p>
+        <h2 class="mt-2 text-2xl text-gray-900">Send an enquiry</h2>
+        <p class="mt-3 text-gray-600">Tell us what you need and we will come back during front desk hours, Monday to Friday, 08:00 to 17:00. Prefer to book now? <a href="#book" class="text-[#6B4423] underline">Book a desk</a>.</p>
+      </div>
+      <form id="desk-enquiry" action="/.netlify/functions/submit-lead" method="POST" accept-charset="UTF-8" class="bg-[#F8F1E5] border border-[#e8d9c5] rounded-xl p-6 sm:p-8 shadow-sm">
+        <input type="hidden" name="lead_source" value="Website - Desk enquiry">
+        <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;" aria-hidden="true"><input type="text" name="aG9uZXlwb3Q" tabindex="-1" autocomplete="off" value=""></div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="de-name">Name *</label>
+            <input type="text" id="de-name" name="last_name" required maxlength="80" class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="de-phone">Phone / WhatsApp *</label>
+            <input type="text" id="de-phone" name="phone" required maxlength="30" class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="de-email">Email *</label>
+            <input type="email" id="de-email" name="email" required maxlength="100" class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="de-need">What do you need?</label>
+            <select id="de-need" name="plan_interest" class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none">
+              <option value="Hot desk">Hot desk (hour, half day or day)</option>
+              <option value="Monthly desk">Monthly desk</option>
+              <option value="Dedicated desk">Dedicated desk</option>
+              <option value="Not sure">Not sure yet</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="de-notes">Message (optional)</label>
+          <textarea id="de-notes" name="description" rows="3" maxlength="2000" placeholder="When would you like to start, and anything else we should know?" class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none"></textarea>
+        </div>
+        <p id="de-error" class="mt-4 text-sm text-red-700 hidden" role="alert"></p>
+        <button type="submit" id="de-submit" class="btn btn-sage w-full sm:w-auto mt-6">Send enquiry</button>
+        <p class="mt-3 text-xs text-gray-500">By submitting you agree to be contacted about your enquiry.</p>
+        <div id="de-done" class="hidden mt-6 p-4 bg-white border border-[#8A9A5B] rounded-md text-gray-800"><strong>Thank you.</strong> Your enquiry is with the team. We will follow up during front desk hours, Monday to Friday, 08:00 to 17:00.</div>
+      </form>
+    </div>
   </section>
 
   <article class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 text-gray-800">
@@ -669,8 +715,8 @@
       try{ localStorage.removeItem(DRAFT_KEY); localStorage.removeItem('vh_desk_signup_draft'); }catch(e){}
       var value = isPlan(c) ? PLANS[c].price : s.price;
       try{
-        gtag('event', 'generate_lead', { value: value, currency: 'ZAR', lead_type: isPlan(c) ? 'desk_signup' : 'desk_booking' });
-        gtag('event', 'conversion', { send_to: isPlan(c) ? 'AW-18265049370/nZtxCMHin7MdEJqSuoVE' : 'AW-18265049370/1nLXCKW678UcEJqSuoVE', value: value, currency: 'ZAR' });
+        if (window.VHBookingConversion) VHBookingConversion(value);
+        else gtag('event', 'conversion', { send_to: 'AW-18265049370/bJFsCKy-2cIdEJqSuoVE', value: value, currency: 'ZAR' });
       }catch(e){}
 
       $('#refOut').textContent = data.reference;
@@ -716,6 +762,44 @@
   if(fromLink && location.hash !== '#book'){ try{ $('#book').scrollIntoView(); }catch(e){} }
 })();
 </script>
-<script src="/assets/vh.js?v=5" defer></script>
+<script src="/assets/vh.js?v=6" defer></script>
+
+<script>
+(function () {
+  var f = document.getElementById('desk-enquiry'); if (!f || !window.fetch) return;
+  var $ = function (name) { var el = f.querySelector('[name="' + name + '"]'); return el ? el.value : ''; };
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = document.getElementById('de-error');
+    var btn = document.getElementById('de-submit');
+    var fail = function (m) { err.textContent = m; err.classList.remove('hidden'); if (btn) { btn.disabled = false; btn.textContent = 'Send enquiry'; } };
+    err.classList.add('hidden');
+    if ($('aG9uZXlwb3Q')) {
+      Array.prototype.forEach.call(f.querySelectorAll('input,textarea,select,button,label,p'), function (el) { if (el.id !== 'de-done') el.style.display = 'none'; });
+      document.getElementById('de-done').classList.remove('hidden');
+      return;
+    }
+    var parts = $('last_name').trim().split(/\s+/).filter(Boolean);
+    var first = parts.shift() || '';
+    var last = parts.join(' ');
+    if (!first && !last) return fail('Please add your name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').trim()) && $('phone').replace(/\D/g, '').length < 9) return fail('Please add an email address or a phone number we can reach you on.');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    var body = new URLSearchParams({
+      first_name: first, last_name: last, email: $('email').trim(), phone: $('phone').trim(),
+      description: $('description'), plan_interest: $('plan_interest') || 'Hot desk', lead_source: 'Website - Desk enquiry',
+      aG9uZXlwb3Q: $('aG9uZXlwb3Q')
+    });
+    fetch('/.netlify/functions/submit-lead', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.j.success) throw new Error((res.j && res.j.error) || 'failed');
+        Array.prototype.forEach.call(f.querySelectorAll('input,textarea,select,button,label,p'), function (el) { if (el.id !== 'de-done') el.style.display = 'none'; });
+        document.getElementById('de-done').classList.remove('hidden');
+      })
+      .catch(function () { fail('That did not send. Please try again or WhatsApp us on +27 63 260 3513.'); });
+  });
+})();
+</script>
 </body>
 </html>

@@ -578,8 +578,13 @@
       try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
       try{
         var v = data.price_ex_vat || 2500;
-        gtag('event', 'generate_lead', { value: v, currency: 'ZAR', lead_type: quote ? 'boardroom_quote' : 'boardroom_booking' });
-        gtag('event', 'conversion', { send_to: 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', value: v, currency: 'ZAR' });
+        if (quote) {
+          if (window.VHLeadConversion) VHLeadConversion(v);
+          else gtag('event', 'conversion', { send_to: 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', value: v, currency: 'ZAR' });
+        } else {
+          if (window.VHBookingConversion) VHBookingConversion(v);
+          else gtag('event', 'conversion', { send_to: 'AW-18265049370/bJFsCKy-2cIdEJqSuoVE', value: v, currency: 'ZAR' });
+        }
       }catch(e){}
 
       var when = niceDate(payload.date) + ', ' + payload.start + ' to ' + hhmm(s.start + payload.duration_minutes);
@@ -631,6 +636,6 @@
   loadDay();
 })();
 </script>
-<script src="/assets/vh.js?v=5" defer></script>
+<script src="/assets/vh.js?v=6" defer></script>
 </body>
 </html>
