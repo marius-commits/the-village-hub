@@ -15,7 +15,7 @@
        on a staff tool that displays identity documents. -->
   <link rel="stylesheet" href="/assets/vh.css?v=6">
   <script src="/assets/vh-admin-auth.js?v=2"></script>
-  <script src="/assets/vh-lead-timeline.js?v=1"></script>
+  <script src="/assets/vh-lead-timeline.js?v=2"></script>
   <style>
     body{ background:var(--vh-linen); font-family:var(--vh-sans); }
     .btn{ border-radius:999px; font-weight:600; font-size:14px; padding:.6rem 1.2rem; }
@@ -94,6 +94,11 @@
     </div>
   </header>
   <main class="max-w-3xl mx-auto px-3 py-4">
+    <div class="card p-3 mb-3" id="gmailBar">
+      <p class="text-sm text-gray-700" id="gmailStatus">Checking the hello@ inbox connection…</p>
+      <p class="text-xs text-gray-600 mt-1" id="gmailResult"></p>
+      <button class="btn btn-ghost mt-2" id="gmailConnect" type="button">Connect hello@ Gmail (read-only)</button>
+    </div>
     <div class="flex items-center justify-between gap-2 mb-3">
       <select class="field text-sm py-2 w-auto" id="statusFilter">
         <option value="">Open leads</option>
@@ -136,13 +141,56 @@
     $('#loginMsg').textContent = message || '';
   }
 
+  const GMAIL_RESULTS = {
+    connected: 'hello@ is connected for reading. Open a lead to include inbox mail.',
+    wrong_account: 'That Google account was not hello@villagehub.co.za. Nothing was saved.',
+    denied: 'The Google sign-in was cancelled. Nothing was saved.',
+    state: 'That connection link expired. Click Connect hello@ Gmail again.',
+    not_configured: 'The Google OAuth client is not available on the server yet.',
+    google: 'Google did not finish the connection. Nothing was saved.'
+  };
+
   function bootApp(){
     $('#login').hidden = true;
     $('#app').hidden = false;
+    loadGmailStatus();
     loadQueue().catch(err => showLogin(err && err.authRequired
       ? 'That session has ended. Sign in again.'
       : 'Could not load leads. Reload the page.'));
   }
+
+  async function loadGmailStatus(){
+    const flag = new URLSearchParams(location.search).get('gmail');
+    if(flag && GMAIL_RESULTS[flag]){
+      $('#gmailResult').textContent = GMAIL_RESULTS[flag];
+      history.replaceState({}, '', '/admin/leads');
+    }
+    try{
+      const data = await api('staff-gmail-connect');
+      if(!data) return;
+      $('#gmailStatus').textContent = data.connected
+        ? 'hello@ inbox is connected. This page can read mail. It cannot send.'
+        : 'hello@ inbox is not connected. Connect it to show ordinary mail on each lead. Nothing is sent.';
+      $('#gmailConnect').textContent = data.connected ? 'Reconnect hello@ Gmail (read-only)' : 'Connect hello@ Gmail (read-only)';
+      $('#gmailConnect').disabled = data.client === 'missing';
+    }catch(e){
+      $('#gmailStatus').textContent = 'The inbox connection could not be checked.';
+    }
+  }
+
+  $('#gmailConnect').addEventListener('click', async () => {
+    const btn = $('#gmailConnect');
+    btn.disabled = true;
+    try{
+      const data = await api('staff-gmail-connect', { method:'POST', body:'{}' });
+      if(data && data.url){ location.href = data.url; return; }
+      $('#gmailResult').textContent = (data && data.error) || 'Google sign-in could not be started.';
+      btn.disabled = false;
+    }catch(e){
+      $('#gmailResult').textContent = e.message || 'Google sign-in could not be started.';
+      btn.disabled = false;
+    }
+  });
 
   $('#sendLink').addEventListener('click', async () => {
     const email = $('#loginEmail').value.trim();

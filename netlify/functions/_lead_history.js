@@ -5,19 +5,19 @@
 // consulted only when the site already has OAuth credentials for
 // hello@villagehub.co.za. This module never sends mail or WhatsApp.
 
+const G = require('./_gmail_oauth');
+
 const HELLO = 'hello@villagehub.co.za';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me';
-const GMAIL_LIMIT = 15;
+const GMAIL_LIMIT = 50;
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
-const CLIENT_ID_KEYS = ['GMAIL_CLIENT_ID', 'GMAIL_OAUTH_CLIENT_ID'];
-const CLIENT_SECRET_KEYS = ['GMAIL_CLIENT_SECRET', 'GMAIL_OAUTH_CLIENT_SECRET'];
 const REFRESH_TOKEN_KEYS = ['GMAIL_REFRESH_TOKEN', 'GMAIL_OAUTH_REFRESH_TOKEN', 'HELLO_GMAIL_REFRESH_TOKEN'];
 
 const MISSING = {
-  clientId: 'GMAIL_CLIENT_ID — OAuth client id allowed to read Gmail for hello@villagehub.co.za',
-  clientSecret: 'GMAIL_CLIENT_SECRET — OAuth client secret paired with that client id',
-  refreshToken: 'GMAIL_REFRESH_TOKEN — Gmail OAuth refresh token for hello@villagehub.co.za (scope gmail.readonly)',
+  client: 'No OAuth client pair is set. Add GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET, or reuse GADS_CLIENT_ID and GADS_CLIENT_SECRET when that client is a Web application.',
+  refreshToken: 'No read-only refresh token for hello@ is stored yet. Click Connect hello@ Gmail (read-only). A GMAIL_REFRESH_TOKEN env value also works and is not required.',
 };
 
 function firstSet(env, keys) {
@@ -28,21 +28,47 @@ function firstSet(env, keys) {
   return '';
 }
 
-function gmailCredentialReport(env) {
-  const clientId = firstSet(env, CLIENT_ID_KEYS);
-  const clientSecret = firstSet(env, CLIENT_SECRET_KEYS);
-  const refreshToken = firstSet(env, REFRESH_TOKEN_KEYS);
+function gmailCredentialReport(env, storedRefresh) {
+  const client = G.oauthClient(env);
+  const fromEnv = firstSet(env, REFRESH_TOKEN_KEYS);
+  const refreshToken = (typeof storedRefresh === 'string' && storedRefresh.trim())
+    ? storedRefresh.trim()
+    : fromEnv;
   const missing = [];
-  if (!clientId) missing.push(MISSING.clientId);
-  if (!clientSecret) missing.push(MISSING.clientSecret);
+  if (!client) missing.push(MISSING.client);
   if (!refreshToken) missing.push(MISSING.refreshToken);
   return {
-    configured: missing.length === 0,
+    configured: Boolean(client && refreshToken),
     missing,
-    clientId,
-    clientSecret,
+    clientId: client ? client.clientId : '',
+    clientSecret: client ? client.clientSecret : '',
     refreshToken,
+    clientSource: client ? client.source : 'missing',
   };
+}
+
+function cacheFresh(fetchedAt, now) {
+  const t = new Date(fetchedAt).getTime();
+  if (!Number.isFinite(t)) return false;
+  const clock = now instanceof Date ? now.getTime() : Date.now();
+  return clock - t >= 0 && clock - t < CACHE_TTL_MS;
+}
+
+async function mapPool(items, limit, fn) {
+  const out = new Array(items.length);
+  let cursor = 0;
+  const workers = [];
+  const n = Math.min(limit, items.length);
+  for (let w = 0; w < n; w++) {
+    workers.push((async function () {
+      while (cursor < items.length) {
+        const i = cursor++;
+        out[i] = await fn(items[i], i);
+      }
+    })());
+  }
+  await Promise.all(workers);
+  return out;
 }
 
 function normEmail(value) {
@@ -274,7 +300,7 @@ async function gmailGet(url, token, fetchImpl) {
 }
 
 async function fetchGmailHistory(opts) {
-  const creds = gmailCredentialReport(opts.env);
+  const creds = gmailCredentialReport(opts.env, opts.refreshToken);
   const leadEmail = normEmail(opts.leadEmail);
   if (!leadEmail) {
     return {
@@ -285,6 +311,20 @@ async function fetchGmailHistory(opts) {
         note: 'This lead has no email address, so mail with hello@villagehub.co.za cannot be matched.',
       },
     };
+  }
+  if (opts.cache && opts.cache.get) {
+    try {
+      const hit = await opts.cache.get(leadEmail);
+      const fetchedAt = hit && (hit.fetched_at || hit.fetchedAt);
+      if (hit && cacheFresh(fetchedAt, opts.now)) {
+        return {
+          rows: Array.isArray(hit.items) ? hit.items : [],
+          email: { gmail: true, missing: [], note: hit.note || '', cached: true },
+        };
+      }
+    } catch {
+      // A stale cache must not hide the live mailbox.
+    }
   }
   if (!creds.configured) {
     return { rows: [], email: { gmail: false, missing: creds.missing, note: '' } };
@@ -324,28 +364,46 @@ async function fetchGmailHistory(opts) {
       token,
       fetchImpl
     );
-    const ids = (list.messages || []).map(m => m && m.id).filter(Boolean);
-    const rows = [];
-    for (const id of ids) {
-      const full = await gmailGet(
-        `${GMAIL_API}/messages/${encodeURIComponent(id)}?format=full`,
-        token,
-        fetchImpl
-      );
-      const row = parseGmailMessage(full, leadEmail);
-      if (row) {
-        row.lead_id = opts.leadId;
-        rows.push(row);
+    const ids = (list.messages || []).map(m => m && m.id).filter(Boolean).slice(0, GMAIL_LIMIT);
+    let failed = 0;
+    const fetched = await mapPool(ids, 5, async (id) => {
+      try {
+        const full = await gmailGet(
+          `${GMAIL_API}/messages/${encodeURIComponent(id)}?format=full`,
+          token,
+          fetchImpl
+        );
+        const row = parseGmailMessage(full, leadEmail);
+        if (row) row.lead_id = opts.leadId;
+        return row;
+      } catch {
+        failed += 1;
+        return null;
+      }
+    });
+    if (ids.length && failed === ids.length) {
+      return {
+        rows: [],
+        email: {
+          gmail: false,
+          missing: [],
+          note: 'The hello@ inbox could not be listed just now. Stored Hub messages are still shown.',
+        },
+      };
+    }
+    const rows = fetched.filter(Boolean);
+    const truncated = Boolean(list.nextPageToken) || ids.length >= GMAIL_LIMIT;
+    const note = truncated ? `Showing the newest ${rows.length} messages in the hello@ inbox for this lead.` : '';
+    if (opts.cache && opts.cache.set) {
+      try {
+        await opts.cache.set(leadEmail, { fetchedAt: new Date().toISOString(), items: rows, note });
+      } catch {
+        // The timeline can still be returned if the short cache write fails.
       }
     }
-    const truncated = Boolean(list.nextPageToken) || ids.length >= GMAIL_LIMIT;
     return {
       rows,
-      email: {
-        gmail: true,
-        missing: [],
-        note: truncated ? `Showing the newest ${rows.length} messages in the hello@ inbox for this lead.` : '',
-      },
+      email: { gmail: true, missing: [], note },
     };
   } catch {
     return {
@@ -378,7 +436,10 @@ async function loadLeadHistory(opts) {
 module.exports = {
   HELLO,
   MISSING,
+  GMAIL_LIMIT,
+  CACHE_TTL_MS,
   gmailCredentialReport,
+  cacheFresh,
   normEmail,
   normPhone,
   gmailQuery,

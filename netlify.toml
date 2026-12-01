@@ -26,6 +26,10 @@
 [functions."onboarding-sync"]
   schedule = "*/15 * * * *"
 
+# Reading up to 50 inbox messages can take longer than the default 10 seconds.
+[functions."staff-lead-history"]
+  timeout = 26
+
 # Retired desk URLs. The current page is /hot-desk-stellenbosch.
 # force is required because the HTML files still exist; without it Netlify
 # serves the file and the 301 never runs. Query strings are not set on `to`,

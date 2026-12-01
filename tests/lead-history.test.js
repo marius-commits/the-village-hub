@@ -57,18 +57,22 @@ test('a missing Gmail credential is named and the secret value is never reported
     GADS_REFRESH_TOKEN: 'ads-token-must-not-count',
   });
   assert.equal(report.configured, false);
+  assert.equal(report.clientSource, 'missing');
   assert.equal(report.missing.some(line => /GMAIL_CLIENT_SECRET/.test(line)), true);
   assert.equal(report.missing.some(line => /GMAIL_REFRESH_TOKEN/.test(line)), true);
-  assert.equal(report.missing.some(line => /GMAIL_CLIENT_ID/.test(line)), false);
   assert.equal(JSON.stringify(report.missing).includes('id-value'), false);
   assert.equal(JSON.stringify(report.missing).includes('ads-token'), false);
+  assert.equal(report.refreshToken, '');
   const ready = H.gmailCredentialReport({
-    GMAIL_OAUTH_CLIENT_ID: 'a',
-    GMAIL_OAUTH_CLIENT_SECRET: 'b',
-    HELLO_GMAIL_REFRESH_TOKEN: 'c',
-  });
+    GADS_CLIENT_ID: 'ads-client',
+    GADS_CLIENT_SECRET: 'ads-secret',
+    GADS_REFRESH_TOKEN: 'ads-token-must-not-count',
+  }, 'stored-gmail-refresh');
   assert.equal(ready.configured, true);
-  assert.deepEqual(ready.missing, []);
+  assert.equal(ready.clientSource, 'GADS_CLIENT_ID');
+  assert.equal(ready.refreshToken, 'stored-gmail-refresh');
+  assert.equal(JSON.stringify(ready.missing).includes('ads-token'), false);
+  assert.equal(JSON.stringify(ready.missing).includes('stored-gmail'), false);
 });
 
 test('gmail parsing keeps direction, drops unrelated mail, and reads the body', () => {
