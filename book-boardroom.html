@@ -536,7 +536,11 @@
   }
 
   function utm(){
-    var out = {}, q = new URLSearchParams(location.search);
+    if (window.VHBookingUtm) return window.VHBookingUtm();
+    var out = {}, stored = {};
+    try { stored = (window.VHAttribution && window.VHAttribution()) || {}; } catch (e) { stored = {}; }
+    ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','gbraid','wbraid'].forEach(function(k){ if (stored[k]) out[k] = String(stored[k]).slice(0, 200); });
+    var q = new URLSearchParams(location.search);
     ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','gbraid','wbraid','fbclid'].forEach(function(k){ var v = q.get(k); if(v) out[k] = v.slice(0, 200); });
     return Object.keys(out).length ? out : null;
   }
@@ -582,8 +586,12 @@
           if (window.VHLeadConversion) VHLeadConversion(v);
           else gtag('event', 'conversion', { send_to: 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', value: v, currency: 'ZAR' });
         } else {
-          if (window.VHBookingConversion) VHBookingConversion(v);
-          else gtag('event', 'conversion', { send_to: 'AW-18265049370/bJFsCKy-2cIdEJqSuoVE', value: v, currency: 'ZAR' });
+          if (window.VHBookingConversion) VHBookingConversion(v, data.reference);
+          else {
+            var conv = { send_to: 'AW-18265049370/bJFsCKy-2cIdEJqSuoVE', value: v, currency: 'ZAR' };
+            if (data.reference) conv.transaction_id = data.reference;
+            gtag('event', 'conversion', conv);
+          }
         }
       }catch(e){}
 
@@ -636,6 +644,6 @@
   loadDay();
 })();
 </script>
-<script src="/assets/vh.js?v=7" defer></script>
+<script src="/assets/vh.js?v=8" defer></script>
 </body>
 </html>

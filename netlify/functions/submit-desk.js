@@ -34,9 +34,9 @@ async function sendTwice(send, args, wait) {
 // (or a retry after a failed copy) does not create a second lead.
 function deskLeadRow(app, o) {
   const u = app.utm && typeof app.utm === 'object' ? app.utm : {};
-  const paid = Boolean(u.gclid || /cpc|paid|google_ads/i.test(u.utm_medium || ''));
+  const ads = L.adsClick(u);
   return {
-    source: paid ? 'google_ads' : 'website',
+    source: ads.source,
     source_detail: 'Desk sign-up',
     landing_page: app.source_page || null,
     product: 'hot_desk',
@@ -58,7 +58,7 @@ function deskLeadRow(app, o) {
     utm_campaign: u.utm_campaign || null,
     utm_term: u.utm_term || null,
     utm_content: u.utm_content || null,
-    gclid: u.gclid || null,
+    gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
     external_ref: app.reference || null,
   };
 }

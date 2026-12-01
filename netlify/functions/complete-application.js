@@ -35,13 +35,13 @@ function leadDate(value) {
 // open a second lead. Desk sign-ups are copied from submit-desk instead.
 function applicationLeadRow(app) {
   const utm = app.utm && typeof app.utm === 'object' ? app.utm : {};
-  const paid = Boolean(utm.gclid || /cpc|paid|google_ads/i.test(utm.utm_medium || ''));
+  const ads = L.adsClick(utm);
   const product = app.type === 'student' ? 'student'
     : app.type === 'virtual_office' ? 'virtual_office'
     : app.type === 'desk' ? 'hot_desk'
     : 'other';
   return {
-    source: paid ? 'google_ads' : 'website',
+    source: ads.source,
     source_detail: 'Website - Application Form',
     landing_page: app.source_page || null,
     product,
@@ -62,7 +62,7 @@ function applicationLeadRow(app) {
     utm_campaign: utm.utm_campaign || null,
     utm_term: utm.utm_term || null,
     utm_content: utm.utm_content || null,
-    gclid: utm.gclid || null,
+    gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
     external_ref: app.reference || null,
   };
 }

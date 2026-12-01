@@ -46,8 +46,9 @@ function chooseRoom(choice, guests, busy, start, end) {
 
 async function saveLead(io, b, pr) {
   try {
+    const ads = L.adsClick(b.utm);
     await io.insertLead({
-      source: b.utm && (b.utm.gclid || /cpc|paid|google_ads/i.test(b.utm.utm_medium || '')) ? 'google_ads' : 'website',
+      source: ads.source,
       source_detail: 'Boardroom booking form',
       landing_page: b.source_page,
       product: b.route === 'quote' && b.guests > B.MAX_ROOM_GUESTS ? 'event' : 'boardroom',
@@ -62,7 +63,8 @@ async function saveLead(io, b, pr) {
       ].join('\n'),
       utm_source: (b.utm && b.utm.utm_source) || null, utm_medium: (b.utm && b.utm.utm_medium) || null,
       utm_campaign: (b.utm && b.utm.utm_campaign) || null, utm_term: (b.utm && b.utm.utm_term) || null,
-      utm_content: (b.utm && b.utm.utm_content) || null, gclid: (b.utm && b.utm.gclid) || null,
+      utm_content: (b.utm && b.utm.utm_content) || null,
+      gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
     });
   } catch (err) { console.error('submit-boardroom lead copy failed (non-blocking):', err.message); }
 }

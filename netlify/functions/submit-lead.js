@@ -29,13 +29,13 @@ const SAVE_ERROR = 'We could not save your enquiry. Please try again, or WhatsAp
 // virtual-office form collects it, and it has nowhere else to live.
 function leadRow(params, event, fields) {
   const g = k => L.clean(params.get(k), 300);
-  const gclid = g('gclid');
+  const ads = L.adsClick(params);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(fields.preferredDate) ? fields.preferredDate : null;
   const referer = event.headers.referer || event.headers.Referer || '';
   let landing = g('landing_page');
   if (!landing && referer) { try { landing = new URL(referer).pathname; } catch (e) {} }
   return {
-    source: gclid || /cpc|paid|google_ads/i.test(g('utm_medium') || '') ? 'google_ads' : 'website',
+    source: ads.source,
     source_detail: L.clean(fields.leadSource, 200),
     landing_page: landing,
     product: productFor(fields.planInterest, fields.leadSource),
@@ -45,7 +45,8 @@ function leadRow(params, event, fields) {
     preferred_date: date,
     message: L.clean(fields.description, 4000),
     utm_source: g('utm_source'), utm_medium: g('utm_medium'), utm_campaign: g('utm_campaign'),
-    utm_term: g('utm_term'), utm_content: g('utm_content'), gclid,
+    utm_term: g('utm_term'), utm_content: g('utm_content'),
+    gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
   };
 }
 
@@ -64,7 +65,7 @@ async function notifyStaff(params, event, f) {
     email: f.email, phone: f.phone, plan_interest: f.planInterest,
     preferred_date: f.preferredDate, message: f.description,
     source_label: f.leadSource, landing_page: landing,
-    paid: !!(g('gclid') || /cpc|paid|google_ads/i.test(g('utm_medium') || '')),
+    paid: L.adsClick(params).paid,
     site_url: L.SITE_URL,
   });
   try {

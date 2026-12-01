@@ -198,7 +198,7 @@
   function card(l){
     const name = [l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || l.phone;
     const wa = l.phone ? 'https://wa.me/' + l.phone.replace(/\D/g,'').replace(/^0/,'27') : null;
-    const src = l.gclid ? 'Google Ads' : (l.utm_source ? l.utm_source + (l.utm_campaign ? ' / ' + l.utm_campaign : '') : (l.source_detail || l.source));
+    const src = (l.source === 'google_ads' || l.gclid || l.gbraid || l.wbraid) ? 'Google Ads' : (l.utm_source ? l.utm_source + (l.utm_campaign ? ' / ' + l.utm_campaign : '') : (l.source_detail || l.source));
     const btns = BUTTONS.map(s => `<button class="btn ${l.status===s ? 'btn-brown' : 'btn-ghost'} flex-1 min-w-[45%] sm:min-w-0" data-id="${l.id}" data-s="${s}">${STATUS_LABELS[s]}</button>`).join('');
     return `<article class="card p-4" id="L${l.id}">
       <div class="flex items-start justify-between gap-2">

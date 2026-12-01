@@ -16,7 +16,7 @@ const OPEN = ['new', 'contacted', 'viewing_booked', 'quoted'];
 const COLS = [
   'id', 'created_at', 'updated_at', 'source', 'source_detail', 'landing_page', 'product',
   'first_name', 'last_name', 'company', 'email', 'phone', 'preferred_date', 'message',
-  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'status', 'owner',
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'status', 'owner',
   'first_response_at', 'won_value_zar', 'lost_reason', 'notes', 'won_at',
   'last_contacted_at', 'last_contact_channel', 'next_action', 'next_action_at',
 ].join(',');
@@ -53,7 +53,7 @@ exports.handler = async function (event) {
       let filter = 'status=in.(new,contacted,viewing_booked,quoted)';
       if (status === 'all') filter = 'id=not.is.null';
       else if (STATUSES.includes(status)) filter = `status=eq.${status}`;
-      const baseCols = COLS.split(',').filter(c => !/last_contacted_at|last_contact_channel|next_action/.test(c)).join(',');
+      const baseCols = COLS.split(',').filter(c => !/last_contacted_at|last_contact_channel|next_action|gbraid|wbraid/.test(c)).join(',');
       let leads;
       let migration = true;
       try {
