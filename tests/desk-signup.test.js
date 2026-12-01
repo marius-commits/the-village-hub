@@ -121,6 +121,9 @@ test('the sign-up page shows exactly the prices the server charges', () => {
     assert.ok(card.includes(`<s>${D.rand(o.list)}</s>`), `${title} card list price`);
   }
   assert.ok(!/—/.test(html), 'no em dashes on the page');
+  assert.ok(html.includes('id="desk-enquiry" action="/.netlify/functions/submit-lead"'));
+  assert.ok(html.includes('AW-18265049370/bJFsCKy-2cIdEJqSuoVE') || html.includes('VHBookingConversion'));
+  assert.ok(!html.includes('AW-18265049370/1nLXCKW678UcEJqSuoVE'));
 });
 
 test('every plan the form offers is one the server accepts, and the reverse', () => {

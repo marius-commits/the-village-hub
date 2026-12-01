@@ -511,6 +511,9 @@ test('the ads landing page leads into the booking page and keeps its enquiry for
   assert.ok(html.includes('href="/book-boardroom?room=chamber"'));
   assert.ok(html.includes('id="br-enquiry" action="/.netlify/functions/submit-lead"'));
   assert.ok(html.includes('name="aG9uZXlwb3Q"'));
+  assert.ok(html.includes('class="vh-sticky-cta'));
+  assert.ok(html.includes('href="#enquire"'));
+  assert.ok(html.includes('href="#book"'));
   assert.ok(!html.includes('crm.zoho.com'));
   assert.ok(!html.includes('WebToLeadForm'));
   assert.ok(!html.includes('skip_zoho'));
