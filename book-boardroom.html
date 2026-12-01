@@ -621,7 +621,8 @@
       var msg = err && err.name === 'AbortError' ? 'That took too long. Your connection may have dropped.' : ((err && err.message) || 'Something went wrong.');
       errBox.innerHTML = '';
       var strong = document.createElement('strong'); strong.textContent = 'Not booked yet. ';
-      errBox.appendChild(strong); errBox.appendChild(document.createTextNode(msg + ' Nothing is lost. You can also WhatsApp us on 063 260 3513.'));
+      var tail = /whatsapp/i.test(msg) ? ' Nothing is lost.' : ' Nothing is lost. You can also WhatsApp us on 063 260 3513.';
+      errBox.appendChild(strong); errBox.appendChild(document.createTextNode(msg + tail));
       errBox.hidden = false; errBox.scrollIntoView({ behavior:'smooth', block:'center' });
       btn.disabled = false; btn.textContent = label;
     }finally{ sending = false; }

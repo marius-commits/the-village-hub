@@ -31,6 +31,11 @@ async function sendTwice(send, args, wait) {
 }
 const WA = '063 260 3513';
 
+async function safeLog(io, id, type, actor, detail) {
+  try { await io.log(id, type, actor, detail); }
+  catch (err) { console.error('submit-boardroom log failed (non-blocking):', err.message); }
+}
+
 // The first room that seats the group and is free for the whole slot.
 // A named room is tried first; "either" walks the rooms smallest first.
 function chooseRoom(choice, guests, busy, start, end) {
@@ -112,67 +117,76 @@ async function run(payload, io) {
     row.hold_expires_at = B.holdExpiry(now, row.starts_at).toISOString();
   }
 
-  // 1. Save.
+  // 1. Save. This is the only step that may tell the person it was not booked.
   let b;
   try { b = await io.insert(row); }
   catch (err) {
     console.error('submit-boardroom insert failed:', err.message);
     return { status: 500, body: { error: `We could not save your booking. Please try again, or WhatsApp us on ${WA}.` } };
   }
-  await io.log(b.id, 'submitted', 'person', { route: b.route, room: b.room_key, mode });
 
-  // 2. Hold the room and issue the invoice, when the automation is on.
+  // Everything after the row exists is a courtesy. A failure here is logged
+  // and the person still gets their reference.
   let state = b.route === 'quote' ? 'quote' : 'received';
   let attention = null;
-  if (b.route === 'instant' && mode !== 'off' && (mode === 'dry' || io.spacebringReady())) {
-    try {
-      const r = await io.provision(b);
-      if (r.state === 'held') state = 'held';
-      else if (r.state === 'confirmed') state = 'confirmed';
-      else if (r.state === 'dry') state = 'dry';
-      else if (r.state === 'clash') {
-        return { status: 409, body: { code: 'taken', error: 'That slot was taken a moment ago. Please choose another time, or the other room.' } };
-      } else if (r.state === 'attention') { state = 'attention'; attention = r.message; }
-    } catch (err) {
-      console.error('submit-boardroom provision failed:', err.message);
-      state = 'attention'; attention = err.message;
+  let person = { ok: false };
+  try {
+    await safeLog(io, b.id, 'submitted', 'person', { route: b.route, room: b.room_key, mode });
+
+    // 2. Hold the room and issue the invoice, when the automation is on.
+    if (b.route === 'instant' && mode !== 'off' && (mode === 'dry' || io.spacebringReady())) {
+      try {
+        const r = await io.provision(b);
+        if (r.state === 'held') state = 'held';
+        else if (r.state === 'confirmed') state = 'confirmed';
+        else if (r.state === 'dry') state = 'dry';
+        else if (r.state === 'clash') {
+          return { status: 409, body: { code: 'taken', error: 'That slot was taken a moment ago. Please choose another time, or the other room.' } };
+        } else if (r.state === 'attention') { state = 'attention'; attention = r.message; }
+      } catch (err) {
+        console.error('submit-boardroom provision failed:', err.message);
+        state = 'attention'; attention = err.message;
+      }
     }
-  }
 
-  // 3. The Village Table, when they asked for a quote and an address is set.
-  let villageTableTold = false;
-  if (b.catering === 'village_table' && io.villageTableEmails.length) {
-    const vt = E.villageTable(b);
-    const r = await sendTwice(io.send, { to: io.villageTableEmails, cc: [io.notifyEmail], subject: vt.subject, html: vt.html, replyTo: b.email }, io.wait);
-    villageTableTold = r.ok;
-    await io.log(b.id, 'village_table_intro', 'system', { sent: r.ok });
-  }
+    // 3. The Village Table, when they asked for a quote and an address is set.
+    let villageTableTold = false;
+    if (b.catering === 'village_table' && io.villageTableEmails.length) {
+      const vt = E.villageTable(b);
+      const r = await sendTwice(io.send, { to: io.villageTableEmails, cc: [io.notifyEmail], subject: vt.subject, html: vt.html, replyTo: b.email }, io.wait);
+      villageTableTold = r.ok;
+      await safeLog(io, b.id, 'village_table_intro', 'system', { sent: r.ok });
+    }
 
-  // 4. Tell the person and tell the team. Independent of each other.
-  const sbRefs = b.spacebring || {};
-  const toPerson = b.route === 'quote' ? E.quote(b)
-    : state === 'held' ? E.held(b, pr, { invoiceTitle: sbRefs.invoice_title, invoiceUrl: sbRefs.invoice_pdf_url })
-    : state === 'confirmed' ? E.confirmed(b, pr, { member: Boolean(sbRefs.existing_member) })
-    : E.received(b, pr);
-  const toStaff = E.staffNew(b, pr, {
-    state, message: attention, invoiceTitle: sbRefs.invoice_title,
-    existingMember: Boolean(sbRefs.existing_member), villageTableTold,
-  });
-  const [person, staff] = await Promise.all([
-    sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
-    sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
-  ]);
-  let staffTold = staff.ok;
-  if (!staffTold && !staff.skipped) {
-    const last = await sendTwice(io.send, { to: [io.notifyEmail], subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait);
-    staffTold = last.ok;
-  }
-  try { if (person.ok) await io.update(b.id, { notified_at: now.toISOString() }); }
-  catch (err) { console.error('submit-boardroom notified_at failed:', err.message); }
-  await io.log(b.id, 'emails_sent', 'system', { person: person.ok, staff: staffTold });
+    // 4. Tell the person and tell the team. Independent of each other.
+    const sbRefs = b.spacebring || {};
+    const toPerson = b.route === 'quote' ? E.quote(b)
+      : state === 'held' ? E.held(b, pr, { invoiceTitle: sbRefs.invoice_title, invoiceUrl: sbRefs.invoice_pdf_url })
+      : state === 'confirmed' ? E.confirmed(b, pr, { member: Boolean(sbRefs.existing_member) })
+      : E.received(b, pr);
+    const toStaff = E.staffNew(b, pr, {
+      state, message: attention, invoiceTitle: sbRefs.invoice_title,
+      existingMember: Boolean(sbRefs.existing_member), villageTableTold,
+    });
+    const [sentPerson, staff] = await Promise.all([
+      sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
+      sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
+    ]);
+    person = sentPerson;
+    let staffTold = staff.ok;
+    if (!staffTold && !staff.skipped) {
+      const last = await sendTwice(io.send, { to: [io.notifyEmail], subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait);
+      staffTold = last.ok;
+    }
+    try { if (person.ok) await io.update(b.id, { notified_at: now.toISOString() }); }
+    catch (err) { console.error('submit-boardroom notified_at failed:', err.message); }
+    await safeLog(io, b.id, 'emails_sent', 'system', { person: person.ok, staff: staffTold });
 
-  // 5. Into the lead list, so the command centre and the daily digest see it.
-  await saveLead(io, b, pr);
+    // 5. Into the lead list, so the command centre and the daily digest see it.
+    await saveLead(io, b, pr);
+  } catch (err) {
+    console.error('submit-boardroom after save failed (booking kept):', err.message);
+  }
 
   return {
     status: 200,

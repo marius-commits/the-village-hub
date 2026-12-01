@@ -90,7 +90,7 @@ async function provision(b, d) {
           const company = (await d.sb.findCompanyByTitle(b.company_name))
             || (await d.sb.createCompany({
               title: b.company_name, legalName: b.company_name,
-              taxId: b.company_vat || undefined,
+              taxId: B.vatNumber(b.company_vat) || undefined,
               notes: `Created by the website boardroom booking ${b.reference}.`,
             }));
           companyRef = company && company.id;

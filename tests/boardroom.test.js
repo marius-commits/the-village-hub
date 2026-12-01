@@ -35,6 +35,24 @@ function booking(over) {
 
 // ---------- rules ----------------------------------------------------------
 
+test('the booking error does not repeat a WhatsApp line the server already sent', () => {
+  const html = fs.readFileSync(path.join(root, 'book-boardroom.html'), 'utf8');
+  assert.match(html, /\/whatsapp\/i\.test\(msg\)/);
+  assert.doesNotMatch(html, /msg \+ ' Nothing is lost\. You can also WhatsApp us/);
+  const desk = fs.readFileSync(path.join(root, 'hot-desk-stellenbosch.html'), 'utf8');
+  assert.match(desk, /\/whatsapp\/i\.test\(msg\)/);
+});
+
+test('the lead trigger cannot roll a booking back', () => {
+  const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261201093000_booking_lead_trigger_must_not_abort.sql'), 'utf8');
+  for (const name of ['trg_boardroom_self_service_lead', 'trg_desk_day_self_service_lead', 'trg_application_self_service_lead']) {
+    assert.match(sql, new RegExp(`function public\\.${name}`));
+  }
+  assert.equal((sql.match(/exception when others then/g) || []).length, 3);
+  assert.match(sql, /drop function if exists public\.record_self_service_lead/);
+  assert.doesNotMatch(sql, /raise exception/);
+});
+
 test('a weekday slot inside hours is an instant booking', () => {
   const r = B.parse(good(), NOW);
   assert.equal(r.route, 'instant');
@@ -92,6 +110,28 @@ test('unknown needs are dropped and company details only kept for a company', ()
   const c = B.parse(good({ billing: 'company', company_name: 'Acme (Pty) Ltd', company_vat: '4123456789' }), NOW);
   assert.equal(c.row.company_name, 'Acme (Pty) Ltd');
   assert.equal(c.row.company_vat, '4123456789');
+});
+
+test('a company name in the optional VAT field is ignored, and an empty catering note is allowed', () => {
+  const client = good({
+    date: '2026-12-02', start: '12:30', duration_minutes: 120, guests: 2, room: 'chamber',
+    meeting_type: 'strategy', needs: ['screen'], catering: 'village_table', catering_notes: '',
+    billing: 'company', company_name: 'Lightsmith Global', company_vat: 'Lightsmith Global',
+    notes: 'We will like to beable to order a coffee, drink or a snack on arrival. We would also like a flipchart if available',
+  });
+  const r = B.parse(client, NOW);
+  assert.equal(r.error, undefined);
+  assert.equal(r.route, 'instant');
+  assert.equal(r.row.room_key, 'chamber');
+  assert.equal(r.row.company_name, 'Lightsmith Global');
+  assert.equal(r.row.company_vat, null);
+  assert.equal(r.row.catering, 'village_table');
+  assert.equal(r.row.catering_notes, null);
+  assert.equal(r.row.starts_at, '2026-12-02T10:30:00.000Z');
+  assert.equal(r.row.ends_at, '2026-12-02T12:30:00.000Z');
+  assert.equal(B.vatNumber('VAT 4123456789'), '4123456789');
+  assert.equal(B.vatNumber('4123'), '4123');
+  assert.equal(B.vatNumber(''), null);
 });
 
 test('prices are hourly, excluding VAT, with VAT shown on top', () => {
@@ -293,6 +333,46 @@ test('The Village Table is only emailed when an address is set', async () => {
   assert.deepEqual(set.sent[0].to, ['table@example.test']);
   assert.match(set.sent[0].html, /Lunch for 8/);
   assert.match(set.sent[2].html, /has been emailed the details/);
+});
+
+test('the Lightsmith booking is saved even when the lead copy and the log throw', async () => {
+  const x = io({ mode: 'live' });
+  x.insertLead = async () => { throw new Error('lead alert down'); };
+  x.log = async () => { throw new Error('log down'); };
+  x.send = async () => { throw new Error('mail down'); };
+  const client = good({
+    date: '2026-12-02', start: '12:30', duration_minutes: 120, guests: 2, room: 'chamber',
+    meeting_type: 'strategy', needs: ['screen'], catering: 'village_table', catering_notes: null,
+    billing: 'company', company_name: 'Lightsmith Global', company_vat: 'Lightsmith Global',
+    notes: 'We will like to beable to order a coffee, drink or a snack on arrival. We would also like a flipchart if available',
+  });
+  const r = await S.run(client, x);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.reference, 'BR-2026-0042');
+  assert.equal(r.body.room, 'Village Chamber');
+  assert.equal(r.body.price_ex_vat, 700);
+  assert.equal(r.body.price_incl_vat, 805);
+  assert.equal(r.body.email_sent, false);
+  assert.equal(x.inserted.length, 1);
+  assert.equal(x.inserted[0].company_name, 'Lightsmith Global');
+  assert.equal(x.inserted[0].company_vat, null);
+  assert.equal(x.inserted[0].catering, 'village_table');
+  assert.equal(x.inserted[0].catering_notes, null);
+  assert.equal(x.inserted[0].billing, 'company');
+});
+
+test('a company name is not sent to Spacebring as a VAT number', async () => {
+  const d = deps({ membership: { id: 'old', type: 'nonmember' } });
+  const seen = [];
+  d.sb.createCompany = async (a) => { seen.push(a); d.calls.push('createCompany'); return { id: 'co1' }; };
+  const b = booking({ billing: 'company', company_name: 'Lightsmith Global', company_vat: 'Lightsmith Global' });
+  const r = await F.provision(b, d);
+  assert.equal(r.state, 'held');
+  assert.equal(seen[0].title, 'Lightsmith Global');
+  assert.equal(seen[0].taxId, undefined);
+  const numbered = booking({ billing: 'company', company_name: 'Acme (Pty) Ltd', company_vat: '4123456789' });
+  await F.provision(numbered, d);
+  assert.equal(seen[1].taxId, '4123456789');
 });
 
 test('a failed team alert falls back to the shared inbox', async () => {
