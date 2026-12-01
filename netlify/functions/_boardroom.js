@@ -79,6 +79,19 @@ function clean(value, max) {
   return s.slice(0, max || 500);
 }
 
+// Optional company VAT. A number is kept. A company name dropped into the
+// field by autofill has no VAT digits, so it is ignored: stored as nothing
+// and never sent to Spacebring as a tax id. It must not fail the booking.
+function vatNumber(value) {
+  const s = clean(value, 40);
+  if (!s) return null;
+  if (/[a-z]/i.test(s)) {
+    const digits = s.replace(/\D/g, '');
+    return digits.length >= 9 ? digits.slice(0, 20) : null;
+  }
+  return s;
+}
+
 function validEmail(v) {
   return typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 }
@@ -254,7 +267,7 @@ function parse(payload, now) {
       notes: clean(p.notes, 1500),
       billing,
       company_name: billing === 'company' ? companyName : null,
-      company_vat: billing === 'company' ? clean(p.company_vat, 40) : null,
+      company_vat: billing === 'company' ? vatNumber(p.company_vat) : null,
       first_name: firstName,
       last_name: lastName,
       email: email.toLowerCase(),
@@ -301,5 +314,5 @@ module.exports = {
   round2, rand, clean, validEmail, validPhone, sastDate, validDate, weekday,
   minutesOf, hhmm, instant, dayText, timeText, slotText,
   price, overlaps, roomsFor, quoteReasons, holdExpiry, parse, looksAutomated,
-  mode, autoRelease,
+  vatNumber, mode, autoRelease,
 };
