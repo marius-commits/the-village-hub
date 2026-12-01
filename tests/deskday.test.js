@@ -148,10 +148,33 @@ test('website bookings not yet in Spacebring still take a seat; old abandoned on
 test('the site notice states limited services, self-service desks and that Village Stay stays open', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'vh.js'), 'utf8');
   assert.match(js, /19 December to 3 January/);
-  assert.match(js, /desks and private offices stay open/);
-  assert.match(js, /Boardrooms are closed over this period/);
+  assert.match(js, /Desks and private offices stay open/);
+  assert.match(js, /self-service access through the/);
+  assert.match(js, /Boardrooms are closed/);
   assert.match(js, /Village Stay is open as usual/);
   assert.match(js, /members\.villagehub\.co\.za/);
+  assert.match(js, /if \(!holidayNoticeOpen\(Date\.now\(\)\)\) return;/);
+});
+
+test('holiday notice shows only from 19 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST', () => {
+  const js = fs.readFileSync(path.join(root, 'assets', 'vh.js'), 'utf8');
+  const m = js.match(/function holidayNoticeOpen\(now\) \{\n([\s\S]*?)\n  \}/);
+  assert.ok(m, 'holidayNoticeOpen missing');
+  const holidayNoticeOpen = new Function('now', m[1]);
+  const at = (iso) => Date.parse(iso);
+  assert.equal(holidayNoticeOpen(at('2026-12-01T12:00:00+02:00')), false);
+  assert.equal(holidayNoticeOpen(at('2026-12-18T23:59:59+02:00')), false);
+  assert.equal(holidayNoticeOpen(at('2026-12-19T00:00:00+02:00')), true);
+  assert.equal(holidayNoticeOpen(at('2026-12-25T09:00:00+02:00')), true);
+  assert.equal(holidayNoticeOpen(at('2027-01-03T23:59:59+02:00')), true);
+  assert.equal(holidayNoticeOpen(at('2027-01-04T00:00:00+02:00')), false);
+  // Same instants from UTC, so a visitor outside South Africa still follows Johannesburg.
+  assert.equal(holidayNoticeOpen(Date.parse('2026-12-18T21:59:59Z')), false);
+  assert.equal(holidayNoticeOpen(Date.parse('2026-12-18T22:00:00Z')), true);
+  assert.equal(holidayNoticeOpen(Date.parse('2027-01-03T21:59:59Z')), true);
+  assert.equal(holidayNoticeOpen(Date.parse('2027-01-03T22:00:00Z')), false);
+  const css = fs.readFileSync(path.join(root, 'assets', 'vh.css'), 'utf8');
+  assert.match(css, /body\.vh-notice-on \{ padding-top: var\(--vh-notice-h/);
 });
 
 test('desks stay open over the holidays, including weekdays between 19 December and 3 January', () => {
@@ -496,7 +519,7 @@ test('retired desk URLs redirect to the current desk page, and the query string 
   for (const page of ['index.html', 'pricing.html', 'hot-desk-stellenbosch.html']) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.doesNotMatch(html, /href="\/your-desk-2027"/, page);
-    assert.match(html, /\/assets\/vh\.js\?v=6/, page);
+    assert.match(html, /\/assets\/vh\.js\?v=7/, page);
   }
   assert.match(fs.readFileSync(path.join(root, 'pricing.html'), 'utf8'), /href="#your-desk-2027"/);
 });
