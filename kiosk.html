@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Front desk — The Village Hub</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#F8F1E5" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bark: #6B4423;
+      --bark-deep: #4A2E17;
+      --sage: #8A9A5B;
+      --cream: #F8F1E5;
+      --sand: #E8D9C5;
+      --ink: #1F1D1A;
+      --display: "Fraunces", Georgia, "Times New Roman", serif;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --nav: 3.25rem;
+      --nav-inset: 0.7rem;
+      /* Content starts past the circular nav buttons, with a clear gap. */
+      --safe: calc(var(--nav-inset) + var(--nav) + 1.15rem);
+      --radius: 1.15rem;
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--cream);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .kiosk { height: 100dvh; width: 100%; overflow: hidden; position: relative; }
+
+    .kiosk-nav {
+      position: absolute;
+      top: 50%;
+      z-index: 5;
+      width: var(--nav);
+      height: var(--nav);
+      margin-top: calc(var(--nav) / -2);
+      border-radius: 999px;
+      border: 1px solid rgba(107, 68, 35, .2);
+      background: rgba(255, 255, 255, .94);
+      color: var(--bark);
+      font-family: var(--display);
+      font-size: 1.85rem;
+      line-height: 1;
+      padding: 0 0 .12rem;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -14px rgba(31, 29, 26, .55);
+    }
+    .kiosk-nav:hover { background: #fff; }
+    .kiosk-nav:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+    .kiosk-nav--prev { left: var(--nav-inset); }
+    .kiosk-nav--next { right: var(--nav-inset); }
+
+    .deck {
+      display: flex;
+      height: 100%;
+      width: 100%;
+      min-width: 0;
+      transition: transform .45s var(--ease);
+      will-change: transform;
+      touch-action: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .deck { transition: none; }
+    }
+
+    .slide {
+      flex: 0 0 100%;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+      align-items: stretch;
+      gap: clamp(.85rem, 1.6vw, 1.35rem);
+      padding: clamp(.85rem, 1.8vh, 1.35rem) var(--safe);
+    }
+
+    /* Welcome: logo and headline centred in the left panel. */
+    .brand {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .brand-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      container-type: inline-size;
+      padding-inline: .35rem;
+    }
+    .brand-logo {
+      width: clamp(5.4rem, 16cqi, 8.25rem);
+      height: auto;
+      display: block;
+    }
+    .brand h1 {
+      margin: clamp(.45rem, 1.6vh, .9rem) 0 0;
+      font-family: var(--display);
+      font-weight: 560;
+      font-size: clamp(2.35rem, 12.4cqi, 4.7rem);
+      line-height: .96;
+      letter-spacing: -.03em;
+      color: var(--bark-deep);
+      white-space: nowrap;
+    }
+    .lede {
+      margin: clamp(.7rem, 2vh, 1.15rem) 0 0;
+      max-width: 34rem;
+      font-size: clamp(.98rem, 2.35vh, 1.2rem);
+      line-height: 1.45;
+      color: rgba(31, 29, 26, .82);
+    }
+    .ask {
+      flex: none;
+      margin: .35rem 0 0;
+      text-align: center;
+      font-size: clamp(.82rem, 1.9vh, .98rem);
+      font-weight: 600;
+      color: var(--bark);
+      line-height: 1.35;
+    }
+
+    .welcome-side {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: .7rem;
+    }
+    .cards {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: .65rem;
+    }
+    .card {
+      position: relative;
+      display: block;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--sand);
+      text-align: left;
+    }
+    .card:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-label {
+      position: absolute;
+      left: .7rem;
+      bottom: .6rem;
+      z-index: 1;
+      margin: 0;
+      border-radius: 999px;
+      background: rgba(248, 241, 229, .95);
+      color: var(--bark-deep);
+      font-size: .84rem;
+      font-weight: 700;
+      letter-spacing: .01em;
+      line-height: 1;
+      padding: .42rem .78rem;
+      pointer-events: none;
+    }
+
+    /* Hint sits under the cards, beside the dots. Never over a label. */
+    .welcome-navline {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: .85rem;
+      min-height: 2rem;
+    }
+    .swipe-hint {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      background: var(--bark);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+      line-height: 1;
+      padding: .48rem .8rem;
+    }
+
+    .dots { display: flex; align-items: center; gap: .42rem; }
+    .dots button {
+      width: .5rem;
+      height: .5rem;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(107, 68, 35, .28);
+      cursor: pointer;
+    }
+    .dots button[aria-current="true"] { width: 1.2rem; background: var(--bark); }
+    .dots button:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+
+    /* Detail slides: two landscape photos, then the words. */
+    .photo-stack {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: .75rem;
+    }
+    .photo-stack img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: calc(50% - .4rem);
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: var(--radius);
+      background: var(--sand);
+    }
+    .copy {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-block: .25rem;
+    }
+    .eyebrow {
+      margin: 0;
+      font-size: .74rem;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--sage);
+    }
+    .copy h2 {
+      margin: .35rem 0 0;
+      font-family: var(--display);
+      font-weight: 560;
+      font-size: clamp(1.7rem, 3.5vh, 2.65rem);
+      line-height: 1.05;
+      letter-spacing: -.02em;
+      color: var(--bark-deep);
+    }
+    .rates {
+      margin: clamp(.7rem, 1.8vh, 1.15rem) 0 0;
+      padding: 0;
+    }
+    .rate {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: .48rem 0;
+      border-bottom: 1px solid rgba(107, 68, 35, .14);
+      font-size: clamp(.92rem, 2vh, 1.05rem);
+    }
+    .rate dt { margin: 0; color: rgba(31, 29, 26, .78); }
+    .rate dd {
+      margin: 0;
+      font-family: var(--display);
+      font-weight: 560;
+      font-size: clamp(1.15rem, 2.5vh, 1.55rem);
+      letter-spacing: -.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .rate dd span {
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: .72em;
+      letter-spacing: 0;
+      color: rgba(31, 29, 26, .62);
+    }
+    .fine {
+      margin: .7rem 0 0;
+      font-size: clamp(.78rem, 1.7vh, .9rem);
+      line-height: 1.4;
+      color: rgba(31, 29, 26, .68);
+    }
+    .copy .dots { margin-top: .85rem; }
+
+    @media (orientation: portrait) {
+      .slide {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, .92fr) minmax(0, 1.08fr);
+        align-items: stretch;
+      }
+      .slide--detail { grid-template-rows: auto minmax(0, 1fr); }
+      .photo-stack { height: auto; }
+      .photo-stack img { max-height: none; }
+      .copy { justify-content: flex-start; overflow: auto; }
+      .brand h1 { font-size: clamp(2.5rem, 8.6cqi, 4.4rem); }
+      /* Keep the round buttons over photos and cards, clear of headings. */
+      body[data-kind="welcome"] .kiosk-nav { top: 74%; }
+      body[data-kind="detail"] .kiosk-nav { top: 27%; }
+    }
+
+    @media (max-height: 740px) and (orientation: landscape) {
+      .lede { font-size: .95rem; }
+      .rate { padding: .32rem 0; }
+      .copy h2 { font-size: clamp(1.45rem, 4.2vh, 2rem); }
+    }
+  </style>
+</head>
+<body data-kind="welcome">
+  <div class="kiosk">
+    <button type="button" class="kiosk-nav kiosk-nav--prev" aria-label="Previous">‹</button>
+    <button type="button" class="kiosk-nav kiosk-nav--next" aria-label="Next">›</button>
+
+    <div class="deck" id="deck">
+      <section class="slide slide--welcome" data-slide="welcome" aria-label="Welcome">
+        <div class="brand">
+          <div class="brand-main">
+            <img class="brand-logo" src="/images/web/logo.png" alt="The Village Hub" width="256" height="256" />
+            <h1>Work. Meet. Stay.</h1>
+            <p class="lede">Coworking desks, boardrooms, private offices and boutique suites at Nooitgedacht Village, Stellenbosch. Tap a photo to find out more, or ask us at the front desk.</p>
+          </div>
+          <p class="ask">Questions? Ask us at the front desk or WhatsApp 063 260 3513</p>
+        </div>
+        <div class="welcome-side">
+          <div class="cards">
+            <button type="button" class="card" data-go="desks">
+              <img src="/images/web/hotdesks-2.jpg" alt="Coworking desks on the first floor of The Foundry" width="1672" height="941" />
+              <span class="card-label">Desks</span>
+            </button>
+            <button type="button" class="card" data-go="offices">
+              <img src="/images/web/office.jpg" alt="A furnished private office with an arched window" width="1800" height="1012" />
+              <span class="card-label">Offices</span>
+            </button>
+            <button type="button" class="card" data-go="stay">
+              <img src="/images/web/village-stay-suite-1.jpg" alt="A Village Stay suite with a kitchenette and a king bed" width="1400" height="1050" />
+              <span class="card-label">Village Stay</span>
+            </button>
+          </div>
+          <div class="welcome-navline">
+            <p class="swipe-hint">Swipe for more</p>
+            <div class="dots" data-dots></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide slide--detail" data-slide="desks" aria-label="Desks">
+        <div class="photo-stack">
+          <img src="/images/web/hotdesks-4.jpg" alt="Members at hot desks under the timber trusses" width="1672" height="941" />
+          <img src="/images/web/hotdesks-2.jpg" alt="The coworking floor, with lockers and the coffee counter" width="1672" height="941" />
+        </div>
+        <div class="copy">
+          <p class="eyebrow">Desks</p>
+          <h2>Coworking desks, by the hour or the month</h2>
+          <dl class="rates">
+            <div class="rate"><dt>Hour</dt><dd>R60 <span>/ hour</span></dd></div>
+            <div class="rate"><dt>Half day</dt><dd>R150 <span>/ half day</span></dd></div>
+            <div class="rate"><dt>Day</dt><dd>R250 <span>/ day</span></dd></div>
+            <div class="rate"><dt>Any desk</dt><dd>R3,000 <span>/ month</span></dd></div>
+          </dl>
+          <p class="fine">Prices exclude VAT. A dedicated desk is R3,500 a month. Until 31 December 2026, new members pay R1,500 a month for any desk and R1,750 for a dedicated desk.</p>
+          <div class="dots" data-dots></div>
+        </div>
+      </section>
+
+      <section class="slide slide--detail" data-slide="offices" aria-label="Private offices">
+        <div class="photo-stack">
+          <img src="/images/web/office.jpg" alt="Private office looking onto the village green" width="1800" height="1012" />
+          <img src="/images/web/office-2.jpg" alt="A second private office with desks facing the arched window" width="1800" height="1012" />
+        </div>
+        <div class="copy">
+          <p class="eyebrow">Private offices</p>
+          <h2>A private office for your team</h2>
+          <dl class="rates">
+            <div class="rate"><dt>2 seater</dt><dd>R7,500 <span>/ month</span></dd></div>
+            <div class="rate"><dt>4 seater</dt><dd>R13,950 <span>/ month</span></dd></div>
+            <div class="rate"><dt>6 seater</dt><dd>R20,950 <span>/ month</span></dd></div>
+          </dl>
+          <p class="fine">Prices exclude VAT. Furnished, with 24/7 access. 3-month minimum, then month-to-month.</p>
+          <div class="dots" data-dots></div>
+        </div>
+      </section>
+
+      <section class="slide slide--detail" data-slide="boardrooms" aria-label="Boardrooms">
+        <div class="photo-stack">
+          <img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, a long table with a screen" width="1600" height="900" />
+          <img src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room" width="1600" height="901" />
+        </div>
+        <div class="copy">
+          <p class="eyebrow">Boardrooms</p>
+          <h2>A room for the meeting</h2>
+          <dl class="rates">
+            <div class="rate"><dt>Village Chamber, 10 seats</dt><dd>R350 <span>/ hour</span></dd></div>
+            <div class="rate"><dt>Village Boardroom, 12 seats</dt><dd>R390 <span>/ hour</span></dd></div>
+          </dl>
+          <p class="fine">Prices exclude VAT. Minimum 1 hour. Screens, Wi-Fi and parking included.</p>
+          <div class="dots" data-dots></div>
+        </div>
+      </section>
+
+      <section class="slide slide--detail" data-slide="stay" aria-label="Village Stay">
+        <div class="photo-stack">
+          <img src="/images/web/village-stay-suite-1.jpg" alt="Village Stay suite with a kitchenette and a king bed" width="1400" height="1050" />
+          <img src="/images/web/village-stay-suite-2.jpg" alt="A second Village Stay suite, with a bed and open wardrobe" width="1400" height="1050" />
+        </div>
+        <div class="copy">
+          <p class="eyebrow">Village Stay</p>
+          <h2>Boutique suites on the estate</h2>
+          <dl class="rates">
+            <div class="rate"><dt>Suite</dt><dd>R1,350 <span>/ night</span></dd></div>
+            <div class="rate"><dt>While you stay</dt><dd>20% <span>off coworking</span></dd></div>
+          </dl>
+          <p class="fine">From R1,350 a night, as published for 2026. Five suites, king or twin. 20% off Village Hub desks and meeting rooms during the stay.</p>
+          <div class="dots" data-dots></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var names = ["welcome", "desks", "offices", "boardrooms", "stay"];
+      var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+      var deck = document.getElementById("deck");
+      var frame = document.querySelector(".kiosk");
+      var index = 0;
+      var startX = 0;
+      var startY = 0;
+      var tracking = false;
+      var dragged = false;
+
+      function hashIndex() {
+        var id = (location.hash || "").replace("#", "");
+        var i = names.indexOf(id);
+        return i < 0 ? 0 : i;
+      }
+
+      function paintDots() {
+        document.querySelectorAll("[data-dots]").forEach(function (host) {
+          if (host.childElementCount) return;
+          names.forEach(function (name, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.setAttribute("aria-label", name === "welcome" ? "Welcome" : slides[i].getAttribute("aria-label"));
+            b.addEventListener("click", function () { go(i); });
+            host.appendChild(b);
+          });
+        });
+        document.querySelectorAll("[data-dots] button").forEach(function (b) {
+          var host = b.parentNode;
+          var i = Array.prototype.indexOf.call(host.children, b);
+          if (i === index) b.setAttribute("aria-current", "true");
+          else b.removeAttribute("aria-current");
+        });
+      }
+
+      function go(n) {
+        index = (n + slides.length) % slides.length;
+        deck.style.transform = "translate3d(" + (-index * frame.clientWidth) + "px,0,0)";
+        document.body.setAttribute("data-kind", index === 0 ? "welcome" : "detail");
+        slides.forEach(function (s, i) {
+          var on = i === index;
+          s.setAttribute("aria-hidden", on ? "false" : "true");
+          if (on) s.removeAttribute("inert");
+          else s.setAttribute("inert", "");
+        });
+        paintDots();
+        if (location.hash !== "#" + names[index]) {
+          history.replaceState(null, "", "#" + names[index]);
+        }
+      }
+
+      document.querySelector(".kiosk-nav--prev").addEventListener("click", function () { go(index - 1); });
+      document.querySelector(".kiosk-nav--next").addEventListener("click", function () { go(index + 1); });
+      document.querySelectorAll("[data-go]").forEach(function (card) {
+        card.addEventListener("click", function () {
+          if (dragged) return;
+          go(names.indexOf(card.getAttribute("data-go")));
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight") go(index + 1);
+        if (e.key === "ArrowLeft") go(index - 1);
+      });
+
+      deck.addEventListener("pointerdown", function (e) {
+        if (e.target.closest(".kiosk-nav, .dots, a")) return;
+        tracking = true;
+        dragged = false;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      deck.addEventListener("pointermove", function (e) {
+        if (!tracking) return;
+        if (Math.abs(e.clientX - startX) > 12 && Math.abs(e.clientX - startX) > Math.abs(e.clientY - startY)) {
+          dragged = true;
+        }
+      });
+      function endSwipe(e) {
+        if (!tracking) return;
+        tracking = false;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? index + 1 : index - 1);
+        setTimeout(function () { dragged = false; }, 0);
+      }
+      deck.addEventListener("pointerup", endSwipe);
+      deck.addEventListener("pointercancel", function () { tracking = false; });
+
+      window.addEventListener("hashchange", function () { go(hashIndex()); });
+      window.addEventListener("resize", function () { go(index); });
+      go(hashIndex());
+    })();
+  </script>
+</body>
+</html>

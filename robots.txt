@@ -11,6 +11,8 @@ Disallow: /ads-dashboard
 Disallow: /admin/
 Disallow: /apply-virtual-office
 Disallow: /apply-student
+Disallow: /kiosk
+Disallow: /kiosk.html
 
 # OpenAI search discovery
 User-agent: OAI-SearchBot
@@ -20,6 +22,8 @@ Disallow: /ads-dashboard
 Disallow: /admin/
 Disallow: /apply-virtual-office
 Disallow: /apply-student
+Disallow: /kiosk
+Disallow: /kiosk.html
 
 # User-requested ChatGPT page retrieval
 User-agent: ChatGPT-User
@@ -29,6 +33,8 @@ Disallow: /ads-dashboard
 Disallow: /admin/
 Disallow: /apply-virtual-office
 Disallow: /apply-student
+Disallow: /kiosk
+Disallow: /kiosk.html
 
 # Perplexity search discovery
 User-agent: PerplexityBot
@@ -38,5 +44,7 @@ Disallow: /ads-dashboard
 Disallow: /admin/
 Disallow: /apply-virtual-office
 Disallow: /apply-student
+Disallow: /kiosk
+Disallow: /kiosk.html
 
 Sitemap: https://www.villagehub.co.za/sitemap.xml

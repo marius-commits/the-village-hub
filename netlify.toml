@@ -370,6 +370,12 @@
   force = true
 
 [[redirects]]
+  from = "/kiosk.html"
+  to = "/kiosk"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/meeting-rooms-stellenbosch.html"
   to = "/meeting-rooms-stellenbosch"
   status = 301
