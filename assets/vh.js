@@ -173,34 +173,48 @@
   }
 
 
-  /* ---------- limited-services notice, about 1 Dec 2026 through 3 Jan 2027 ---------- */
+  /* ---------- holiday notice: 19 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST ----------
+     Nothing is inserted outside that window, so the bar takes no space until then.
+     Africa/Johannesburg is UTC+2 all year (no daylight saving). */
+  function holidayNoticeOpen(now) {
+    var start = Date.parse('2026-12-19T00:00:00+02:00');
+    var end = Date.parse('2027-01-04T00:00:00+02:00');
+    return now >= start && now < end;
+  }
+
   function mountHolidayNotice() {
-    var FROM = '2026-11-30T00:00:00+02:00';
-    var UNTIL = '2027-01-03T23:59:59+02:00';
-    var KEY = 'vh-notice-limited-2026';
-    var now = new Date();
-    if (now < new Date(FROM) || now > new Date(UNTIL)) return;
+    var KEY = 'vh-notice-holidays-2026';
+    if (!holidayNoticeOpen(Date.now())) return;
     if (d.body.hasAttribute('data-no-promo') || /^\/admin/.test(location.pathname)) return;
     if ($('.vh-notice')) return;
     try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
 
     var bar = el('div', 'vh-notice');
     bar.setAttribute('role', 'status');
-    bar.setAttribute('aria-label', 'Limited services over the holidays');
+    bar.setAttribute('aria-label', 'Holiday hours, 19 December to 3 January');
     bar.innerHTML =
       '<div class="vh-notice__in">' +
-        '<span class="vh-notice__tag">Limited services</span>' +
-        '<span class="vh-notice__txt"><b>19 December to 3 January:</b> desks and private offices stay open, with self-service access through the <a href="https://members.villagehub.co.za">Village app</a>. Boardrooms are closed over this period. Village Stay is open as usual.</span>' +
+        '<span class="vh-notice__tag">Holiday hours</span>' +
+        '<span class="vh-notice__txt"><b>19 December to 3 January.</b> Desks and private offices stay open, with self-service access through the <a href="https://members.villagehub.co.za">Village app</a>. Boardrooms are closed. Village Stay is open as usual.</span>' +
       '</div>' +
-      '<button class="vh-notice__x" aria-label="Dismiss this notice">&times;</button>';
+      '<button type="button" class="vh-notice__x" aria-label="Dismiss this notice">&times;</button>';
     d.body.insertBefore(bar, d.body.firstChild);
+
+    function place() {
+      d.documentElement.style.setProperty('--vh-notice-h', bar.offsetHeight + 'px');
+    }
+    place();
     d.body.classList.add('vh-notice-on');
+    var onResize = function () { if (bar.isConnected) place(); };
+    w.addEventListener('resize', onResize);
     requestAnimationFrame(function () {
-      requestAnimationFrame(function () { bar.classList.add('is-in'); });
+      requestAnimationFrame(function () { bar.classList.add('is-in'); place(); });
     });
     $('.vh-notice__x', bar).addEventListener('click', function () {
       bar.classList.remove('is-in');
       d.body.classList.remove('vh-notice-on');
+      d.documentElement.style.removeProperty('--vh-notice-h');
+      w.removeEventListener('resize', onResize);
       try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
       setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 400);
     });
@@ -289,6 +303,10 @@
       var t = $(hash); if (!t) return;
       e.preventDefault();
       var off = (d.body.getAttribute('data-anchor-offset') | 0) || 96;
+      if (d.body.classList.contains('vh-notice-on')) {
+        var noticeH = parseFloat(getComputedStyle(d.documentElement).getPropertyValue('--vh-notice-h'));
+        if (noticeH) off += noticeH;
+      }
       w.scrollTo({ top: t.getBoundingClientRect().top + w.scrollY - off, behavior: reduced ? 'auto' : 'smooth' });
       var nav = $('#vh-nav'); if (nav) nav.classList.remove('is-open');
     });
