@@ -10,12 +10,17 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
+  applyInvoice,
   buildStaffLeadAlert,
   contactFromSpacebring,
+  detailsFromBoardroom,
+  detailsFromDeskDay,
+  detailsFromSpacebring,
   fullName,
+  invoicePath,
+  localRef,
   mergeContact,
   money,
-  needsContactLookup,
   offering,
   spacebringLookupPath,
 } from "./_self_service_lead_alert.js";
@@ -85,10 +90,9 @@ function sbAuthHeader(): string | null {
   return `Basic ${btoa(`${id}:${sec}`)}`;
 }
 
-// Best-effort. Never throws. Returns null when the id cannot be read.
-async function lookupSpacebringContact(externalRef: string) {
+// Best-effort. Never throws. Returns null when the record cannot be read.
+async function sbGet(path: string | null) {
   try {
-    const path = spacebringLookupPath(externalRef);
     const auth = sbAuthHeader();
     if (!path || !auth) return null;
     const res = await fetch(`${SB_BASE}${path}`, {
@@ -96,17 +100,49 @@ async function lookupSpacebringContact(externalRef: string) {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
-    const data = await res.json().catch(() => null);
-    return contactFromSpacebring(data);
+    return await res.json().catch(() => null);
   } catch {
     return null;
   }
 }
 
-async function leadForAlert(lead: any) {
-  if (!needsContactLookup(lead)) return lead;
-  const extra = await lookupSpacebringContact(String(lead?.external_ref || ""));
-  return mergeContact(lead, extra);
+async function localBooking(sb: any, lead: any) {
+  const ref = localRef(lead && lead.external_ref);
+  if (!ref) return null;
+  const table = ref.kind === "boardroom" ? "boardroom_bookings" : "desk_day_bookings";
+  const cols = ref.kind === "boardroom"
+    ? "room_title, room_key, starts_at, ends_at, guests, company_name, company_vat, catering, catering_notes, notes, status, amount_ex_vat, amount_incl_vat, spacebring"
+    : "product_title, product, starts_at, ends_at, company_name, company_vat, notes, status, amount_ex_vat, amount_incl_vat, spacebring";
+  const query = sb.from(table).select(cols);
+  const { data, error } = /^[0-9a-f-]{36}$/i.test(ref.key)
+    ? await query.or(`id.eq.${ref.key},reference.eq.${ref.key}`).limit(1)
+    : await query.eq("reference", ref.key).limit(1);
+  if (error || !data || !data[0]) return null;
+  return ref.kind === "boardroom" ? detailsFromBoardroom(data[0]) : detailsFromDeskDay(data[0]);
+}
+
+// Reads the booking or plan for the email only. A failure leaves the lead
+// as it was stored. Nothing here writes a booking or sends mail.
+async function leadForAlert(sb: any, lead: any) {
+  try {
+    let booking = await localBooking(sb, lead);
+    let contact = null;
+    if (!booking) {
+      const raw = await sbGet(spacebringLookupPath(lead && lead.external_ref));
+      if (raw) {
+        contact = contactFromSpacebring(raw);
+        booking = detailsFromSpacebring(raw, lead);
+      }
+    }
+    if (booking && booking.invoiceId && !booking.invoiceNumber) {
+      const invoice = await sbGet(invoicePath(booking.invoiceId));
+      if (invoice) booking = applyInvoice(booking, invoice);
+    }
+    const merged = contact ? mergeContact(lead, contact) : lead;
+    return { ...merged, booking: booking || null };
+  } catch {
+    return lead;
+  }
 }
 
 Deno.serve(async (req) => {
@@ -139,10 +175,15 @@ Deno.serve(async (req) => {
       const { data: stored, error } = await sb.from("leads").select("id, first_name, last_name, company, email, phone, product, source, source_detail, external_ref, won_value_zar, created_at, utm_source, utm_medium, utm_campaign, landing_page").eq("id", id).maybeSingle();
       if (error) return j({ ok: false, error: error.message }, 500);
       if (!stored) return j({ ok: false, error: "lead not found" }, 404);
-      const lead = await leadForAlert(stored);
-      const mail = buildStaffLeadAlert(lead);
+      const lead = await leadForAlert(sb, stored);
+      let mail;
+      try {
+        mail = buildStaffLeadAlert(lead);
+      } catch {
+        mail = buildStaffLeadAlert(stored);
+      }
       if (b.dry === true) {
-        return j({ ok: true, mode, dry: true, subject: mail.subject, to_count: to.length });
+        return j({ ok: true, mode, dry: true, subject: mail.subject, text: mail.text, to_count: to.length });
       }
       const sent = await sendResend({ to, subject: mail.subject, text: mail.text, html: mail.html });
       return j({ ok: sent.ok, mode, resend_id: sent.ok ? sent.id : null, error: sent.ok ? undefined : sent.error, to_count: to.length, subject: mail.subject });

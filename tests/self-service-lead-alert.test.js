@@ -33,7 +33,7 @@ test('the self-service alert names the client and keeps contact details in the b
   const mail = alert.buildStaffLeadAlert(sample());
   assert.equal(mail.subject, 'New self-service lead: hot_desk — Alex Example');
   assert.doesNotMatch(mail.subject, /alex@example|0820000000/i);
-  assert.match(mail.text, /^A new Village Hub lead was just recorded\.\n\nName: Alex Example\nEmail: alex@example\.co\.za\nPhone: 0820000000\nType: spacebring_self_service\nSource \/ campaign: none\nOffering: hot_desk\nValue: R1,600\nDetail: Spacebring subscription: Village Visitor \(10 Days a Month\)/);
+  assert.match(mail.text, /^A new Village Hub lead was just recorded\.\n\nName: Alex Example\nEmail: alex@example\.co\.za\nPhone: 0820000000\nType: spacebring_self_service\nSource \/ campaign: none\nOffering: hot_desk\nAmount invoiced: R1,840\.00 incl VAT \(R1,600\.00 excl\)\nDetail: Spacebring subscription: Village Visitor \(10 Days a Month\)\nPlan: Village Visitor \(10 Days a Month\)/);
   assert.equal(mail.text.includes('Company:'), false);
   assert.equal(mail.link, `https://www.villagehub.co.za/admin/leads#L${LEAD_ID}`);
   assert.match(mail.html, new RegExp(`href="https://www.villagehub.co.za/admin/leads#L${LEAD_ID}"`));
@@ -111,7 +111,8 @@ test('website and Google Ads alerts share the same who-fields and subject shape'
   assert.equal(web.subject, 'New website enquiry: boardroom — Alex Example');
   assert.match(web.text, /Company: Example Co/);
   assert.match(web.text, /Source \/ campaign: google \/ rooms/);
-  assert.match(web.text, /Value: no value recorded/);
+  assert.match(web.text, /Amount invoiced: no value recorded/);
+  assert.equal(web.text.includes('\nRoom:'), false);
 
   const ads = alert.buildStaffLeadAlert(sample({ source: 'google_ads', product: 'virtual_office' }));
   assert.equal(ads.subject, 'New Google Ads lead: virtual_office — Alex Example');
@@ -128,6 +129,103 @@ test('the alert function reads contact fields and still sends when lookup fails'
   const page = fs.readFileSync(path.join(__dirname, '../admin/leads.html'), 'utf8');
   assert.match(page, /id="L\$\{l\.id\}"/);
   assert.match(page, /revealHashedLead/);
+});
+
+test('a room booking shows the invoiced total and the sitting', () => {
+  const payload = {
+    booking: {
+      status: 'confirmed',
+      startDate: '2026-12-04T07:00:00.000Z',
+      endDate: '2026-12-04T09:00:00.000Z',
+      seats: 6,
+      resource: { title: 'VILLAGE CHAMBER', type: 'room' },
+      memo: 'Coffee on arrival',
+      customer: { type: 'company', title: 'North Wind', taxId: '4123456789' },
+      payments: [{ price: { money: { grossAmount: 805, netAmount: 700 } } }],
+      invoice: { id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', title: 'INV-1042', totalAmount: 805 },
+    },
+  };
+  const lead = sample({
+    product: 'meeting_room',
+    source_detail: 'Spacebring booking: VILLAGE CHAMBER',
+    external_ref: 'sb_booking:8dc9a3f4-3294-482c-868b-23db1fd681a0',
+    won_value_zar: 700,
+    company: '',
+  });
+  const detail = alert.detailsFromSpacebring(payload, lead);
+  assert.equal(detail.incl, 805);
+  assert.equal(detail.excl, 700);
+  assert.equal(detail.invoiceNumber, 'INV-1042');
+  const mail = alert.buildStaffLeadAlert({ ...lead, booking: detail });
+  assert.match(mail.text, /Amount invoiced: R805\.00 incl VAT \(R700\.00 excl\)/);
+  assert.match(mail.text, /Room: VILLAGE CHAMBER/);
+  assert.match(mail.text, /Start: 09:00 SAST/);
+  assert.match(mail.text, /End: 11:00 SAST/);
+  assert.match(mail.text, /Duration: 2 hours/);
+  assert.match(mail.text, /People: 6/);
+  assert.match(mail.text, /Company: North Wind/);
+  assert.match(mail.text, /VAT number: 4123456789/);
+  assert.match(mail.text, /Catering \/ notes: Coffee on arrival/);
+  assert.match(mail.text, /Booking status: confirmed/);
+  assert.match(mail.text, /Invoice: INV-1042/);
+  assert.match(mail.text, /Name: Alex Example/);
+  assert.doesNotMatch(mail.subject, /@|082|805/);
+});
+
+test('without an invoice total, excl VAT is grossed up and labelled', () => {
+  const mail = alert.buildStaffLeadAlert(sample({
+    product: 'meeting_room',
+    source_detail: 'Spacebring booking: VILLAGE CHAMBER',
+    external_ref: 'sb_booking:8dc9a3f4-3294-482c-868b-23db1fd681a0',
+    won_value_zar: 700,
+    booking: null,
+  }));
+  assert.match(mail.text, /Amount invoiced: R805\.00 incl VAT \(R700\.00 excl\)/);
+  assert.match(mail.text, /Room: VILLAGE CHAMBER/);
+  assert.equal(mail.text.includes('Start:'), false);
+});
+
+test('a desk booking shows the plan, the period and the price including VAT', () => {
+  const mail = alert.buildStaffLeadAlert(sample({
+    booking: {
+      layout: 'plan',
+      plan: 'Village Moment (Per Hour)',
+      start: '2026-12-04T06:00:00.000Z',
+      end: '2026-12-04T07:30:00.000Z',
+      status: 'confirmed',
+      excl: 200,
+      incl: 230,
+    },
+  }));
+  assert.match(mail.text, /Plan: Village Moment \(Per Hour\)/);
+  assert.match(mail.text, /Period: .+08:00–09:30 SAST/);
+  assert.match(mail.text, /Amount invoiced: R230\.00 incl VAT \(R200\.00 excl\)/);
+  assert.equal(mail.text.includes('People:'), false);
+});
+
+test('a local boardroom row and an invoice total are read without changing the booking', () => {
+  const detail = alert.detailsFromBoardroom({
+    room_title: 'Village Chamber',
+    starts_at: '2026-12-02T08:00:00.000Z',
+    ends_at: '2026-12-02T10:00:00.000Z',
+    guests: 6,
+    company_name: 'North Wind',
+    company_vat: '4999999999',
+    catering: 'Lunch',
+    notes: 'Projector',
+    status: 'held',
+    amount_ex_vat: 700,
+    amount_incl_vat: 805,
+    spacebring: { invoice_id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' },
+  });
+  assert.equal(detail.invoiceId, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  const withInvoice = alert.applyInvoice(detail, { invoice: { title: 'INV-9', totalAmount: 805 } });
+  assert.equal(withInvoice.invoiceNumber, 'INV-9');
+  assert.equal(withInvoice.incl, 805);
+  assert.equal(alert.invoicePath(detail.invoiceId), '/billing/invoices/v1/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  assert.equal(alert.invoicePath('not-an-id'), null);
+  assert.equal(alert.localRef('boardroom:BR-2026-0014').key, 'BR-2026-0014');
+  assert.equal(alert.detailsFromSpacebring(null, {}).invoiceNumber, '');
 });
 
 test('names are escaped and a lead without an id still links to the tracker', () => {
