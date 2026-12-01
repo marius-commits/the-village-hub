@@ -286,9 +286,17 @@
     </article>`;
   }
 
+  function revealHashedLead(){
+    const m = /^#L([0-9a-f-]{36})$/i.exec(location.hash || '');
+    if(!m) return;
+    const el = document.getElementById('L' + m[1]);
+    if(el) el.scrollIntoView({ block: 'start' });
+  }
+
   function render(){
     $('#count').textContent = leads.length + (leads.length === 1 ? ' lead' : ' leads');
     $('#list').innerHTML = leads.length ? leads.map(card).join('') : '<p class="card p-6 text-center text-sm text-gray-500">No leads here.</p>';
+    revealHashedLead();
   }
 
   async function update(id, payload){
