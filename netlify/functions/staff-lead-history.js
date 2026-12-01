@@ -5,6 +5,7 @@
 
 const L = require('./_lib');
 const H = require('./_lead_history');
+const G = require('./_gmail_oauth');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,6 +40,21 @@ async function run(event, deps) {
     const lead = leads && leads[0];
     if (!lead) return lib.bad('Not found', 404);
 
+    const db = deps.db;
+    let refreshToken = '';
+    let cache = null;
+    if (db && deps.serviceSecret) {
+      try {
+        const cipher = await db.readCiphertext();
+        refreshToken = G.decryptToken(cipher, deps.serviceSecret);
+      } catch {
+        refreshToken = '';
+      }
+      cache = {
+        get: (email) => db.readCache(email),
+        set: (email, payload) => db.writeCache(email, payload),
+      };
+    }
     const payload = await history.loadLeadHistory({
       leadId: lead.id,
       leadEmail: lead.email,
@@ -47,6 +63,8 @@ async function run(event, deps) {
       fetch: deps.fetch,
       supabaseUrl: lib.SUPABASE_URL,
       publishableKey: lib.PUBLISHABLE_KEY,
+      refreshToken,
+      cache,
     });
     return json(200, payload);
   } catch (err) {
@@ -67,5 +85,7 @@ exports.handler = function (event) {
     history: H,
     env: process.env,
     fetch: global.fetch,
+    db: G.supabaseDb(L),
+    serviceSecret: process.env.SUPABASE_SERVICE_ROLE_KEY,
   });
 };
