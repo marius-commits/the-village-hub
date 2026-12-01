@@ -424,6 +424,21 @@ function clean(value, max = 500) {
   return s.slice(0, max);
 }
 
+// gclid, gbraid and wbraid are the same kind of paid Google click.
+// A URLSearchParams, a getter, or a plain utm object all work.
+// gbraid and wbraid are their own columns on public.leads, next to gclid.
+function adsClick(input) {
+  const get = typeof input === 'function' ? input
+    : input && typeof input.get === 'function' ? (k) => input.get(k)
+    : (k) => (input && typeof input === 'object' ? input[k] : null);
+  const gclid = clean(get('gclid'), 300);
+  const gbraid = clean(get('gbraid'), 300);
+  const wbraid = clean(get('wbraid'), 300);
+  const medium = clean(get('utm_medium'), 300) || '';
+  const paid = Boolean(gclid || gbraid || wbraid || /cpc|paid|google_ads/i.test(medium));
+  return { gclid, gbraid, wbraid, paid, source: paid ? 'google_ads' : 'website' };
+}
+
 function validEmail(value) {
   return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -450,5 +465,5 @@ module.exports = {
   bearerToken, accessStatus, staffView, staffByEmail,
   requireStaff, gate, guard, readUser,
   ensureAuthUser, sendStaffOtp, sendEmail, clientBcc,
-  clean, validEmail, safeExtension,
+  clean, adsClick, validEmail, safeExtension,
 };

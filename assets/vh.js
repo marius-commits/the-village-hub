@@ -14,12 +14,14 @@
   window.gtag('js', new Date());
   window.gtag('config', 'AW-18265049370');
 })();
-/* Lead attribution: remember utm_* / gclid (first touch, 90 days) and the landing page,
-   add them as hidden fields to every form, and append them to submit-lead posts
-   (the lead forms build their own request bodies, so hidden inputs alone are not sent). */
+/* Lead attribution: remember utm_* / gclid / gbraid / wbraid (first touch, 90 days)
+   and the landing page, add them as hidden fields to every form, and append them
+   to submit-lead posts (the lead forms build their own request bodies, so hidden
+   inputs alone are not sent). Booking pages merge VHAttribution() into their
+   own JSON payload, and the current URL wins when a key is present. */
 (function () {
   if (/^\/admin(\/|$)/.test(location.pathname)) return;
-  var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'];
+  var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid'];
   var store = {};
   try { store = JSON.parse(localStorage.getItem('vh_attr') || '{}') || {}; } catch (e) { store = {}; }
   if (store.t && Date.now() - store.t > 90 * 864e5) store = {};
@@ -30,6 +32,16 @@
   try { localStorage.setItem('vh_attr', JSON.stringify(store)); } catch (e) {}
   var fields = KEYS.concat(['landing_page']);
   window.VHAttribution = function () { var o = {}; fields.forEach(function (k) { if (store[k]) o[k] = store[k]; }); return o; };
+  /* Stored click ids, then whatever this page's URL carries. fbclid is not
+     stored; it is kept only when it is on the current URL. */
+  window.VHBookingUtm = function () {
+    var out = {}, stored = {};
+    try { stored = window.VHAttribution() || {}; } catch (e) { stored = {}; }
+    KEYS.forEach(function (k) { if (stored[k]) out[k] = String(stored[k]).slice(0, 200); });
+    var q = new URLSearchParams(location.search);
+    KEYS.concat(['fbclid']).forEach(function (k) { var v = q.get(k); if (v) out[k] = v.slice(0, 200); });
+    return Object.keys(out).length ? out : null;
+  };
   function addHidden() {
     Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) {
       fields.forEach(function (k) {
@@ -80,10 +92,12 @@
   };
   /* "Booking created" — only for a real desk or boardroom booking / plan sign-up.
      Enquiry forms use VHLeadConversion (Website lead form) above. */
-  window.VHBookingConversion = function (value) {
+  window.VHBookingConversion = function (value, transactionId) {
     var v = Number(value);
     if (!isFinite(v) || v <= 0) v = 1;
-    try { gtag('event', 'conversion', { 'send_to': 'AW-18265049370/bJFsCKy-2cIdEJqSuoVE', 'value': v, 'currency': 'ZAR' }); } catch (e) {}
+    var conv = { 'send_to': 'AW-18265049370/bJFsCKy-2cIdEJqSuoVE', 'value': v, 'currency': 'ZAR' };
+    if (transactionId) conv.transaction_id = String(transactionId);
+    try { gtag('event', 'conversion', conv); } catch (e) {}
     try { gtag('event', 'generate_lead', { 'value': v, 'currency': 'ZAR', 'lead_type': 'booking_created' }); } catch (e) {}
   };
 })();

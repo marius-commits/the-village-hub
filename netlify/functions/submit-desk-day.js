@@ -27,8 +27,9 @@ async function sendTwice(send, args, wait) {
 async function saveLead(io, b, pr) {
   try {
     const u = b.utm || {};
+    const ads = L.adsClick(u);
     await io.insertLead({
-      source: u.gclid || /cpc|paid|google_ads/i.test(u.utm_medium || '') ? 'google_ads' : 'website',
+      source: ads.source,
       source_detail: 'Hot desk booking form',
       landing_page: b.source_page,
       product: 'hot_desk',
@@ -37,7 +38,8 @@ async function saveLead(io, b, pr) {
       preferred_date: D.sastDate(new Date(b.starts_at)),
       message: [`Hot desk booking ${b.reference}`, `${D.PRODUCTS[b.product].title}, ${D.dayText(b.starts_at)}, ${D.describe(b)}`, `${D.rand(pr.exVat)} excl. VAT`].join('\n'),
       utm_source: u.utm_source || null, utm_medium: u.utm_medium || null, utm_campaign: u.utm_campaign || null,
-      utm_term: u.utm_term || null, utm_content: u.utm_content || null, gclid: u.gclid || null,
+      utm_term: u.utm_term || null, utm_content: u.utm_content || null,
+      gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
     });
   } catch (err) { console.error('submit-desk-day lead copy failed (non-blocking):', err.message); }
 }

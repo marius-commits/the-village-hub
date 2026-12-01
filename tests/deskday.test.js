@@ -519,7 +519,7 @@ test('retired desk URLs redirect to the current desk page, and the query string 
   for (const page of ['index.html', 'pricing.html', 'hot-desk-stellenbosch.html']) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.doesNotMatch(html, /href="\/your-desk-2027"/, page);
-    assert.match(html, /\/assets\/vh\.js\?v=7/, page);
+    assert.match(html, /\/assets\/vh\.js\?v=8/, page);
   }
   assert.match(fs.readFileSync(path.join(root, 'pricing.html'), 'utf8'), /href="#your-desk-2027"/);
 });
