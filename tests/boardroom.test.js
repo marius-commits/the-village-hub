@@ -43,6 +43,16 @@ test('the booking error does not repeat a WhatsApp line the server already sent'
   assert.match(desk, /\/whatsapp\/i\.test\(msg\)/);
 });
 
+function leadCallArgCount(call) {
+  let depth = 0, commas = 0;
+  for (const ch of call) {
+    if (ch === '(') depth += 1;
+    else if (ch === ')') { depth -= 1; if (depth === 0) break; }
+    else if (ch === ',' && depth === 1) commas += 1;
+  }
+  return commas + 1;
+}
+
 test('the lead trigger cannot roll a booking back', () => {
   const sql = fs.readFileSync(path.join(root, 'supabase/migrations/20261201093000_booking_lead_trigger_must_not_abort.sql'), 'utf8');
   for (const name of ['trg_boardroom_self_service_lead', 'trg_desk_day_self_service_lead', 'trg_application_self_service_lead']) {
@@ -51,6 +61,12 @@ test('the lead trigger cannot roll a booking back', () => {
   assert.equal((sql.match(/exception when others then/g) || []).length, 3);
   assert.match(sql, /drop function if exists public\.record_self_service_lead/);
   assert.doesNotMatch(sql, /raise exception/);
+  // A 14-argument call used to match two functions. Each trigger now calls
+  // the schema-qualified 15-argument function, and the 14-argument wrapper is dropped.
+  const calls = sql.match(/perform public\.record_self_service_lead\([\s\S]*?\);/g) || [];
+  assert.equal(calls.length, 3);
+  for (const call of calls) assert.equal(leadCallArgCount(call), 15, call);
+  assert.match(sql, /drop function if exists public\.record_self_service_lead\(\s*text, text, text, text, text, lead_product, text, text, numeric, text, text, timestamp with time zone, boolean, boolean\s*\)/);
 });
 
 test('a weekday slot inside hours is an instant booking', () => {
