@@ -65,10 +65,11 @@
     "potentialAction": { "@type": "ReserveAction", "target": "https://book.nightsbridge.com/39429" }
   }
   </script>
-  <!-- TODO before production: add "priceRange" and "checkinTime"/"checkoutTime" once the rate ladder and times are confirmed. -->
+  <!-- Room prices are not shown on this page (t419u). TODO before production: confirm check-in and check-out times. -->
 
   <style>
     :root{
+      --hdr:72px;
       --olive:#77854F; --olive-d:#56613A; --olive-l:#E9ECDD;
       --ink:#353535; --ink-2:#5D5D5A; --cream:#F7F5EF; --sand:#EFEBE1; --line:#E2DDD0; --white:#fff;
       --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif; --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -105,7 +106,7 @@
     .nav a.l{font:500 14px/1 var(--sans);text-decoration:none;color:var(--ink-2)} .nav a.l:hover{color:var(--olive-d)}
     .nav .btn{min-height:44px;padding:0 22px}
     @media(max-width:900px){.nav a.l{display:none}.brand span{font-size:18px}}
-    @media(max-width:520px){.brand small{display:none}.brand span{font-size:16px;letter-spacing:.1em;white-space:nowrap}.brand img{width:38px;height:38px}.hdr .wrap{height:64px}.nav .btn{padding:0 16px;letter-spacing:.08em;min-height:42px}}
+    @media(max-width:520px){.brand small{display:none}.brand span{font-size:16px;letter-spacing:.1em;white-space:nowrap}.brand img{width:38px;height:38px}.hdr .wrap{height:var(--hdr)}.nav .btn{padding:0 16px;letter-spacing:.08em;min-height:44px}}
     .btn{white-space:nowrap}
 
     /* Hero */
@@ -125,7 +126,7 @@
     /* Direct strip */
     .direct{background:var(--olive-d);color:#fff;padding:18px 0}
     .direct .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 26px;text-align:center;font-size:15px}
-    .direct a{color:#fff;font-weight:600;text-underline-offset:3px}
+    .direct a{color:#fff;font-weight:600;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
     .tick{display:inline-flex;align-items:center;gap:8px}.tick::before{content:"";width:16px;height:16px;border-radius:50%;background:#E7E3C9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%2356613A' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/12px no-repeat}
 
     /* Intro */
@@ -146,10 +147,10 @@
     .suites{display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
     .suite{grid-column:span 2;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
     .suite:nth-child(4),.suite:nth-child(5){grid-column:span 3}
-    .suite:hover{transform:translateY(-4px);box-shadow:0 24px 50px -28px rgba(0,0,0,.35)}
+    @media(hover:hover){.suite:hover{transform:translateY(-4px);box-shadow:0 24px 50px -28px rgba(0,0,0,.35)}}
     .suite .ph{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--sand)}
     .suite .ph img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
-    .suite:hover .ph img{transform:scale(1.04)}
+    @media(hover:hover){.suite:hover .ph img{transform:scale(1.04)}}
     .suite .tag{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 12px;font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
     .suite .tag i{width:10px;height:10px;border-radius:50%;display:inline-block}
     .suite .bd{padding:22px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
@@ -214,7 +215,7 @@
     .ftr{background:#2E2F2A;color:#CFCCC2;padding:48px 0 calc(48px + var(--barh));font-size:14px}
     .ftr .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:center}
     .ftr a{color:#fff;text-underline-offset:3px}
-    .ftr nav{display:flex;flex-wrap:wrap;gap:10px 22px}
+    .ftr nav{display:flex;flex-wrap:wrap;gap:10px 22px}.ftr nav a{display:inline-flex;align-items:center;min-height:44px}
 
     /* Sticky mobile bar */
     .mbar{display:none}
@@ -241,6 +242,81 @@
 
     /* Reveal */
     .rv{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}.rv.in{opacity:1;transform:none}
+
+    /* Look-around snap gallery (all breakpoints) */
+    .look{padding-bottom:clamp(40px,6vw,72px);padding-top:clamp(48px,7vw,80px)}
+    .look-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;
+      overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 20px 8px;margin-inline:-20px;
+      scrollbar-width:thin;scrollbar-color:var(--olive) transparent}
+    .look-rail:focus-visible{outline:3px solid #C9B26B;outline-offset:3px}
+    .look-rail figure{flex:0 0 min(78vw,360px);margin:0;scroll-snap-align:start}
+    .look-rail img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r);background:var(--sand)}
+    .look-rail figcaption{margin-top:10px;font-size:16px;color:var(--ink-2)}
+    .swipe-hint{display:none}
+
+    /* ---- Mobile first (phones, 390px and up to tablet) ---- */
+    @media(max-width:760px){
+      :root{--hdr:64px}
+      body{font-size:16px;line-height:1.65}
+      .hdr{background:#fff} /* solid: avoid backdrop-filter jank */
+      .hdr{-webkit-backdrop-filter:none;backdrop-filter:none}
+      .hdr .wrap{height:var(--hdr)}
+      .nav .btn,.hdr .btn{min-height:44px}
+
+      /* Full-height hero; primary Book now sits in the thumb zone */
+      .hero{min-height:calc(100svh - var(--hdr));min-height:calc(100dvh - var(--hdr))}
+      .hero .wrap{display:flex;flex-direction:column;justify-content:flex-end;padding-top:28px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+      .hero h1{font-size:clamp(34px,9vw,46px);margin:10px 0 12px}
+      .hero p{font-size:16px;margin:0 0 12px}
+      .hero .ctas{order:3;flex-direction:column;width:100%;gap:10px;margin-top:16px}
+      .hero .ctas .btn{width:100%;min-height:52px;font-size:16px;letter-spacing:.08em}
+      .hero .ctas .btn-ghost{order:1}
+      .hero .ctas .btn-primary{order:2}
+      .trust{order:2;font-size:16px;margin-top:12px;margin-bottom:0;gap:8px 16px}
+      .btn{font-size:16px;letter-spacing:.08em}
+
+      .direct{padding:16px 0}
+      .direct .wrap{font-size:16px;gap:12px 16px}
+      .direct a{display:inline-flex;align-items:center;min-height:44px}
+
+      section{padding:56px 0}
+      .feat li,.suite p,.suite .meta,.estate-grid p,.near p,.fine,.work,.know p,
+      .score span,.q figcaption,.final .contact,.ftr,.pop p{font-size:16px}
+      .feat li{font-size:16px}
+      .near h3 span{font-size:12px;padding:6px 10px} /* time chips stay compact */
+      .eyebrow{font-size:12px}
+
+      /* Horizontal snap: suites */
+      .suites-head{margin-bottom:12px}
+      .swipe-hint{display:block;margin:0 0 12px;font-size:16px;color:var(--ink-2)}
+      .swipe-hint::after{content:" →";color:var(--olive)}
+      .suites{display:flex;grid-template-columns:none;gap:14px;overflow-x:auto;
+        scroll-snap-type:x mandatory;scroll-padding-inline:20px;overscroll-behavior-x:contain;
+        -webkit-overflow-scrolling:touch;padding:4px 20px 20px;margin-inline:-20px;
+        scrollbar-width:none}
+      .suites::-webkit-scrollbar{display:none}
+      .suite,.suite:nth-child(4),.suite:nth-child(5){flex:0 0 min(84vw,340px);grid-column:auto;scroll-snap-align:start}
+      .suite .btn{width:100%;min-height:48px;align-self:stretch}
+
+      /* Horizontal snap: reviews */
+      .quotes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;
+        overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;gap:14px;
+        padding:4px 20px 12px;margin-inline:-20px;scrollbar-width:none}
+      .quotes::-webkit-scrollbar{display:none}
+      .q{flex:0 0 min(84vw,340px);scroll-snap-align:start}
+
+      .scores{grid-template-columns:1fr 1fr;gap:10px}
+      .estate-grid{grid-template-columns:1fr}
+      .work a{display:inline-flex;align-items:center;min-height:44px}
+      .ftr{padding:36px 0 calc(28px + var(--barh) + env(safe-area-inset-bottom,0px))}
+      .ftr nav a{display:inline-flex;align-items:center;min-height:44px}
+      .mbar div{font-size:16px}.mbar b{font-size:18px}
+      .mbar .btn{min-height:48px;min-width:132px}
+      .pop .card{padding:36px 22px 24px}
+      .pop .btn{width:100%;min-height:52px}
+      .pop .code,.pop .pending,.pop .no{font-size:16px}
+    }
+
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
   </style>
 </head>
@@ -320,6 +396,38 @@
       </div>
     </section>
 
+
+    <!-- LOOK AROUND: horizontal snap gallery -->
+    <section class="look" aria-label="A look around The Village Stay">
+      <div class="wrap">
+        <div class="eyebrow rv">A look around</div>
+        <h2 class="rv" style="margin:10px 0 18px">The rooms, the village, the light</h2>
+        <p class="swipe-hint">Swipe for more photos</p>
+        <div class="look-rail" tabindex="0" aria-label="Photo gallery, swipe to browse">
+          <figure>
+            <img src="/images/stay/bathroom-1100.webp" srcset="/images/stay/bathroom-640.webp 640w, /images/stay/bathroom-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Walk-in rain shower and floating basin in a bright en-suite">
+            <figcaption>Walk-in shower</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/suite-sol-1100.webp" srcset="/images/stay/suite-sol-640.webp 640w, /images/stay/suite-sol-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite with a made-up king bed, Smart TV and work-friendly desk">
+            <figcaption>Your suite</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/foundry-1100.webp" srcset="/images/stay/foundry-640.webp 640w, /images/stay/foundry-1100.webp 1100w, /images/stay/foundry-1600.webp 1600w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="618" loading="lazy" alt="The Foundry at Nooitgedacht Village, with a green lawn and arched facade">
+            <figcaption>The Foundry</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/estate-park-1100.webp" srcset="/images/stay/estate-park-640.webp 640w, /images/stay/estate-park-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="619" loading="lazy" alt="Lawn and picnic tables in front of The Foundry">
+            <figcaption>Village lawns</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/suite-ember-1100.webp" srcset="/images/stay/suite-ember-640.webp 640w, /images/stay/suite-ember-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite living area with a lounge chair and kitchenette">
+            <figcaption>Kitchenette and lounge</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- SUITES -->
     <section id="suites">
       <div class="wrap">
@@ -330,7 +438,8 @@
           </div>
           <p class="lead" style="margin:0;max-width:440px">Every suite sleeps two, with flexible king or twin bedding, a kitchenette and a walk-in shower.</p>
         </div>
-        <div class="suites">
+        <p class="swipe-hint">Swipe to see the suites</p>
+        <div class="suites" role="list">
           <!-- Suite photos: interim repo photos. Replace images/stay/suite-*.webp with each suite's own photo. Per-suite NightsBridge links: TODO if available. -->
           <article class="suite rv">
             <div class="ph"><img src="/images/stay/suite-ember-640.webp" srcset="/images/stay/suite-ember-640.webp 640w, /images/stay/suite-ember-1100.webp 1100w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="640" height="480" loading="lazy" alt="Ember Suite: king bed, lounge chair and kitchenette in a bright studio"><span class="tag"><i style="background:#B4553A"></i>Ember</span></div>
@@ -429,6 +538,7 @@
           <div class="score"><b>4.7</b><span>The Village Stay on LekkeSlaap<br>7 reviews · Safety 5.0</span></div>
           <div class="score"><b>8.1</b><span>The Village Stay on Booking.com<br>“Very good” · 7 reviews</span></div>
         </div>
+        <p class="swipe-hint">Swipe to read more reviews</p>
         <div class="quotes">
           <figure class="q rv"><blockquote>“Very luxurious and safe accommodation.”</blockquote><figcaption><b>Hannes P.</b> · LekkeSlaap · Nov 2026</figcaption></figure>
           <figure class="q rv"><blockquote>“Very peaceful, quiet, neat and there is even a restaurant and cafe just up the stairs.”</blockquote><figcaption><b>Driena G.</b> · LekkeSlaap · Aug 2026</figcaption></figure>
@@ -447,7 +557,7 @@
           <div class="rv"><h3>Check-in and check-out</h3><p>Check-in from 14:00, check-out by 10:00. Arriving later? Let us know and we'll arrange access.</p></div>
           <div class="rv"><h3>Getting here</h3><p>On the R304 at Nooitgedacht Village, about 16 minutes from Stellenbosch and 38 minutes from Cape Town International.</p></div>
           <div class="rv"><h3>Gym downstairs</h3><p>A fitness studio shares the building, so you may hear some activity in the early morning or evening.</p></div>
-          <div class="rv"><h3>Bed only</h3><p>Rates are for the room. Breakfast, lunch and dinner are a short walk away at The Village Table.</p></div>
+          <div class="rv"><h3>Bed only</h3><p>Your booking is for the room. Breakfast, lunch and dinner are a short walk away at The Village Table.</p></div>
         </div>
       </div>
     </section>
