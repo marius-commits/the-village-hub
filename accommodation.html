@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap">
-  <link rel="preload" as="image" href="/images/stay/hero-960.webp" imagesrcset="/images/stay/hero-960.webp 960w, /images/stay/hero-1600.webp 1600w" imagesizes="100vw">
+  <link rel="preload" as="image" href="/images/stay/hero-960.webp" imagesrcset="/images/stay/hero-960.webp 960w, /images/stay/hero-1600.webp 1600w, /images/stay/hero-2200.webp 2200w" imagesizes="100vw">
 
   <script type="application/ld+json">
   {
@@ -95,18 +95,33 @@
     .btn-outline{border-color:var(--olive-d);color:var(--olive-d);background:transparent}.btn-outline:hover{background:var(--olive-d);color:#fff}
     .btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #C9B26B;outline-offset:3px}
 
-    /* Header */
+    /* Header: logo left, Book now right, never overlap */
     .hdr{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-    .hdr .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
-    .brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-    .brand img{width:44px;height:44px;object-fit:contain}
-    .brand span{font:600 21px/1 var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
-    .brand small{display:block;font:500 10px/1.4 var(--sans);letter-spacing:.24em;color:var(--olive-d);margin-top:3px}
-    .nav{display:flex;align-items:center;gap:28px}
+    .hdr .wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:72px;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;flex:1 1 auto;min-width:0;overflow:hidden}
+    .brand img{width:44px;height:44px;object-fit:contain;flex:0 0 auto}
+    .brand span{font:600 21px/1 var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+    .brand small{display:block;font:500 10px/1.4 var(--sans);letter-spacing:.24em;color:var(--olive-d);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .nav{display:flex;align-items:center;gap:28px;flex:0 0 auto}
     .nav a.l{font:500 14px/1 var(--sans);text-decoration:none;color:var(--ink-2)} .nav a.l:hover{color:var(--olive-d)}
-    .nav .btn{min-height:44px;padding:0 22px}
-    @media(max-width:900px){.nav a.l{display:none}.brand span{font-size:18px}}
-    @media(max-width:520px){.brand small{display:none}.brand span{font-size:16px;letter-spacing:.1em;white-space:nowrap}.brand img{width:38px;height:38px}.hdr .wrap{height:var(--hdr)}.nav .btn{padding:0 16px;letter-spacing:.08em;min-height:44px}}
+    .nav .btn{min-height:44px;padding:0 22px;flex:0 0 auto;white-space:nowrap}
+    @media(max-width:900px){.nav a.l{display:none}.brand span{font-size:18px;letter-spacing:.1em}}
+    /* 320–430px (and up to 520): compact pill, scaled mark, guaranteed gap */
+    @media(max-width:520px){
+      :root{--hdr:56px}
+      .hdr{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}
+      .hdr .wrap{height:var(--hdr);gap:12px;padding-left:12px;padding-right:12px}
+      .brand{gap:8px}
+      .brand small{display:none}
+      .brand img{width:32px;height:32px}
+      .brand span{font-size:15px;letter-spacing:.04em}
+      .nav .btn{padding:0 14px;letter-spacing:.06em;min-height:44px;min-width:0;font-size:13px}
+    }
+    @media(max-width:340px){
+      .brand img{width:28px;height:28px}
+      .brand span{font-size:13px;letter-spacing:.02em}
+      .nav .btn{padding:0 12px;font-size:12px}
+    }
     .btn{white-space:nowrap}
 
     /* Hero */
@@ -256,11 +271,11 @@
 
     /* ---- Mobile first (phones, 390px and up to tablet) ---- */
     @media(max-width:760px){
-      :root{--hdr:64px}
+      :root{--hdr:56px}
       body{font-size:16px;line-height:1.65}
       .hdr{background:#fff} /* solid: avoid backdrop-filter jank */
       .hdr{-webkit-backdrop-filter:none;backdrop-filter:none}
-      .hdr .wrap{height:var(--hdr)}
+      .hdr .wrap{height:var(--hdr);gap:12px;padding-left:12px;padding-right:12px}
       .nav .btn,.hdr .btn{min-height:44px}
 
       /* Full-height hero; primary Book now sits in the thumb zone */
@@ -344,8 +359,8 @@
     <!-- HERO (interim photo; swap images/stay/hero-*.webp for the estate aerial) -->
     <section class="hero" aria-label="Welcome">
       <picture>
-        <img src="/images/stay/hero-1600.webp" srcset="/images/stay/hero-960.webp 960w, /images/stay/hero-1600.webp 1600w" sizes="100vw" width="1600" height="900" fetchpriority="high"
-             alt="Nooitgedacht Village in the Stellenbosch Winelands, with The Foundry and its green lawns">
+        <img src="/images/stay/hero-1600.webp" srcset="/images/stay/hero-960.webp 960w, /images/stay/hero-1600.webp 1600w, /images/stay/hero-2200.webp 2200w" sizes="100vw" width="1600" height="900" fetchpriority="high"
+             alt="Vineyards stretching toward the mountains in the Stellenbosch Winelands">
       </picture>
       <div class="wrap">
         <div class="eyebrow">Nooitgedacht Village · Stellenbosch Winelands</div>
@@ -576,7 +591,7 @@
 
   <footer class="ftr">
     <div class="wrap">
-      <div>© <span data-year>2026</span> The Village Stay · The Foundry, Nooitgedacht Village, Stellenbosch</div>
+      <div>© <span data-year>2026</span> The Village Stay · The Foundry, Nooitgedacht Village, Stellenbosch<br><span style="opacity:.8">Hero photo: Konke Kubheka, via Pexels (Stellenbosch vineyards).</span></div>
       <nav aria-label="Footer">
         <a href="https://book.nightsbridge.com/39429" data-book="footer" target="_blank" rel="noopener">Book now</a>
         <a href="/">The Village Hub</a>
