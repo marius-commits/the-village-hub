@@ -156,7 +156,7 @@
     .feat svg{flex:0 0 22px;color:var(--olive)}
     .feat b{display:block;color:var(--ink);font-weight:600}
     @media(max-width:860px){.intro .grid{grid-template-columns:1fr}.intro .media{aspect-ratio:4/3}}
-    @media(max-width:420px){.feat{grid-template-columns:1fr}}
+    @media(max-width:420px){.feat{gap:10px 12px}.feat li{font-size:14px;gap:8px}.feat svg{flex-basis:18px;width:18px;height:18px}}
 
     /* Suites */
     .suites-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;margin-bottom:40px}
@@ -187,11 +187,13 @@
 
     /* Estate */
     .estate{background:var(--cream)}
-    .estate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:28px}
-    .estate-grid div{background:var(--cream);padding:24px 22px}
-    .estate-grid h3{font-size:23px;margin-bottom:6px}
-    .estate-grid p{margin:0;font-size:15px;color:var(--ink-2)}
-    @media(max-width:900px){.estate-grid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.estate-grid{grid-template-columns:1fr}}
+    .estate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+    .estate-grid > div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;transition:transform .25s,border-color .25s,box-shadow .25s}
+    @media(hover:hover){.estate-grid > div:hover{transform:translateY(-3px);border-color:var(--olive);box-shadow:0 16px 30px -22px rgba(0,0,0,.4)}}
+    .estate-grid h3{font-size:20px;line-height:1.12;margin:0 0 6px}
+    .estate-grid p{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+    .estate-more{display:none;margin:14px auto 0}
+    @media(max-width:900px){.estate-grid{grid-template-columns:1fr 1fr}}
     .work{margin-top:28px;text-align:center;font-size:15px;color:var(--ink-2)}
     .work a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
 
@@ -203,7 +205,7 @@
     .near h3{font-size:20px;line-height:1.12}
     .near .pill{font:500 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--olive-d);background:var(--olive-l);padding:5px 9px;border-radius:999px;white-space:nowrap}
     .near p{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2)}
-    .near-more{display:none;margin:14px auto 0}
+    .near-more,.estate-more{display:none;margin:14px auto 0}
     @media(max-width:1000px){.near{grid-template-columns:repeat(3,1fr)}}
     .fine{font-size:13px;color:var(--ink-2);margin-top:18px}
 
@@ -220,9 +222,10 @@
     .q figcaption b{color:var(--ink);font-weight:600}
 
     /* Know */
-    .know{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;margin-top:36px}
-    .know div{border-top:2px solid var(--olive);padding-top:16px}
-    .know h3{font-size:22px;margin-bottom:6px}.know p{margin:0;font-size:15px;color:var(--ink-2)}
+    .know{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+    .know > div{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:16px}
+    .know h3{font-size:20px;line-height:1.12;margin:0 0 6px}.know p{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+    @media(max-width:900px){.know{grid-template-columns:1fr 1fr}}
     .know a,.stay-min a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
     .stay-min{margin:16px auto 0;font-size:15px;max-width:36em;line-height:1.5}
     .band .stay-min,.final .stay-min{color:rgba(255,255,255,.9);margin-top:16px}
@@ -368,7 +371,7 @@
       .direct a{display:inline-flex;align-items:center;min-height:44px}
 
       section{padding:56px 0}
-      .feat li,.suite p,.suite .meta,.estate-grid p,.fine,.work,.know p,.stay-min,
+      .feat li,.suite p,.suite .meta,.fine,.work,.stay-min,
       .score span,.q figcaption,.final .contact,.ftr,.pop p{font-size:16px}
       .feat li{font-size:16px}
       /* Nearby: 2-column compact cards, name + distance only, first 6 then Show more */
@@ -379,8 +382,8 @@
       .near .pill{font-size:11px;padding:5px 8px}
       .near p{display:none}
       .near.is-collapsed li:nth-child(n+7){display:none}
-      .near-more{display:inline-flex}
-      .near-more[hidden]{display:none}
+      .near-more,.estate-more{display:inline-flex}
+      .near-more[hidden],.estate-more[hidden]{display:none}
       .eyebrow{font-size:12px}
 
       /* Horizontal snap: suites */
@@ -411,7 +414,15 @@
       .q{flex:0 0 min(84vw,340px);scroll-snap-align:start}
 
       .scores{grid-template-columns:1fr 1fr;gap:10px}
-      .estate-grid{grid-template-columns:1fr}
+      .estate-grid{grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+      .estate-grid > div{padding:12px;border-radius:10px}
+      .estate-grid h3{font-size:17px;margin-bottom:4px}
+      .estate-grid p{font-size:13px;line-height:1.4}
+      .estate-grid.is-collapsed > div:nth-child(n+7){display:none}
+      .know{grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+      .know > div{padding:12px;border-radius:10px}
+      .know h3{font-size:17px}
+      .know p{font-size:13px;line-height:1.4}
       .work a{display:inline-flex;align-items:center;min-height:44px}
       .ftr{padding:36px 0 calc(28px + var(--barh) + env(safe-area-inset-bottom,0px))}
       .ftr nav a{display:inline-flex;align-items:center;min-height:44px}
@@ -622,17 +633,18 @@
             <figcaption>The Village Table, at The Foundry — breakfast, lunch, dinner and good coffee, steps from your suite.</figcaption>
           </figure>
         </div>
-        <div class="estate-grid">
-          <div><h3>The Village Table</h3><p>Breakfast, lunch, dinner and good coffee, steps from your suite at The Foundry.</p></div>
-          <div><h3>The Village Deli</h3><p>Everyday essentials, fresh produce and pantry staples, so you can stock the kitchenette without leaving the estate.</p></div>
-          <div><h3>Willow Way Fitness</h3><p>Structured group classes on the estate, bookable in advance. Village Stay guests can join a trial class.</p></div>
-          <div><h3>Beauty Within</h3><p>A mobile spa and beauty studio on the estate: facials, massage, nails and more, booked to come to you.</p></div>
-          <div><h3>Missing Socks</h3><p>Drop-and-collect laundry, just downstairs from the suites.</p></div>
-          <div><h3>Parks and trails</h3><p>More than 2.3 hectares of green space, play zones and a maze, with walking and cycling routes into the farm.</p></div>
-          <div><h3>Secure village living</h3><p>A manned gatehouse, discreet round-the-clock security and free secure parking.</p></div>
-          <div><h3>Wonders of the World</h3><p>Daycare, preschool and aftercare at The Foundry, for families travelling with young children.</p></div>
-          <div><h3>Family health</h3><p>A family doctor and an occupational therapist at The Foundry.</p></div>
+        <div class="estate-grid" id="estate-list">
+          <div><h3>The Village Table</h3><p>Breakfast, lunch, dinner and coffee, steps from your suite.</p></div>
+          <div><h3>The Village Deli</h3><p>Everyday essentials and fresh produce, on the estate.</p></div>
+          <div><h3>Willow Way Fitness</h3><p>Group classes on the estate; guests can join a trial.</p></div>
+          <div><h3>Beauty Within</h3><p>Facials, massage and nails, booked to come to you.</p></div>
+          <div><h3>Missing Socks</h3><p>Drop-and-collect laundry, just downstairs.</p></div>
+          <div><h3>Parks and trails</h3><p>2.3 hectares of parks, play areas, a maze and trails.</p></div>
+          <div><h3>Secure village living</h3><p>Manned gatehouse, 24-hour security and free parking.</p></div>
+          <div><h3>Wonders of the World</h3><p>Daycare, preschool and aftercare at The Foundry.</p></div>
+          <div><h3>Family health</h3><p>A family doctor and occupational therapist on site.</p></div>
         </div>
+        <div class="center"><button class="btn btn-outline estate-more" type="button" id="estate-more" aria-controls="estate-list" aria-expanded="false" hidden>Show all 9 on the estate</button></div>
         <p class="work rv">Working while you're here? <a href="/work-and-stay-stellenbosch">Work &amp; stay at The Village Hub</a>, upstairs in The Foundry.</p>
       </div>
     </section>
@@ -713,11 +725,11 @@
         <div class="rv"><div class="eyebrow">Good to know</div><h2>Before you arrive</h2></div>
         <div class="know">
           <!-- Check-in/out 14:00 / 10:00 kept for now (not yet confirmed). Two-night minimum confirmed (t429u). -->
-          <div class="rv"><h3>Check-in and check-out</h3><p>Check-in from 14:00, check-out by 10:00. Arriving later? Let us know and we'll arrange access.</p></div>
+          <div class="rv"><h3>Check-in and check-out</h3><p>Check-in from 14:00, check-out by 10:00. Arriving later? Let us know.</p></div>
           <div class="rv"><h3>Two-night minimum</h3><p>Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p></div>
-          <div class="rv"><h3>Getting here</h3><p>On the R304 at Nooitgedacht Village, about 16 minutes from Stellenbosch and 38 minutes from Cape Town International.</p></div>
-          <div class="rv"><h3>Gym downstairs</h3><p>A fitness studio shares the building, so you may hear some activity in the early morning or evening.</p></div>
-          <div class="rv"><h3>Bed only</h3><p>Your booking is for the room. Breakfast, lunch and dinner are a short walk away at The Village Table.</p></div>
+          <div class="rv"><h3>Getting here</h3><p>On the R304, about 16 min from Stellenbosch and 38 min from Cape Town International.</p></div>
+          <div class="rv"><h3>Gym downstairs</h3><p>A fitness studio shares the building; you may hear some activity morning or evening.</p></div>
+          <div class="rv"><h3>Bed only</h3><p>The booking is for the room. Meals are a short walk away at The Village Table.</p></div>
         </div>
       </div>
     </section>
@@ -807,18 +819,21 @@
     if('IntersectionObserver' in w){
       new IntersectionObserver(function(es){ bar.classList.toggle('on', !es[0].isIntersecting); }).observe(hero);
     } else { bar.classList.add('on'); }
-    /* ---- Nearby: first 6 on phones, Show more toggle ---- */
+    /* ---- Nearby and estate: first 6 on phones, Show more toggle ---- */
     (function(){
-      var list=d.getElementById('near-list'), btn=d.getElementById('near-more');
-      if(!list||!btn) return;
-      var mq=w.matchMedia('(max-width:760px)');
-      list.classList.add('is-collapsed'); btn.hidden=false;
-      btn.addEventListener('click',function(){
-        var open=list.classList.toggle('is-collapsed')===false;
-        btn.setAttribute('aria-expanded',open?'true':'false');
-        btn.textContent=open?'Show fewer':'Show all 11 places';
-        if(!open) list.scrollIntoView({block:'nearest'});
-      });
+      function more(listId,btnId,label){
+        var list=d.getElementById(listId), btn=d.getElementById(btnId);
+        if(!list||!btn) return;
+        list.classList.add('is-collapsed'); btn.hidden=false;
+        btn.addEventListener('click',function(){
+          var open=list.classList.toggle('is-collapsed')===false;
+          btn.setAttribute('aria-expanded',open?'true':'false');
+          btn.textContent=open?'Show fewer':label;
+          if(!open) list.scrollIntoView({block:'nearest'});
+        });
+      }
+      more('near-list','near-more','Show all 11 places');
+      more('estate-list','estate-more','Show all 9 on the estate');
     })();
     /* ---- Scroll motion: reveals, parallax, progress, counters (skipped for reduced motion) ---- */
     (function(){
