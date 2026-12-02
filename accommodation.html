@@ -222,6 +222,24 @@
     .work{margin-top:28px;text-align:center;font-size:15px;color:var(--ink-2)}
     .work a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
 
+    /* Work from The Village Hub */
+    .hub-work{background:var(--white);border-top:1px solid var(--line)}
+    .hub-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+    .hub-card{display:flex;flex-direction:column;background:var(--cream);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-decoration:none;color:inherit;transition:transform .25s,box-shadow .25s,border-color .25s}
+    .hub-card:focus-visible{outline:2px solid var(--olive-d);outline-offset:3px}
+    @media(hover:hover){.hub-card:hover{transform:translateY(-4px);border-color:var(--olive);box-shadow:0 24px 50px -28px rgba(0,0,0,.35)}.hub-card:hover .ph img{transform:scale(1.04)}}
+    .hub-card .ph{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--sand)}
+    .hub-card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+    .hub-card .ph .ico{position:absolute;left:12px;bottom:12px;box-shadow:0 8px 18px -10px rgba(0,0,0,.45)}
+    .hub-card .bd{padding:16px 16px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+    .hub-card h3{font-size:24px;line-height:1.12;margin:0}
+    .hub-card p{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+    .hub-card .more{margin-top:auto;padding-top:4px;font:600 12px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--olive-d)}
+    .hub-cta{margin-top:32px;text-align:center}
+    .hub-cta p{margin:0 auto 16px;font-size:17px;color:var(--ink-2);max-width:640px}
+    .hub-cta-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+    @media(max-width:900px){.hub-cards{grid-template-columns:1fr;gap:10px;margin-top:24px}.hub-card{display:grid;grid-template-columns:124px 1fr;min-height:116px}.hub-card .ph{aspect-ratio:auto;height:100%;min-height:116px}.hub-card .bd{padding:12px 14px 12px 12px;gap:4px}.hub-card h3{font-size:18px}.hub-card p{font-size:13px;line-height:1.4}.hub-card .ph .ico{left:8px;bottom:8px}}
+
     /* Nearby: compact card grid */
     .near{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0;padding:0;list-style:none;counter-reset:n}
     .near li{position:relative;counter-increment:n;display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;padding:16px;background:var(--cream);border:1px solid var(--line);border-radius:12px;transition:transform .25s,border-color .25s,box-shadow .25s}
@@ -683,7 +701,59 @@
           <div><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="9.2" y="3.5" width="5.6" height="17" rx="1.2"/><rect x="3.5" y="9.2" width="17" height="5.6" rx="1.2"/></svg></span><h3>Family health</h3><p>A family doctor and occupational therapist on site.</p></div>
         </div>
         <div class="center"><button class="btn btn-outline estate-more" type="button" id="estate-more" aria-controls="estate-list" aria-expanded="false" hidden>Show all 9 on the estate</button></div>
-        <p class="work rv">Working while you're here? <a href="/work-and-stay-stellenbosch">Work &amp; stay at The Village Hub</a>, upstairs in The Foundry.</p>
+      </div>
+    </section>
+
+    <!-- WORK FROM THE VILLAGE HUB (existing /hot-desk-stellenbosch, /boardroom-hire-stellenbosch, /work-and-stay-stellenbosch) -->
+    <section id="work-hub" class="hub-work">
+      <div class="wrap">
+        <div class="center rv">
+          <div class="eyebrow">The Village Hub</div>
+          <h2>Work from The Village Hub</h2>
+          <p class="lead">The coworking floor is upstairs in The Foundry, in the same building as your suite. Bring a laptop for the day, keep a dedicated desk, or book a boardroom when you need a door to close.</p>
+        </div>
+        <div class="hub-cards">
+          <a class="hub-card" href="/hot-desk-stellenbosch">
+            <div class="ph">
+              <img src="/images/web/hotdesks-5.jpg" width="1671" height="941" loading="lazy" decoding="async" alt="Members working at hot desks under the timber trusses of The Village Hub">
+              <span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="4.5" width="17" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/></svg></span>
+            </div>
+            <div class="bd">
+              <h3>Hot desk / day pass</h3>
+              <p>Drop in for an hour, a morning or the day, with fibre Wi-Fi and coffee included.</p>
+              <span class="more">Book a desk</span>
+            </div>
+          </a>
+          <a class="hub-card" href="/hot-desk-stellenbosch">
+            <div class="ph">
+              <img src="/images/web/hotdesks-3.jpg" width="1672" height="941" loading="lazy" decoding="async" alt="Dedicated desk rows with green dividers on the first floor of The Village Hub">
+              <span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="8" y="5.2" width="8" height="5.4" rx=".8"/><path d="M12 10.6V13M4.5 13h15M6 13v5.5M18 13v5.5M9 20.5c0-2.2 1.4-3.4 3-3.4s3 1.2 3 3.4"/></svg></span>
+            </div>
+            <div class="bd">
+              <h3>Dedicated desk</h3>
+              <p>Your own desk to leave set up, with 24/7 tag access.</p>
+              <span class="more">See dedicated desks</span>
+            </div>
+          </a>
+          <a class="hub-card" href="/boardroom-hire-stellenbosch">
+            <div class="ph">
+              <img src="/images/web/village-boardroom.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="The Village Boardroom, a 12-seat meeting room with a long table and screen">
+              <span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="5" y="9" width="14" height="6.2" rx="1"/><path d="M8 9V7.2M12 9V7.2M16 9V7.2M8 15.2v1.8M12 15.2v1.8M16 15.2v1.8"/></svg></span>
+            </div>
+            <div class="bd">
+              <h3>Boardroom / meeting room</h3>
+              <p>A quiet room in the same building for client calls or a sit-down with your team.</p>
+              <span class="more">View the boardroom</span>
+            </div>
+          </a>
+        </div>
+        <div class="hub-cta rv">
+          <p>Staying with us and working remotely? Come upstairs for the day, or see how work and stay fits together.</p>
+          <div class="hub-cta-btns">
+            <a class="btn btn-primary" href="/hot-desk-stellenbosch">Book a desk</a>
+            <a class="btn btn-outline" href="/work-and-stay-stellenbosch">Work &amp; stay</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -893,6 +963,8 @@
       tag('.suite .ph','zoom',0,1);
       tag('.estate-feature figure','clip zoom',0,1);
       tag('.estate-grid > div','rv',MOBILE?0:70,3);
+      tag('.hub-cards .hub-card','rv rv-s',MOBILE?0:80,3);
+      tag('.hub-card .ph','zoom',0,1);
       tag('.collage figure','clip zoom',140,2);
       tag('.near li','rv rv-s',MOBILE?55:60,MOBILE?2:4);
       tag('.scores .score','rv rv-s',80,4);
