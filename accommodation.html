@@ -38,7 +38,7 @@
     "url": "https://www.villagehub.co.za/accommodation",
     "image": ["https://www.villagehub.co.za/images/stay/og-1200.jpg"],
     "logo": "https://www.villagehub.co.za/images/stay/logo.png",
-    "telephone": "+27 87 822 0802",
+    "telephone": "+27 72 190 0939",
     "email": "stay@villagehub.co.za",
     "address": {
       "@type": "PostalAddress",
@@ -220,6 +220,12 @@
     .know{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;margin-top:36px}
     .know div{border-top:2px solid var(--olive);padding-top:16px}
     .know h3{font-size:22px;margin-bottom:6px}.know p{margin:0;font-size:15px;color:var(--ink-2)}
+    .know a,.stay-min a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
+    .stay-min{margin:16px auto 0;font-size:15px;max-width:36em;line-height:1.5}
+    .band .stay-min,.final .stay-min{color:rgba(255,255,255,.9);margin-top:16px}
+    .band .stay-min a,.final .stay-min a,.final .contact a{color:#fff}
+    .pop .stay-min{margin:16px 0 0;font-size:14px;color:var(--ink-2)}
+    .pop .stay-min a{color:var(--olive-d)}
 
     /* Final CTA + footer */
     .final{background:var(--olive-d);color:#fff;text-align:center}
@@ -332,7 +338,7 @@
       .direct a{display:inline-flex;align-items:center;min-height:44px}
 
       section{padding:56px 0}
-      .feat li,.suite p,.suite .meta,.estate-grid p,.near p,.fine,.work,.know p,
+      .feat li,.suite p,.suite .meta,.estate-grid p,.near p,.fine,.work,.know p,.stay-min,
       .score span,.q figcaption,.final .contact,.ftr,.pop p{font-size:16px}
       .feat li{font-size:16px}
       .near h3 span{font-size:12px;padding:6px 10px} /* time chips stay compact */
@@ -558,6 +564,7 @@
         <h2>Our best rate is always on this website</h2>
         <p>Book directly with us for the best available rate, instant confirmation and a further 10% off your room.</p>
         <a class="btn btn-primary" data-book="band" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
+        <p class="stay-min">Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p>
       </div>
     </section>
 
@@ -664,8 +671,9 @@
       <div class="wrap">
         <div class="rv"><div class="eyebrow">Good to know</div><h2>Before you arrive</h2></div>
         <div class="know">
-          <!-- TODO confirm check-in/out times (LekkeSlaap lists 14:00–19:00 / 10:00) and the minimum-stay rule before production. -->
+          <!-- Check-in/out 14:00 / 10:00 kept for now (not yet confirmed). Two-night minimum confirmed (t429u). -->
           <div class="rv"><h3>Check-in and check-out</h3><p>Check-in from 14:00, check-out by 10:00. Arriving later? Let us know and we'll arrange access.</p></div>
+          <div class="rv"><h3>Two-night minimum</h3><p>Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p></div>
           <div class="rv"><h3>Getting here</h3><p>On the R304 at Nooitgedacht Village, about 16 minutes from Stellenbosch and 38 minutes from Cape Town International.</p></div>
           <div class="rv"><h3>Gym downstairs</h3><p>A fitness studio shares the building, so you may hear some activity in the early morning or evening.</p></div>
           <div class="rv"><h3>Bed only</h3><p>Your booking is for the room. Breakfast, lunch and dinner are a short walk away at The Village Table.</p></div>
@@ -680,7 +688,8 @@
         <h2>Your winelands escape is waiting</h2>
         <p>Five suites only, and weekends and holidays go first. Choose your dates and book in a minute.</p>
         <a class="btn btn-primary" data-book="footer-cta" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
-        <p class="contact">Questions? <a href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a> · <a href="tel:+27878220802">087 822 0802</a></p>
+        <p class="stay-min">Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p>
+        <p class="contact">Questions? <a href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a> · <a href="tel:+27721900939">072 190 0939</a> · <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a></p>
       </div>
     </section>
   </main>
@@ -714,7 +723,8 @@
       <p>Our direct rate is always better than third-party websites. Book on our website and enjoy a further 10% off your room rate.</p>
       <div class="code" id="pop-code">CODE: VILLAGE10</div>
       <span class="pending" id="pop-pending">Preview only: the code goes live once the NightsBridge special is set up.</span>
-      <a class="btn btn-outline" id="pop-cta" data-book="popup" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book direct and save 10%</a><br>
+      <a class="btn btn-outline" id="pop-cta" data-book="popup" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book direct and save 10%</a>
+      <p class="stay-min">Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p>
       <button class="no" type="button" data-close>No thank you</button>
     </div>
   </div>
