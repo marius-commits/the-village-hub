@@ -72,6 +72,10 @@
     :root{
       --hdr:80px;
       --olive:#77854F; --olive-d:#56613A; --olive-l:#E9ECDD;
+      --sage:#5F7A62; --sage-l:#E4EBE3;
+      --terra:#C46A4A; --terra-d:#9A4A32; --terra-l:#F3E4DC;
+      --wine:#7A3B48; --wine-l:#F0E2E5;
+      --gold:#C9B26B; --gold-d:#8F6E2A; --gold-l:#F4EBD4;
       --ink:#353535; --ink-2:#5D5D5A; --cream:#F7F5EF; --sand:#EFEBE1; --line:#E2DDD0; --white:#fff;
       --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif; --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
       --r:14px; --max:1180px; --barh:0px;
@@ -128,16 +132,37 @@
     /* Hero */
     .hero{position:relative;min-height:min(88vh,820px);display:flex;align-items:flex-end;color:#fff;padding:0;overflow:hidden;background:#2b2f22}
     .hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 38%}
-    .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,22,14,.08) 0%,rgba(20,22,14,.16) 42%,rgba(20,22,14,.62) 100%)}
+    .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,22,14,.18) 0%,rgba(20,22,14,.32) 36%,rgba(20,22,14,.78) 72%,rgba(14,16,10,.92) 100%)}
     .hero .wrap{position:relative;z-index:1;padding-top:120px;padding-bottom:clamp(40px,7vw,84px);width:100%}
-    .hero .eyebrow{color:#E7E3C9}
-    .hero h1{color:#fff;font-size:clamp(42px,7vw,86px);max-width:900px;margin:14px 0 16px;font-weight:500}
-    .hero h1 em{font-style:italic;color:#E7E3C9}
-    .hero p{font-size:clamp(17px,1.8vw,20px);max-width:600px;color:rgba(255,255,255,.9);margin:0 0 28px}
+    .hero-copy{max-width:42rem;padding:26px 26px 22px;border-radius:20px;background:rgba(14,16,10,.48);box-shadow:0 18px 50px rgba(0,0,0,.22);text-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.28)}
+    @media(min-width:761px){
+      .hero-copy{background:rgba(14,16,10,.4);-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
+    }
+    .hero-mark{display:block;width:76px;height:76px;margin:0 0 16px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.4))}
+    .hero .eyebrow{color:#F2EED8}
+    .hero h1{color:#fff;font-size:clamp(42px,7vw,86px);max-width:900px;margin:12px 0 14px;font-weight:500}
+    .hero h1 em{font-style:italic;color:#F2EED8}
+    .hero p{font-size:clamp(17px,1.8vw,20px);max-width:600px;color:#fff;margin:0 0 24px}
     .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
-    .trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:30px;font-size:14px;color:rgba(255,255,255,.92)}
+    .trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;font-size:14px;color:#fff}
     .trust b{color:#fff;font-weight:600}
-    .stars{color:#E2C46A;letter-spacing:2px}
+    .stars{color:var(--gold);letter-spacing:2px}
+
+    /* Tinted icon chips (olive, sage, terracotta, wine, gold) */
+    .ico{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center}
+    .ico svg{width:18px;height:18px;display:block}
+    .ico-olive{background:var(--olive-l);color:var(--olive-d)}
+    .ico-sage{background:var(--sage-l);color:var(--sage)}
+    .ico-terra{background:var(--terra-l);color:var(--terra-d)}
+    .ico-wine{background:var(--wine-l);color:var(--wine)}
+    .ico-gold{background:var(--gold-l);color:var(--gold-d)}
+    .feat li .ico{margin-top:1px}
+    .estate-grid > div,.know > div{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+    .estate-grid h3,.know h3{margin:0}
+    .near li{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center}
+    .near .ico{grid-column:1;grid-row:1}
+    .near li::before{grid-column:2;grid-row:1;justify-self:end}
+    .near h3,.near .pill,.near p{grid-column:1/-1}
 
     /* Direct strip */
     .direct{background:var(--olive-d);color:#fff;padding:18px 0}
@@ -199,7 +224,7 @@
 
     /* Nearby: compact card grid */
     .near{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0;padding:0;list-style:none;counter-reset:n}
-    .near li{position:relative;counter-increment:n;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px 16px 16px;background:var(--cream);border:1px solid var(--line);border-radius:12px;transition:transform .25s,border-color .25s,box-shadow .25s}
+    .near li{position:relative;counter-increment:n;display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;padding:16px;background:var(--cream);border:1px solid var(--line);border-radius:12px;transition:transform .25s,border-color .25s,box-shadow .25s}
     @media(hover:hover){.near li:hover{transform:translateY(-3px);border-color:var(--olive);box-shadow:0 16px 30px -22px rgba(0,0,0,.4)}}
     .near li::before{content:counter(n,decimal-leading-zero);font:500 14px/1 var(--serif);color:var(--olive)}
     .near h3{font-size:20px;line-height:1.12}
@@ -213,6 +238,13 @@
     .reviews{background:var(--sand)}
     .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:40px 0 34px}
     .score{background:#fff;border-radius:var(--r);padding:22px 18px;text-align:center;border:1px solid var(--line)}
+    .score .plat{width:32px;height:32px;margin:0 auto 10px;display:grid;place-items:center}
+    .score .plat svg{width:28px;height:28px;display:block}
+    .score .plat-b{width:32px;height:32px;border-radius:8px;background:#003580;color:#fff;font:700 16px/32px var(--sans);letter-spacing:-.02em}
+    .score .plat-l{width:32px;height:32px;border-radius:8px;background:#0E8A80;color:#fff;display:grid;place-items:center}
+    .score .plat-l svg{width:18px;height:18px}
+    .score .stars{display:flex;justify-content:center;gap:2px;margin:0 0 8px;color:var(--gold);letter-spacing:0;font-size:15px;line-height:1}
+    .score .stars .dim{opacity:.32}
     .score b{display:block;font:600 40px/1 var(--serif);color:var(--ink)}
     .score span{display:block;font-size:13px;color:var(--ink-2);margin-top:6px}
     .quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
@@ -288,8 +320,8 @@
       .hero .px{--s:1.14;animation:heroin 2.6s cubic-bezier(.2,.6,.2,1) both}
       @keyframes heroin{from{scale:1.3}to{scale:1.14}}
       @keyframes up{from{opacity:0;translate:0 26px}}
-      .hero .eyebrow,.hero h1,.hero p,.hero .ctas,.hero .trust{animation:up .95s cubic-bezier(.2,.7,.2,1) both}
-      .hero .eyebrow{animation-delay:.05s}.hero h1{animation-delay:.15s}.hero p{animation-delay:.28s}.hero .ctas{animation-delay:.4s}.hero .trust{animation-delay:.52s}
+      .hero-mark,.hero .eyebrow,.hero h1,.hero p,.hero .ctas,.hero .trust{animation:up .95s cubic-bezier(.2,.7,.2,1) both}
+      .hero-mark{animation-delay:.02s}.hero .eyebrow{animation-delay:.12s}.hero h1{animation-delay:.22s}.hero p{animation-delay:.34s}.hero .ctas{animation-delay:.46s}.hero .trust{animation-delay:.58s}
       .btn:active{transform:scale(.97)}
     }
     /* Scroll progress */
@@ -355,8 +387,10 @@
       /* Full-height hero; primary Book now sits in the thumb zone */
       .hero{min-height:calc(100svh - var(--hdr));min-height:calc(100dvh - var(--hdr))}
       .hero picture img{object-position:22% 38%}
-      .hero::after{background:linear-gradient(180deg,rgba(20,22,14,.10) 0%,rgba(20,22,14,.18) 40%,rgba(20,22,14,.66) 100%)}
+      .hero::after{background:linear-gradient(180deg,rgba(20,22,14,.22) 0%,rgba(20,22,14,.36) 38%,rgba(14,16,10,.82) 70%,rgba(14,16,10,.94) 100%)}
       .hero .wrap{display:flex;flex-direction:column;justify-content:flex-end;padding-top:28px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+      .hero-copy{width:100%;max-width:none;padding:16px 16px 14px;border-radius:16px;background:rgba(10,12,8,.62);-webkit-backdrop-filter:none;backdrop-filter:none}
+      .hero-mark{width:56px;height:56px;margin-bottom:10px}
       .hero h1{font-size:clamp(34px,9vw,46px);margin:10px 0 12px}
       .hero p{font-size:16px;margin:0 0 12px}
       .hero .ctas{order:3;flex-direction:column;width:100%;gap:10px;margin-top:16px}
@@ -415,8 +449,9 @@
 
       .scores{grid-template-columns:1fr 1fr;gap:10px}
       .estate-grid{grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
-      .estate-grid > div{padding:12px;border-radius:10px}
-      .estate-grid h3{font-size:17px;margin-bottom:4px}
+      .estate-grid > div{padding:12px;border-radius:10px;gap:6px}
+      .estate-grid h3{font-size:17px;margin-bottom:0}
+      .ico{width:30px;height:30px;border-radius:8px}.ico svg{width:16px;height:16px}
       .estate-grid p{font-size:13px;line-height:1.4}
       .estate-grid.is-collapsed > div:nth-child(n+7){display:none}
       .know{grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
@@ -465,17 +500,20 @@
              alt="Aerial view of Nooitgedacht Village: the maze and canal in the foreground, vineyards and the Stellenbosch mountains beyond">
       </picture>
       <div class="wrap">
-        <div class="eyebrow">Nooitgedacht Village · Stellenbosch Winelands</div>
-        <h1>Five boutique suites in a <em>winelands village</em></h1>
-        <p>Quiet, secure and steps from coffee, dinner and the vineyards. Wake up under the Simonsberg, a short drive from Stellenbosch.</p>
-        <div class="ctas">
-          <a class="btn btn-primary" data-book="hero" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
-          <a class="btn btn-ghost" href="#suites">View the suites</a>
-        </div>
-        <div class="trust" aria-label="Guest ratings">
-          <span><span class="stars" aria-hidden="true">★★★★★</span> <b>5.0</b> on Google</span>
-          <span><b>4.7/5</b> on LekkeSlaap</span>
-          <span><b>Instant</b> confirmation</span>
+        <div class="hero-copy">
+          <img class="hero-mark" src="/images/stay/mark-cream.png" width="76" height="76" alt="">
+          <div class="eyebrow">Nooitgedacht Village · Stellenbosch Winelands</div>
+          <h1>Five boutique suites in a <em>winelands village</em></h1>
+          <p>Quiet, secure and steps from coffee, dinner and the vineyards. Wake up under the Simonsberg, a short drive from Stellenbosch.</p>
+          <div class="ctas">
+            <a class="btn btn-primary" data-book="hero" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
+            <a class="btn btn-ghost" href="#suites">View the suites</a>
+          </div>
+          <div class="trust" aria-label="Guest ratings">
+            <span><span class="stars" aria-hidden="true">★★★★★</span> <b>5.0</b> on Google</span>
+            <span><b>4.7/5</b> on LekkeSlaap</span>
+            <span><b>Instant</b> confirmation</span>
+          </div>
         </div>
       </div>
     </section>
@@ -498,12 +536,12 @@
           <h2>Calm, considered and made for unhurried days</h2>
           <p class="lead">Each suite is a private, light-filled studio with everything for a night or a longer stay, on the first floor of The Foundry at Nooitgedacht Village.</p>
           <ul class="feat">
-            <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 18V8m18 10v-5a3 3 0 00-3-3H3m0 5h18"/></svg><span><b>King or twin</b>Your choice, made up on arrival</span></li>
-            <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3v8m3-8v8M5 7h3m-1.5 4v10M17 3c-2 2-2 6 0 8v10"/></svg><span><b>Kitchenette</b>Microwave, fridge and kettle</span></li>
-            <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h16v3a5 5 0 01-5 5H9a5 5 0 01-5-5v-3zM6 12V5a2 2 0 014 0"/></svg><span><b>Walk-in shower</b>Modern en-suite bathroom</span></li>
-            <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"/></svg><span><b>Fibre Wi-Fi</b>Unlimited, fast and free</span></li>
-            <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span><b>Smart TV</b>Streaming ready</span></li>
-            <li><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg><span><b>Secure estate</b>Manned gatehouse, free parking</span></li>
+            <li><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 18V11h18v7M3 18v2M21 18v2M3 11V8a2 2 0 012-2h8a3 3 0 013 3v2"/></svg></span><span><b>King or twin</b>Your choice, made up on arrival</span></li>
+            <li><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 3v8m3-8v8M5 7h3m-1.5 4v10M17 3c-2 2-2 6 0 8v10"/></svg></span><span><b>Kitchenette</b>Microwave, fridge and kettle</span></li>
+            <li><span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12h16v3a5 5 0 01-5 5H9a5 5 0 01-5-5v-3zM6 12V5a2 2 0 014 0"/></svg></span><span><b>Walk-in shower</b>Modern en-suite bathroom</span></li>
+            <li><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"/></svg></span><span><b>Fibre Wi-Fi</b>Unlimited, fast and free</span></li>
+            <li><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span><span><b>Smart TV</b>Streaming ready</span></li>
+            <li><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg></span><span><b>Secure estate</b>Manned gatehouse, free parking</span></li>
           </ul>
           <a class="btn btn-primary" data-book="intro" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
         </div>
@@ -634,15 +672,15 @@
           </figure>
         </div>
         <div class="estate-grid" id="estate-list">
-          <div><h3>The Village Table</h3><p>Breakfast, lunch, dinner and coffee, steps from your suite.</p></div>
-          <div><h3>The Village Deli</h3><p>Everyday essentials and fresh produce, on the estate.</p></div>
-          <div><h3>Willow Way Fitness</h3><p>Group classes on the estate; guests can join a trial.</p></div>
-          <div><h3>Beauty Within</h3><p>Facials, massage and nails, booked to come to you.</p></div>
-          <div><h3>Missing Socks</h3><p>Drop-and-collect laundry, just downstairs.</p></div>
-          <div><h3>Parks and trails</h3><p>2.3 hectares of parks, play areas, a maze and trails.</p></div>
-          <div><h3>Secure village living</h3><p>Manned gatehouse, 24-hour security and free parking.</p></div>
-          <div><h3>Wonders of the World</h3><p>Daycare, preschool and aftercare at The Foundry.</p></div>
-          <div><h3>Family health</h3><p>A family doctor and occupational therapist on site.</p></div>
+          <div><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 3v7.5a2 2 0 002 2h0a2 2 0 002-2V3M8 6.5h4M14.5 3v18"/></svg></span><h3>The Village Table</h3><p>Breakfast, lunch, dinner and coffee, steps from your suite.</p></div>
+          <div><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 9.5l1.4 10h9.2l1.4-10M4.5 9.5h15M9 9.5V6.5a3 3 0 016 0v3"/></svg></span><h3>The Village Deli</h3><p>Everyday essentials and fresh produce, on the estate.</p></div>
+          <div><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 8.5v7M8.2 8.5v7M15.8 8.5v7M18 8.5v7M8.2 12h7.6M6 10H3.8v4H6M18 10h2.2v4H18"/></svg></span><h3>Willow Way Fitness</h3><p>Group classes on the estate; guests can join a trial.</p></div>
+          <div><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="7.2" r="2.1"/><circle cx="16.4" cy="10.6" r="2.1"/><circle cx="14.6" cy="15.6" r="2.1"/><circle cx="9.4" cy="15.6" r="2.1"/><circle cx="7.6" cy="10.6" r="2.1"/><circle cx="12" cy="12" r="1.7"/></svg></span><h3>Beauty Within</h3><p>Facials, massage and nails, booked to come to you.</p></div>
+          <div><span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 6.2L12 4l3 2.2 3.2-1.2 1.8 2.8-3 1.7V20H8V9.5L5 7.8 6.8 5 9 6.2z"/></svg></span><h3>Missing Socks</h3><p>Drop-and-collect laundry, just downstairs.</p></div>
+          <div><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 21V11.5"/><path d="M12 12.5c-4.2 0-6.2-3.2-6.2-5.4 3.2.1 6.2 2.2 6.2 5.4 0-3.2 3-5.3 6.2-5.4 0 2.2-2 5.4-6.2 5.4z"/><path d="M12 16c-3.2 0-5-2.2-5-4 2.6 0 5 1.6 5 4 0-2.4 2.4-4 5-4 0 1.8-1.8 4-5 4z"/></svg></span><h3>Parks and trails</h3><p>2.3 hectares of parks, play areas, a maze and trails.</p></div>
+          <div><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg></span><h3>Secure village living</h3><p>Manned gatehouse, 24-hour security and free parking.</p></div>
+          <div><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 10l8-5 8 5v8H4v-8z"/><path d="M12 10v8M8 18v-5h8v5"/></svg></span><h3>Wonders of the World</h3><p>Daycare, preschool and aftercare at The Foundry.</p></div>
+          <div><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="9.2" y="3.5" width="5.6" height="17" rx="1.2"/><rect x="3.5" y="9.2" width="17" height="5.6" rx="1.2"/></svg></span><h3>Family health</h3><p>A family doctor and occupational therapist on site.</p></div>
         </div>
         <div class="center"><button class="btn btn-outline estate-more" type="button" id="estate-more" aria-controls="estate-list" aria-expanded="false" hidden>Show all 9 on the estate</button></div>
         <p class="work rv">Working while you're here? <a href="/work-and-stay-stellenbosch">Work &amp; stay at The Village Hub</a>, upstairs in The Foundry.</p>
@@ -678,17 +716,17 @@
           </figure>
         </div>
         <ol class="near" id="near-list">
-          <li><h3>Stellenbosch town</h3><span class="pill">16 min</span><p>Cafés, galleries and restaurants</p></li>
-          <li><h3>Wine on the doorstep</h3><span class="pill">Under 10 min</span><p>Simonsig, Beyerskloof, Muratie</p></li>
-          <li><h3>Jonkershoek Nature Reserve</h3><span class="pill">Under 20 min</span><p>Trails and waterfalls</p></li>
-          <li><h3>Spier Wine Farm</h3><span class="pill">9 km from town</span><p>Tastings and lunch under the oaks</p></li>
-          <li><h3>Devonvale Golf Club</h3><span class="pill">Under 5 min</span><p>Golf and wine, next door</p></li>
-          <li><h3>Hazendal Wine Estate</h3><span class="pill">Under 20 min</span><p>A second tasting stop</p></li>
-          <li><h3>The Paarl wine route</h3><span class="pill">About 18 min</span><p>An easy half-day valley</p></li>
-          <li><h3>Durbanville Wine Valley</h3><span class="pill">About 30 min</span><p>Vineyards along the R304</p></li>
-          <li><h3>Franschhoek &amp; the Wine Tram</h3><span class="pill">30–40 min</span><p>Hop on and off; Saturday market</p></li>
-          <li><h3>Heritage in town</h3><span class="pill">16 min</span><p>Village Museum, Oom Samie se Winkel</p></li>
-          <li><h3>Cape Town &amp; Table Mountain</h3><span class="pill">About 43 min</span><p>Table Mountain and the Waterfront</p></li>
+          <li><span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="9" width="8" height="11" rx="1"/><rect x="12.5" y="4" width="8" height="16" rx="1"/><path d="M6.5 13h2M6.5 16h2M15.5 8h2M15.5 12h2M15.5 16h2"/></svg></span><h3>Stellenbosch town</h3><span class="pill">16 min</span><p>Cafés, galleries and restaurants</p></li>
+          <li><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 3h8l-1.2 7.2a3.8 3.8 0 01-7.6 0L8 3z"/><path d="M12 14.2V21M9 21h6"/></svg></span><h3>Wine on the doorstep</h3><span class="pill">Under 10 min</span><p>Simonsig, Beyerskloof, Muratie</p></li>
+          <li><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 20l6.2-10 3.3 5.2 2.4-3.8L21 20H3z"/><path d="M14 11.2l1.6-2.4 2 3"/></svg></span><h3>Jonkershoek Nature Reserve</h3><span class="pill">Under 20 min</span><p>Trails and waterfalls</p></li>
+          <li><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 3h8l-1.2 7.2a3.8 3.8 0 01-7.6 0L8 3z"/><path d="M12 14.2V21M9 21h6"/></svg></span><h3>Spier Wine Farm</h3><span class="pill">9 km from town</span><p>Tastings and lunch under the oaks</p></li>
+          <li><span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="18.5" r="2.4"/><path d="M12 16.2V5.5l7.5 3.4L12 12"/></svg></span><h3>Devonvale Golf Club</h3><span class="pill">Under 5 min</span><p>Golf and wine, next door</p></li>
+          <li><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 3h8l-1.2 7.2a3.8 3.8 0 01-7.6 0L8 3z"/><path d="M12 14.2V21M9 21h6"/></svg></span><h3>Hazendal Wine Estate</h3><span class="pill">Under 20 min</span><p>A second tasting stop</p></li>
+          <li><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 3h8l-1.2 7.2a3.8 3.8 0 01-7.6 0L8 3z"/><path d="M12 14.2V21M9 21h6"/></svg></span><h3>The Paarl wine route</h3><span class="pill">About 18 min</span><p>An easy half-day valley</p></li>
+          <li><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 3h8l-1.2 7.2a3.8 3.8 0 01-7.6 0L8 3z"/><path d="M12 14.2V21M9 21h6"/></svg></span><h3>Durbanville Wine Valley</h3><span class="pill">About 30 min</span><p>Vineyards along the R304</p></li>
+          <li><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="5" y="7" width="14" height="9.5" rx="2"/><path d="M8 16.5L6 20M16 16.5l2 3.5M5 11.5h14M9 7V4.5h6V7"/></svg></span><h3>Franschhoek &amp; the Wine Tram</h3><span class="pill">30–40 min</span><p>Hop on and off; Saturday market</p></li>
+          <li><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 10.5l8-6.2 8 6.2M6 10.5V19h12v-8.5M3.5 20h17M10 14h4"/></svg></span><h3>Heritage in town</h3><span class="pill">16 min</span><p>Village Museum, Oom Samie se Winkel</p></li>
+          <li><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 20l6.2-10 3.3 5.2 2.4-3.8L21 20H3z"/><path d="M14 11.2l1.6-2.4 2 3"/></svg></span><h3>Cape Town &amp; Table Mountain</h3><span class="pill">About 43 min</span><p>Table Mountain and the Waterfront</p></li>
         </ol>
         <div class="center"><button class="btn btn-outline near-more" type="button" id="near-more" aria-controls="near-list" aria-expanded="false" hidden>Show all 11 places</button></div>
         <p class="fine">Drive times are published approximations from the village or from Stellenbosch, and vary with traffic.</p>
@@ -704,10 +742,10 @@
           <p class="lead">From overnight guests at The Village Stay and the members who work at The Village Hub, in the same building.</p>
         </div>
         <div class="scores">
-          <div class="score"><b>5.0</b><span>The Village Hub on Google<br>25 reviews</span></div>
-          <div class="score"><b>5.0</b><span>The Village Stay on Google<br>5 reviews</span></div>
-          <div class="score"><b>4.7</b><span>The Village Stay on LekkeSlaap<br>7 reviews · Safety 5.0</span></div>
-          <div class="score"><b>8.1</b><span>The Village Stay on Booking.com<br>“Very good” · 7 reviews</span></div>
+          <div class="score"><span class="plat" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5.1 5.1 0 01-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.8 3.3-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.6l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.8 0-5.2-1.9-6.1-4.4H2.2v2.9A11 11 0 0012 23z"/><path fill="#FBBC05" d="M5.9 14.3A6.6 6.6 0 015.5 12c0-.8.1-1.6.4-2.3V6.8H2.2A11 11 0 001 12c0 1.8.4 3.4 1.2 5.2l3.7-2.9z"/><path fill="#EA4335" d="M12 5.5c1.6 0 3.1.6 4.2 1.6l3.1-3.1A11 11 0 0012 1a11 11 0 00-9.8 5.8l3.7 2.9c.9-2.5 3.3-4.2 6.1-4.2z"/></svg></span><div class="stars" aria-hidden="true">★★★★★</div><b>5.0</b><span>The Village Hub on Google<br>25 reviews</span></div>
+          <div class="score"><span class="plat" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5.1 5.1 0 01-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.8 3.3-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.6l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.8 0-5.2-1.9-6.1-4.4H2.2v2.9A11 11 0 0012 23z"/><path fill="#FBBC05" d="M5.9 14.3A6.6 6.6 0 015.5 12c0-.8.1-1.6.4-2.3V6.8H2.2A11 11 0 001 12c0 1.8.4 3.4 1.2 5.2l3.7-2.9z"/><path fill="#EA4335" d="M12 5.5c1.6 0 3.1.6 4.2 1.6l3.1-3.1A11 11 0 0012 1a11 11 0 00-9.8 5.8l3.7 2.9c.9-2.5 3.3-4.2 6.1-4.2z"/></svg></span><div class="stars" aria-hidden="true">★★★★★</div><b>5.0</b><span>The Village Stay on Google<br>5 reviews</span></div>
+          <div class="score"><span class="plat plat-l" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 18V11h18v7M3 18v2M21 18v2M3 11V8a2 2 0 012-2h8a3 3 0 013 3v2"/></svg></span><div class="stars" aria-hidden="true">★★★★<span class="dim">★</span></div><b>4.7</b><span>The Village Stay on LekkeSlaap<br>7 reviews · Safety 5.0</span></div>
+          <div class="score"><span class="plat plat-b" aria-hidden="true">B</span><b>8.1</b><span>The Village Stay on Booking.com<br>“Very good” · 7 reviews</span></div>
         </div>
         <p class="swipe-hint">Swipe to read more reviews</p>
         <div class="quotes">
@@ -725,11 +763,11 @@
         <div class="rv"><div class="eyebrow">Good to know</div><h2>Before you arrive</h2></div>
         <div class="know">
           <!-- Check-in/out 14:00 / 10:00 kept for now (not yet confirmed). Two-night minimum confirmed (t429u). -->
-          <div class="rv"><h3>Check-in and check-out</h3><p>Check-in from 14:00, check-out by 10:00. Arriving later? Let us know.</p></div>
-          <div class="rv"><h3>Two-night minimum</h3><p>Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p></div>
-          <div class="rv"><h3>Getting here</h3><p>On the R304, about 16 min from Stellenbosch and 38 min from Cape Town International.</p></div>
-          <div class="rv"><h3>Gym downstairs</h3><p>A fitness studio shares the building; you may hear some activity morning or evening.</p></div>
-          <div class="rv"><h3>Bed only</h3><p>The booking is for the room. Meals are a short walk away at The Village Table.</p></div>
+          <div class="rv"><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 1.6"/></svg></span><h3>Check-in and check-out</h3><p>Check-in from 14:00, check-out by 10:00. Arriving later? Let us know.</p></div>
+          <div class="rv"><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16.2 3.6a8.2 8.2 0 11-8.8 13.2 7 7 0 008.8-13.2z"/></svg></span><h3>Two-night minimum</h3><p>Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p></div>
+          <div class="rv"><span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 21s6.8-6 6.8-11a6.8 6.8 0 10-13.6 0c0 5 6.8 11 6.8 11z"/><circle cx="12" cy="10" r="2.2"/></svg></span><h3>Getting here</h3><p>On the R304, about 16 min from Stellenbosch and 38 min from Cape Town International.</p></div>
+          <div class="rv"><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M6 8.5v7M8.2 8.5v7M15.8 8.5v7M18 8.5v7M8.2 12h7.6M6 10H3.8v4H6M18 10h2.2v4H18"/></svg></span><h3>Gym downstairs</h3><p>A fitness studio shares the building; you may hear some activity morning or evening.</p></div>
+          <div class="rv"><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 18V11h18v7M3 18v2M21 18v2M3 11V8a2 2 0 012-2h8a3 3 0 013 3v2"/></svg></span><h3>Bed only</h3><p>The booking is for the room. Meals are a short walk away at The Village Table.</p></div>
         </div>
       </div>
     </section>
