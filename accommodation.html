@@ -186,7 +186,7 @@
 
     /* Estate */
     .estate{background:var(--cream)}
-    .estate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:44px}
+    .estate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:28px}
     .estate-grid div{background:var(--cream);padding:24px 22px}
     .estate-grid h3{font-size:23px;margin-bottom:6px}
     .estate-grid p{margin:0;font-size:15px;color:var(--ink-2)}
@@ -283,6 +283,27 @@
     .look-dots button[aria-current="true"] i{background:var(--olive);transform:scale(1.25)}
     .swipe-hint{display:none}
 
+    /* Estate: Village Table feature */
+    .estate-feature{margin-top:40px}
+    .estate-feature figure{margin:0}
+    .estate-feature img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);background:var(--sand)}
+    .estate-feature figcaption{margin-top:12px;font-size:16px;color:var(--ink-2)}
+
+    /* Full-bleed photo band (no scroll-linked parallax — stays 60fps on phones) */
+    .photo-band{position:relative;min-height:min(62vh,540px);overflow:hidden;color:#fff;background:#2b2f22}
+    .photo-band img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+    .photo-band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,22,14,.06) 20%,rgba(20,22,14,.5) 100%)}
+    .photo-band .wrap{position:relative;z-index:1;min-height:inherit;display:flex;flex-direction:column;justify-content:flex-end;padding-top:56px;padding-bottom:48px}
+    .photo-band h2{color:#fff;margin:8px 0 0;font-weight:500}
+    .photo-band .eyebrow{color:#E7E3C9}
+    .photo-band p{margin:10px 0 0;max-width:34em;color:rgba(255,255,255,.92);font-size:16px}
+
+    /* Nearby editorial pair */
+    .collage{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:36px 0 8px}
+    .collage figure{margin:0}
+    .collage img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r);background:var(--sand)}
+    .collage figcaption{margin-top:10px;font-size:16px;color:var(--ink-2)}
+
     /* ---- Mobile first (phones, 390px and up to tablet) ---- */
     @media(max-width:760px){
       :root{--hdr:64px}
@@ -322,6 +343,13 @@
       .swipe-hint{display:block;margin:0 0 12px;font-size:16px;color:var(--ink-2)}
       .look.is-enhanced .swipe-hint{display:none}
       .swipe-hint::after{content:" →";color:var(--olive)}
+      .estate-feature{margin-left:-20px;margin-right:-20px}
+      .estate-feature img{border-radius:0;aspect-ratio:4/3}
+      .estate-feature figcaption{padding:0 20px}
+      .photo-band{min-height:min(52vh,420px)}
+      .collage{grid-template-columns:1fr;gap:22px;margin-left:-20px;margin-right:-20px}
+      .collage img{border-radius:0}
+      .collage figcaption{padding:0 20px}
       .suites{display:flex;grid-template-columns:none;gap:14px;overflow-x:auto;
         scroll-snap-type:x mandatory;scroll-padding-inline:20px;overscroll-behavior-x:contain;
         -webkit-overflow-scrolling:touch;padding:4px 20px 20px;margin-inline:-20px;
@@ -423,7 +451,7 @@
           <a class="btn btn-primary" data-book="intro" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
         </div>
         <div class="media rv">
-          <img src="/images/stay/suite-sol-1100.webp" srcset="/images/stay/suite-sol-640.webp 640w, /images/stay/suite-sol-1100.webp 1100w" sizes="(max-width:860px) 100vw, 45vw" width="1100" height="825" loading="lazy" alt="A Village Stay suite with a made-up king bed, Smart TV and work-friendly desk">
+          <img src="/images/stay/suite-olive-1400.webp" srcset="/images/stay/suite-olive-800.webp 800w, /images/stay/suite-olive-1400.webp 1400w, /images/stay/suite-olive-1536.webp 1536w" sizes="(max-width:860px) 100vw, 45vw" width="1536" height="1024" loading="lazy" alt="A Village Stay bedroom with a king bed, upholstered headboard and a quiet corner chair">
         </div>
       </div>
     </section>
@@ -449,24 +477,36 @@
         <p class="swipe-hint">Swipe for more photos</p>
         <div class="look-rail" tabindex="0" aria-roledescription="carousel" aria-label="Photo gallery. Swipe, scroll, or use the arrows to browse.">
           <figure>
-            <img src="/images/stay/suite-sol-1100.webp" srcset="/images/stay/suite-sol-640.webp 640w, /images/stay/suite-sol-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite with a made-up king bed, Smart TV and work-friendly desk">
+            <img src="/images/stay/suite-olive-1400.webp" srcset="/images/stay/suite-olive-800.webp 800w, /images/stay/suite-olive-1400.webp 1400w, /images/stay/suite-olive-1536.webp 1536w" sizes="(max-width:760px) 80vw, 360px" width="1536" height="1024" loading="lazy" alt="A quiet bedroom with a king bed, beige headboard and green bedside tables">
+            <figcaption>A quiet bedroom</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/suite-azure-1400.webp" srcset="/images/stay/suite-azure-800.webp 800w, /images/stay/suite-azure-1400.webp 1400w, /images/stay/suite-azure-1536.webp 1536w" sizes="(max-width:760px) 80vw, 360px" width="1536" height="1024" loading="lazy" alt="A light-filled suite with a king bed, kitchenette and a window onto the village">
+            <figcaption>Kitchenette and light</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/suite-sol-1400.webp" srcset="/images/stay/suite-sol-800.webp 800w, /images/stay/suite-sol-1400.webp 1400w, /images/stay/suite-sol-1448.webp 1448w" sizes="(max-width:760px) 80vw, 360px" width="1448" height="1086" loading="lazy" alt="Suite with a made-up king bed, Smart TV and open shelving">
             <figcaption>Your suite</figcaption>
           </figure>
           <figure>
-            <img src="/images/stay/suite-ember-1100.webp" srcset="/images/stay/suite-ember-640.webp 640w, /images/stay/suite-ember-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite living area with a lounge chair and kitchenette">
-            <figcaption>Kitchenette and lounge</figcaption>
-          </figure>
-          <figure>
-            <img src="/images/stay/bathroom-1100.webp" srcset="/images/stay/bathroom-640.webp 640w, /images/stay/bathroom-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Walk-in rain shower and floating basin in a bright en-suite">
+            <img src="/images/stay/bathroom-1400.webp" srcset="/images/stay/bathroom-800.webp 800w, /images/stay/bathroom-1400.webp 1400w, /images/stay/bathroom-1448.webp 1448w" sizes="(max-width:760px) 80vw, 360px" width="1448" height="1086" loading="lazy" alt="Walk-in rain shower and floating basin in a bright en-suite">
             <figcaption>Walk-in shower</figcaption>
           </figure>
           <figure>
-            <img src="/images/stay/foundry-1100.webp" srcset="/images/stay/foundry-640.webp 640w, /images/stay/foundry-1100.webp 1100w, /images/stay/foundry-1600.webp 1600w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="618" loading="lazy" alt="The Foundry at Nooitgedacht Village, with a green lawn and arched facade">
+            <img src="/images/stay/foundry-1400.webp" srcset="/images/stay/foundry-800.webp 800w, /images/stay/foundry-1400.webp 1400w, /images/stay/foundry-1600.webp 1600w" sizes="(max-width:760px) 80vw, 360px" width="1600" height="899" loading="lazy" alt="The Foundry at Nooitgedacht Village, with a green lawn and arched facade">
             <figcaption>The Foundry</figcaption>
           </figure>
           <figure>
-            <img src="/images/stay/estate-park-1100.webp" srcset="/images/stay/estate-park-640.webp 640w, /images/stay/estate-park-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="619" loading="lazy" alt="Lawn and picnic tables in front of The Foundry">
+            <img src="/images/stay/estate-park-1400.webp" srcset="/images/stay/estate-park-800.webp 800w, /images/stay/estate-park-1400.webp 1400w, /images/stay/estate-park-1600.webp 1600w" sizes="(max-width:760px) 80vw, 360px" width="1600" height="900" loading="lazy" alt="Lawn, picnic tables and sculptures in front of The Foundry">
             <figcaption>Village lawns</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/fynbos-800.webp" srcset="/images/stay/fynbos-800.webp 800w, /images/stay/fynbos-1320.webp 1320w" sizes="(max-width:760px) 80vw, 360px" width="1320" height="873" loading="lazy" alt="Fynbos and rock garden on the estate, with mountains beyond">
+            <figcaption>Fynbos on the estate</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/village-gate-1400.webp" srcset="/images/stay/village-gate-800.webp 800w, /images/stay/village-gate-1400.webp 1400w, /images/stay/village-gate-1920.webp 1920w" sizes="(max-width:760px) 80vw, 360px" width="1920" height="1080" loading="lazy" alt="The entrance gate to Nooitgedacht Village">
+            <figcaption>The village gate</figcaption>
           </figure>
         </div>
         <div class="look-dots" role="tablist" aria-label="Gallery position"></div>
@@ -487,23 +527,23 @@
         <div class="suites" role="list">
           <!-- Suite photos: interim repo photos. Replace images/stay/suite-*.webp with each suite's own photo. Per-suite NightsBridge links: TODO if available. -->
           <article class="suite rv">
-            <div class="ph"><img src="/images/stay/suite-ember-640.webp" srcset="/images/stay/suite-ember-640.webp 640w, /images/stay/suite-ember-1100.webp 1100w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="640" height="480" loading="lazy" alt="Ember Suite: king bed, lounge chair and kitchenette in a bright studio"><span class="tag"><i style="background:#B4553A"></i>Ember</span></div>
+            <div class="ph"><img src="/images/stay/suite-ember-1400.webp" srcset="/images/stay/suite-ember-800.webp 800w, /images/stay/suite-ember-1400.webp 1400w, /images/stay/suite-ember-1448.webp 1448w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="1448" height="1086" loading="lazy" alt="Ember Suite: king bed, lounge chair and kitchenette in a bright studio"><span class="tag"><i style="background:#B4553A"></i>Ember</span></div>
             <div class="bd"><h3>Ember Suite</h3><p>Warm accents and a cosy corner for slow evenings after a day on the wine route.</p><div class="meta">Sleeps 2 · King or twin · Kitchenette · Walk-in shower</div><a class="btn btn-outline" data-book="suite-ember" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book Ember</a></div>
           </article>
           <article class="suite rv">
-            <div class="ph"><img src="/images/stay/suite-sol-640.webp" srcset="/images/stay/suite-sol-640.webp 640w, /images/stay/suite-sol-1100.webp 1100w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="640" height="480" loading="lazy" alt="Sol Suite: crisp white bed, Smart TV and work-friendly desk"><span class="tag"><i style="background:#D3A63C"></i>Sol</span></div>
+            <div class="ph"><img src="/images/stay/suite-sol-1400.webp" srcset="/images/stay/suite-sol-800.webp 800w, /images/stay/suite-sol-1400.webp 1400w, /images/stay/suite-sol-1448.webp 1448w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="1448" height="1086" loading="lazy" alt="Sol Suite: crisp white bed, Smart TV and open shelving"><span class="tag"><i style="background:#D3A63C"></i>Sol</span></div>
             <div class="bd"><h3>Sol Suite</h3><p>Sunlit and fresh, with room to spread out and a desk when work comes along.</p><div class="meta">Sleeps 2 · King or twin · Kitchenette · Walk-in shower</div><a class="btn btn-outline" data-book="suite-sol" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book Sol</a></div>
           </article>
           <article class="suite rv">
-            <div class="ph"><img src="/images/stay/suite-olive-640.webp" srcset="/images/stay/suite-olive-640.webp 640w, /images/stay/suite-olive-1100.webp 1100w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="640" height="480" loading="lazy" alt="Olive Suite: calm studio with king bed and natural light"><span class="tag"><i style="background:#77854F"></i>Olive</span></div>
+            <div class="ph"><img src="/images/stay/suite-olive-1400.webp" srcset="/images/stay/suite-olive-800.webp 800w, /images/stay/suite-olive-1400.webp 1400w, /images/stay/suite-olive-1536.webp 1536w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="1536" height="1024" loading="lazy" alt="Olive Suite: a calm bedroom with a king bed, upholstered headboard and green bedside tables"><span class="tag"><i style="background:#77854F"></i>Olive</span></div>
             <div class="bd"><h3>Olive Suite</h3><p>Grounded, green and quiet: a calm base close to the village park and trails.</p><div class="meta">Sleeps 2 · King or twin · Kitchenette · Walk-in shower</div><a class="btn btn-outline" data-book="suite-olive" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book Olive</a></div>
           </article>
           <article class="suite rv">
-            <div class="ph"><img src="/images/stay/suite-azure-640.webp" srcset="/images/stay/suite-azure-640.webp 640w, /images/stay/suite-azure-1100.webp 1100w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 50vw" width="640" height="480" loading="lazy" alt="Azure Suite: light, airy studio with a made-up king bed"><span class="tag"><i style="background:#4F7EA8"></i>Azure</span></div>
+            <div class="ph"><img src="/images/stay/suite-azure-1400.webp" srcset="/images/stay/suite-azure-800.webp 800w, /images/stay/suite-azure-1400.webp 1400w, /images/stay/suite-azure-1536.webp 1536w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="1536" height="1024" loading="lazy" alt="Azure Suite: a light, airy studio with a king bed, kitchenette and village views"><span class="tag"><i style="background:#4F7EA8"></i>Azure</span></div>
             <div class="bd"><h3>Azure Suite</h3><p>Light and airy, inspired by open skies and mountain views.</p><div class="meta">Sleeps 2 · King or twin · Kitchenette · Walk-in shower</div><a class="btn btn-outline" data-book="suite-azure" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book Azure</a></div>
           </article>
           <article class="suite rv">
-            <div class="ph"><img src="/images/stay/suite-slate-640.webp" srcset="/images/stay/suite-slate-640.webp 640w, /images/stay/suite-slate-1100.webp 1100w" sizes="(max-width:620px) 100vw, (max-width:960px) 100vw, 50vw" width="640" height="480" loading="lazy" alt="Slate Suite: modern studio in cool, understated tones"><span class="tag"><i style="background:#646B73"></i>Slate</span></div>
+            <div class="ph"><img src="/images/stay/suite-slate-1400.webp" srcset="/images/stay/suite-slate-800.webp 800w, /images/stay/suite-slate-1400.webp 1400w, /images/stay/suite-slate-1536.webp 1536w" sizes="(max-width:620px) 100vw, (max-width:960px) 50vw, 33vw" width="1536" height="1024" loading="lazy" alt="Slate Suite: a modern studio bedroom with open shelving and a kitchenette"><span class="tag"><i style="background:#646B73"></i>Slate</span></div>
             <div class="bd"><h3>Slate Suite</h3><p>Cool, understated and modern, for guests who like clean lines and a good night's sleep.</p><div class="meta">Sleeps 2 · King or twin · Kitchenette · Walk-in shower</div><a class="btn btn-outline" data-book="suite-slate" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book Slate</a></div>
           </article>
         </div>
@@ -512,7 +552,7 @@
 
     <!-- MID BAND CTA -->
     <section class="band" aria-label="Book direct">
-      <img src="/images/stay/foundry-1600.webp" srcset="/images/stay/foundry-640.webp 640w, /images/stay/foundry-1100.webp 1100w, /images/stay/foundry-1600.webp 1600w" sizes="100vw" width="1600" height="899" loading="lazy" alt="">
+      <img src="/images/stay/foundry-1400.webp" srcset="/images/stay/foundry-800.webp 800w, /images/stay/foundry-1400.webp 1400w, /images/stay/foundry-1600.webp 1600w" sizes="100vw" width="1600" height="899" loading="lazy" alt="">
       <div class="wrap rv">
         <div class="eyebrow">Book direct and save</div>
         <h2>Our best rate is always on this website</h2>
@@ -529,6 +569,12 @@
           <h2>A village at your door</h2>
           <p class="lead">Everything you need is a short walk from your suite, at The Foundry and around Nooitgedacht Village.</p>
         </div>
+        <div class="estate-feature rv">
+          <figure>
+            <img src="/images/stay/village-table-1400.webp" srcset="/images/stay/village-table-800.webp 800w, /images/stay/village-table-1400.webp 1400w, /images/stay/village-table-1526.webp 1526w" sizes="(max-width:760px) 100vw, 1180px" width="1526" height="1031" loading="lazy" alt="The Village Table restaurant interior at The Foundry">
+            <figcaption>The Village Table, at The Foundry — breakfast, lunch, dinner and good coffee, steps from your suite.</figcaption>
+          </figure>
+        </div>
         <div class="estate-grid rv">
           <div><h3>The Village Table</h3><p>Breakfast, lunch, dinner and good coffee, steps from your suite at The Foundry.</p></div>
           <div><h3>The Village Deli</h3><p>Everyday essentials, fresh produce and pantry staples, so you can stock the kitchenette without leaving the estate.</p></div>
@@ -544,6 +590,16 @@
       </div>
     </section>
 
+    <!-- WINELANDS BAND -->
+    <section class="photo-band" aria-label="The Stellenbosch Winelands">
+      <img src="/images/stay/vineyard-1400.webp" srcset="/images/stay/vineyard-800.webp 800w, /images/stay/vineyard-1400.webp 1400w, /images/stay/vineyard-2000.webp 2000w" sizes="100vw" width="2000" height="1333" loading="lazy" alt="Vineyard rows in Stellenbosch running toward the mountains">
+      <div class="wrap rv">
+        <div class="eyebrow">The Stellenbosch Winelands</div>
+        <h2>The Winelands, minutes from your door</h2>
+        <p>Wake up under the Simonsberg and spend the day among the vines.</p>
+      </div>
+    </section>
+
     <!-- THINGS TO DO NEARBY (content.md) -->
     <section id="nearby">
       <div class="wrap">
@@ -551,6 +607,16 @@
           <div class="eyebrow">Things to do nearby</div>
           <h2>The best of the Cape Winelands, close by</h2>
           <p class="lead">With the Simonsberg behind you, the region's best days out are a short drive away.</p>
+        </div>
+        <div class="collage rv">
+          <figure>
+            <img src="/images/stay/tasting-1400.webp" srcset="/images/stay/tasting-800.webp 800w, /images/stay/tasting-1400.webp 1400w, /images/stay/tasting-2000.webp 2000w" sizes="(max-width:700px) 100vw, 50vw" width="2000" height="1335" loading="lazy" alt="Friends at a vineyard wine tasting in the Stellenbosch Winelands">
+            <figcaption>A tasting among the vines, a short drive from the village.</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/wine-board-1400.webp" srcset="/images/stay/wine-board-800.webp 800w, /images/stay/wine-board-1400.webp 1400w, /images/stay/wine-board-2000.webp 2000w" sizes="(max-width:700px) 100vw, 50vw" width="2000" height="1333" loading="lazy" alt="A wine and cheese board with grapes and fresh bread">
+            <figcaption>Wine and cheese on the Stellenbosch wine route.</figcaption>
+          </figure>
         </div>
         <ol class="near">
           <li class="rv"><h3>Stellenbosch town <span>16 min</span></h3><p>Oak-lined streets, cafés, galleries and some of the region's best restaurants in the Cape's second-oldest town.</p></li>
