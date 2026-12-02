@@ -69,7 +69,7 @@
 
   <style>
     :root{
-      --hdr:72px;
+      --hdr:80px;
       --olive:#77854F; --olive-d:#56613A; --olive-l:#E9ECDD;
       --ink:#353535; --ink-2:#5D5D5A; --cream:#F7F5EF; --sand:#EFEBE1; --line:#E2DDD0; --white:#fff;
       --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif; --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -97,9 +97,9 @@
 
     /* Header: logo left, Book now right, never overlap */
     .hdr{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-    .hdr .wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:72px;gap:16px}
+    .hdr .wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;height:var(--hdr);gap:16px}
     .brand{display:flex;align-items:center;gap:12px;text-decoration:none;flex:1 1 auto;min-width:0;overflow:hidden}
-    .brand img{width:44px;height:44px;object-fit:contain;flex:0 0 auto}
+    .brand img{width:52px;height:52px;object-fit:contain;flex:0 0 auto}
     .brand span{font:600 21px/1 var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
     .brand small{display:block;font:500 10px/1.4 var(--sans);letter-spacing:.24em;color:var(--olive-d);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .nav{display:flex;align-items:center;gap:28px;flex:0 0 auto}
@@ -108,17 +108,17 @@
     @media(max-width:900px){.nav a.l{display:none}.brand span{font-size:18px;letter-spacing:.1em}}
     /* 320–430px (and up to 520): compact pill, scaled mark, guaranteed gap */
     @media(max-width:520px){
-      :root{--hdr:56px}
+      :root{--hdr:64px}
       .hdr{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}
       .hdr .wrap{height:var(--hdr);gap:12px;padding-left:12px;padding-right:12px}
       .brand{gap:8px}
       .brand small{display:none}
-      .brand img{width:32px;height:32px}
+      .brand img{width:40px;height:40px}
       .brand span{font-size:15px;letter-spacing:.04em}
       .nav .btn{padding:0 14px;letter-spacing:.06em;min-height:44px;min-width:0;font-size:13px}
     }
     @media(max-width:340px){
-      .brand img{width:28px;height:28px}
+      .brand img{width:36px;height:36px}
       .brand span{font-size:13px;letter-spacing:.02em}
       .nav .btn{padding:0 12px;font-size:12px}
     }
@@ -271,7 +271,7 @@
 
     /* ---- Mobile first (phones, 390px and up to tablet) ---- */
     @media(max-width:760px){
-      :root{--hdr:56px}
+      :root{--hdr:64px}
       body{font-size:16px;line-height:1.65}
       .hdr{background:#fff} /* solid: avoid backdrop-filter jank */
       .hdr{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -344,7 +344,7 @@
   <header class="hdr">
     <div class="wrap">
       <a class="brand" href="/accommodation" aria-label="The Village Stay, home">
-        <img src="/images/stay/mark.webp" width="44" height="44" alt="">
+        <img src="/images/stay/mark.webp" width="52" height="52" alt="">
         <div><span>The Village Stay</span><small>Nooitgedacht · Stellenbosch</small></div>
       </a>
       <nav class="nav" aria-label="Main">
