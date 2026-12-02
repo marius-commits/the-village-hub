@@ -260,13 +260,27 @@
 
     /* Look-around snap gallery (all breakpoints) */
     .look{padding-bottom:clamp(40px,6vw,72px);padding-top:clamp(48px,7vw,80px)}
+    .look-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;margin-bottom:8px}
+    .look-head h2{margin:10px 0 0}
+    .look-nav{display:none;align-items:center;gap:8px;margin-left:auto}
+    .look-nav button{width:44px;height:44px;min-width:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+    .look-nav button:hover{border-color:var(--olive);color:var(--olive-d)}
+    .look-nav button:disabled{opacity:.35;cursor:default;border-color:var(--line);color:var(--ink)}
     .look-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;
       overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:4px 20px 8px;margin-inline:-20px;
       scrollbar-width:thin;scrollbar-color:var(--olive) transparent}
+    .look.is-enhanced .look-rail{scrollbar-width:none;-ms-overflow-style:none}
+    .look.is-enhanced .look-rail::-webkit-scrollbar{display:none;height:0}
+    .look.is-enhanced .look-nav{display:flex}
     .look-rail:focus-visible{outline:3px solid #C9B26B;outline-offset:3px}
     .look-rail figure{flex:0 0 min(78vw,360px);margin:0;scroll-snap-align:start}
     .look-rail img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r);background:var(--sand)}
     .look-rail figcaption{margin-top:10px;font-size:16px;color:var(--ink-2)}
+    .look-dots{display:none;justify-content:center;align-items:center;gap:2px;margin-top:8px}
+    .look.is-enhanced .look-dots{display:flex}
+    .look-dots button{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+    .look-dots button i{display:block;width:8px;height:8px;border-radius:50%;background:var(--line);transition:transform .2s,background .2s}
+    .look-dots button[aria-current="true"] i{background:var(--olive);transform:scale(1.25)}
     .swipe-hint{display:none}
 
     /* ---- Mobile first (phones, 390px and up to tablet) ---- */
@@ -306,6 +320,7 @@
       /* Horizontal snap: suites */
       .suites-head{margin-bottom:12px}
       .swipe-hint{display:block;margin:0 0 12px;font-size:16px;color:var(--ink-2)}
+      .look.is-enhanced .swipe-hint{display:none}
       .swipe-hint::after{content:" →";color:var(--olive)}
       .suites{display:flex;grid-template-columns:none;gap:14px;overflow-x:auto;
         scroll-snap-type:x mandatory;scroll-padding-inline:20px;overscroll-behavior-x:contain;
@@ -408,7 +423,7 @@
           <a class="btn btn-primary" data-book="intro" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
         </div>
         <div class="media rv">
-          <img src="/images/stay/bathroom-1100.webp" srcset="/images/stay/bathroom-640.webp 640w, /images/stay/bathroom-1100.webp 1100w" sizes="(max-width:860px) 100vw, 45vw" width="1100" height="825" loading="lazy" alt="Bright en-suite bathroom with a walk-in rain shower and floating basin">
+          <img src="/images/stay/suite-sol-1100.webp" srcset="/images/stay/suite-sol-640.webp 640w, /images/stay/suite-sol-1100.webp 1100w" sizes="(max-width:860px) 100vw, 45vw" width="1100" height="825" loading="lazy" alt="A Village Stay suite with a made-up king bed, Smart TV and work-friendly desk">
         </div>
       </div>
     </section>
@@ -417,17 +432,33 @@
     <!-- LOOK AROUND: horizontal snap gallery -->
     <section class="look" aria-label="A look around The Village Stay">
       <div class="wrap">
-        <div class="eyebrow rv">A look around</div>
-        <h2 class="rv" style="margin:10px 0 18px">The rooms, the village, the light</h2>
+        <div class="look-head rv">
+          <div>
+            <div class="eyebrow">A look around</div>
+            <h2>The rooms, the village, the light</h2>
+          </div>
+          <div class="look-nav" aria-label="Gallery controls">
+            <button type="button" class="look-prev" aria-label="Previous photo">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+            </button>
+            <button type="button" class="look-next" aria-label="Next photo">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
         <p class="swipe-hint">Swipe for more photos</p>
-        <div class="look-rail" tabindex="0" aria-label="Photo gallery, swipe to browse">
-          <figure>
-            <img src="/images/stay/bathroom-1100.webp" srcset="/images/stay/bathroom-640.webp 640w, /images/stay/bathroom-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Walk-in rain shower and floating basin in a bright en-suite">
-            <figcaption>Walk-in shower</figcaption>
-          </figure>
+        <div class="look-rail" tabindex="0" aria-roledescription="carousel" aria-label="Photo gallery. Swipe, scroll, or use the arrows to browse.">
           <figure>
             <img src="/images/stay/suite-sol-1100.webp" srcset="/images/stay/suite-sol-640.webp 640w, /images/stay/suite-sol-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite with a made-up king bed, Smart TV and work-friendly desk">
             <figcaption>Your suite</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/suite-ember-1100.webp" srcset="/images/stay/suite-ember-640.webp 640w, /images/stay/suite-ember-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite living area with a lounge chair and kitchenette">
+            <figcaption>Kitchenette and lounge</figcaption>
+          </figure>
+          <figure>
+            <img src="/images/stay/bathroom-1100.webp" srcset="/images/stay/bathroom-640.webp 640w, /images/stay/bathroom-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Walk-in rain shower and floating basin in a bright en-suite">
+            <figcaption>Walk-in shower</figcaption>
           </figure>
           <figure>
             <img src="/images/stay/foundry-1100.webp" srcset="/images/stay/foundry-640.webp 640w, /images/stay/foundry-1100.webp 1100w, /images/stay/foundry-1600.webp 1600w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="618" loading="lazy" alt="The Foundry at Nooitgedacht Village, with a green lawn and arched facade">
@@ -437,11 +468,8 @@
             <img src="/images/stay/estate-park-1100.webp" srcset="/images/stay/estate-park-640.webp 640w, /images/stay/estate-park-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="619" loading="lazy" alt="Lawn and picnic tables in front of The Foundry">
             <figcaption>Village lawns</figcaption>
           </figure>
-          <figure>
-            <img src="/images/stay/suite-ember-1100.webp" srcset="/images/stay/suite-ember-640.webp 640w, /images/stay/suite-ember-1100.webp 1100w" sizes="(max-width:760px) 80vw, 360px" width="1100" height="825" loading="lazy" alt="Suite living area with a lounge chair and kitchenette">
-            <figcaption>Kitchenette and lounge</figcaption>
-          </figure>
         </div>
+        <div class="look-dots" role="tablist" aria-label="Gallery position"></div>
       </div>
     </section>
 
@@ -662,6 +690,63 @@
       var io=new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){x.target.classList.add('in'); io.unobserve(x.target);} }); },{rootMargin:'0px 0px -8% 0px'});
       d.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
     } else { bar.classList.add('on'); d.querySelectorAll('.rv').forEach(function(el){el.classList.add('in')}); }
+    /* ---- Look-around gallery: arrows, dots, hide the drag-track, wheel-to-horizontal without trapping page scroll ---- */
+    (function(){
+      var look=d.querySelector('.look'); if(!look) return;
+      var rail=look.querySelector('.look-rail'); if(!rail) return;
+      var figs=[].slice.call(rail.querySelectorAll('figure'));
+      var prev=look.querySelector('.look-prev'), next=look.querySelector('.look-next');
+      var dots=look.querySelector('.look-dots');
+      var reduce=w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function gap(){ return parseFloat(getComputedStyle(rail).gap)||14; }
+      function index(){
+        var left=rail.scrollLeft, i=0, g=gap();
+        figs.forEach(function(f,n){ if(f.offsetLeft-rail.offsetLeft-g/2<=left) i=n; });
+        return i;
+      }
+      function go(i, smooth){
+        i=Math.max(0, Math.min(figs.length-1, i));
+        var x=figs[i].offsetLeft-rail.offsetLeft-(parseFloat(getComputedStyle(rail).scrollPaddingInline)||0);
+        rail.scrollTo({left:x, behavior: smooth===false||reduce ? 'auto' : 'smooth'});
+      }
+      function update(){
+        var i=index(), max=rail.scrollWidth-rail.clientWidth;
+        if(prev) prev.disabled=rail.scrollLeft<=2;
+        if(next) next.disabled=rail.scrollLeft>=max-2;
+        if(dots){ [].forEach.call(dots.querySelectorAll('button'), function(b,n){ b.setAttribute('aria-current', n===i?'true':'false'); }); }
+      }
+      if(dots){
+        dots.innerHTML='';
+        figs.forEach(function(f,n){
+          var b=d.createElement('button');
+          b.type='button';
+          var cap=(f.querySelector('figcaption')||{}).textContent||('Photo '+(n+1));
+          b.setAttribute('aria-label', cap.trim());
+          b.innerHTML='<i></i>';
+          b.addEventListener('click', function(){ go(n); });
+          dots.appendChild(b);
+        });
+      }
+      if(prev) prev.addEventListener('click', function(){ go(index()-1); });
+      if(next) next.addEventListener('click', function(){ go(index()+1); });
+      rail.addEventListener('scroll', update, {passive:true});
+      rail.addEventListener('keydown', function(e){
+        if(e.key==='ArrowRight'){ e.preventDefault(); go(index()+1); }
+        if(e.key==='ArrowLeft'){ e.preventDefault(); go(index()-1); }
+      });
+      rail.addEventListener('wheel', function(e){
+        if(Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; /* already horizontal (trackpad) */
+        var max=rail.scrollWidth-rail.clientWidth;
+        if(max<=1) return;
+        var atStart=rail.scrollLeft<=0, atEnd=rail.scrollLeft>=max-1;
+        if((e.deltaY<0 && atStart) || (e.deltaY>0 && atEnd)) return; /* don't trap page scroll */
+        e.preventDefault();
+        rail.scrollLeft += e.deltaY;
+      }, {passive:false});
+      look.classList.add('is-enhanced');
+      update();
+      w.addEventListener('resize', update, {passive:true});
+    })();
     /* ---- Booking-intent tracking ---- */
     function track(action,label){ try{ if(typeof w.gtag==='function') w.gtag('event',action,{event_category:'village_stay',event_label:label}); }catch(e){} }
     d.addEventListener('click',function(e){ var a=e.target.closest('[data-book]'); if(a) track('book_now_click',a.getAttribute('data-book')); });
