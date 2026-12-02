@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-ZA">
 <head>
+  <script>document.documentElement.className+=' js'</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>The Village Stay | Boutique Suites at Nooitgedacht Village, Stellenbosch</title>
@@ -194,15 +195,17 @@
     .work{margin-top:28px;text-align:center;font-size:15px;color:var(--ink-2)}
     .work a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
 
-    /* Nearby */
-    .near{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin-top:40px;padding:0;list-style:none;counter-reset:n}
-    .near li{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;padding:20px 0;border-top:1px solid var(--line);counter-increment:n}
-    .near li::before{content:counter(n,decimal-leading-zero);grid-row:span 2;font:500 24px/1.1 var(--serif);color:var(--olive)}
-    .near h3{font-size:22px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-    .near h3 span{font:500 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--olive-d);background:var(--olive-l);padding:5px 9px;border-radius:999px}
-    .near p{margin:0;font-size:15px;color:var(--ink-2)}
+    /* Nearby: compact card grid */
+    .near{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 0;padding:0;list-style:none;counter-reset:n}
+    .near li{position:relative;counter-increment:n;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px 16px 16px;background:var(--cream);border:1px solid var(--line);border-radius:12px;transition:transform .25s,border-color .25s,box-shadow .25s}
+    @media(hover:hover){.near li:hover{transform:translateY(-3px);border-color:var(--olive);box-shadow:0 16px 30px -22px rgba(0,0,0,.4)}}
+    .near li::before{content:counter(n,decimal-leading-zero);font:500 14px/1 var(--serif);color:var(--olive)}
+    .near h3{font-size:20px;line-height:1.12}
+    .near .pill{font:500 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--olive-d);background:var(--olive-l);padding:5px 9px;border-radius:999px;white-space:nowrap}
+    .near p{margin:0;font-size:14px;line-height:1.45;color:var(--ink-2)}
+    .near-more{display:none;margin:14px auto 0}
+    @media(max-width:1000px){.near{grid-template-columns:repeat(3,1fr)}}
     .fine{font-size:13px;color:var(--ink-2);margin-top:18px}
-    @media(max-width:760px){.near{grid-template-columns:1fr}}
 
     /* Reviews */
     .reviews{background:var(--sand)}
@@ -262,7 +265,34 @@
     @keyframes fade{from{opacity:0}to{opacity:1}}
 
     /* Reveal */
-    .rv{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}.rv.in{opacity:1;transform:none}
+    /* Scroll reveals (JS adds .js to <html>; removed again when the visitor prefers reduced motion) */
+    .js .rv{opacity:0;translate:0 24px;transition:opacity var(--dur,.9s) cubic-bezier(.2,.7,.2,1) var(--d,0ms),translate var(--dur,.9s) cubic-bezier(.2,.7,.2,1) var(--d,0ms),scale var(--dur,.9s) cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+    .js .rv.in{opacity:1;translate:none;scale:none}
+    .js .rv-s{scale:.93}
+    @media(min-width:861px){.js .rv-l{translate:-40px 0}.js .rv-r{translate:40px 0}}
+    /* Photo reveals: clip-path wipe and slow zoom */
+    .clip img,.estate-feature img,.collage img{--cr:var(--r)}
+    .js .clip:not(.in) img{clip-path:inset(12% 9% round var(--cr))}
+    .js .clip.in img{clip-path:inset(0 round var(--cr));transition:clip-path 1.2s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+    .js .zoom:not(.in) img{scale:1.22}
+    .js .zoom.in img{animation:zin 1.6s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+    @keyframes zin{from{scale:1.22}to{scale:1}}
+    .intro .media img{--cr:0px}
+    /* Parallax layers: image is scaled up so it can drift inside its frame */
+    .px{will-change:auto}
+    @media(prefers-reduced-motion:no-preference){
+      .px{scale:var(--s,1.16)}
+      .hero .px{--s:1.14;animation:heroin 2.6s cubic-bezier(.2,.6,.2,1) both}
+      @keyframes heroin{from{scale:1.3}to{scale:1.14}}
+      @keyframes up{from{opacity:0;translate:0 26px}}
+      .hero .eyebrow,.hero h1,.hero p,.hero .ctas,.hero .trust{animation:up .95s cubic-bezier(.2,.7,.2,1) both}
+      .hero .eyebrow{animation-delay:.05s}.hero h1{animation-delay:.15s}.hero p{animation-delay:.28s}.hero .ctas{animation-delay:.4s}.hero .trust{animation-delay:.52s}
+      .btn:active{transform:scale(.97)}
+    }
+    /* Scroll progress */
+    .prog{position:fixed;left:0;right:0;top:0;height:3px;z-index:80;pointer-events:none}
+    .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--olive),#C9B26B);transform:scaleX(0);transform-origin:0 50%}
+    .score b{font-variant-numeric:tabular-nums}
 
     /* Look-around snap gallery (all breakpoints) */
     .look{padding-bottom:clamp(40px,6vw,72px);padding-top:clamp(48px,7vw,80px)}
@@ -338,10 +368,19 @@
       .direct a{display:inline-flex;align-items:center;min-height:44px}
 
       section{padding:56px 0}
-      .feat li,.suite p,.suite .meta,.estate-grid p,.near p,.fine,.work,.know p,.stay-min,
+      .feat li,.suite p,.suite .meta,.estate-grid p,.fine,.work,.know p,.stay-min,
       .score span,.q figcaption,.final .contact,.ftr,.pop p{font-size:16px}
       .feat li{font-size:16px}
-      .near h3 span{font-size:12px;padding:6px 10px} /* time chips stay compact */
+      /* Nearby: 2-column compact cards, name + distance only, first 6 then Show more */
+      .near{grid-template-columns:1fr 1fr;gap:8px;margin-top:22px}
+      .near li{padding:12px 12px 12px;gap:6px;border-radius:10px}
+      .near li::before{font-size:12px}
+      .near h3{font-size:17px}
+      .near .pill{font-size:11px;padding:5px 8px}
+      .near p{display:none}
+      .near.is-collapsed li:nth-child(n+7){display:none}
+      .near-more{display:inline-flex}
+      .near-more[hidden]{display:none}
       .eyebrow{font-size:12px}
 
       /* Horizontal snap: suites */
@@ -350,12 +389,12 @@
       .look.is-enhanced .swipe-hint{display:none}
       .swipe-hint::after{content:" →";color:var(--olive)}
       .estate-feature{margin-left:-20px;margin-right:-20px}
-      .estate-feature img{border-radius:0;aspect-ratio:4/3}
+      .estate-feature img{border-radius:0;aspect-ratio:4/3;--cr:0px}
       .estate-feature figcaption{padding:0 20px}
       .photo-band{min-height:min(52vh,420px)}
-      .collage{grid-template-columns:1fr;gap:22px;margin-left:-20px;margin-right:-20px}
-      .collage img{border-radius:0}
-      .collage figcaption{padding:0 20px}
+      .collage{grid-template-columns:1fr 1fr;gap:8px;margin:24px 0 0}
+      .collage img{aspect-ratio:3/4;--cr:var(--r)}
+      .collage figcaption{font-size:13px;line-height:1.4;margin-top:8px}
       .suites{display:flex;grid-template-columns:none;gap:14px;overflow-x:auto;
         scroll-snap-type:x mandatory;scroll-padding-inline:20px;overscroll-behavior-x:contain;
         -webkit-overflow-scrolling:touch;padding:4px 20px 20px;margin-inline:-20px;
@@ -383,10 +422,11 @@
       .pop .code,.pop .pending,.pop .no{font-size:16px}
     }
 
-    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv,.clip img{opacity:1!important;translate:none!important;scale:none!important;clip-path:none!important}.zoom img,.px{scale:none!important}}
   </style>
 </head>
 <body data-no-promo data-no-wa>
+  <div class="prog" aria-hidden="true"><i></i></div>
   <a href="#suites" class="sr-skip" style="position:absolute;left:-9999px">Skip to suites</a>
 
   <!-- HEADER -->
@@ -410,7 +450,7 @@
     <!-- HERO: Marius aerial of Nooitgedacht (mountains, vineyards, maze, canal) -->
     <section class="hero" aria-label="Welcome">
       <picture>
-        <img src="/images/stay/hero-1400.webp" srcset="/images/stay/hero-800.webp 800w, /images/stay/hero-1400.webp 1400w, /images/stay/hero-2000.webp 1448w" sizes="100vw" width="1448" height="1086" fetchpriority="high" decoding="sync"
+        <img class="px" src="/images/stay/hero-1400.webp" srcset="/images/stay/hero-800.webp 800w, /images/stay/hero-1400.webp 1400w, /images/stay/hero-2000.webp 1448w" sizes="100vw" width="1448" height="1086" fetchpriority="high" decoding="sync"
              alt="Aerial view of Nooitgedacht Village: the maze and canal in the foreground, vineyards and the Stellenbosch mountains beyond">
       </picture>
       <div class="wrap">
@@ -456,7 +496,7 @@
           </ul>
           <a class="btn btn-primary" data-book="intro" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
         </div>
-        <div class="media rv">
+        <div class="media">
           <img src="/images/stay/suite-olive-1400.webp" srcset="/images/stay/suite-olive-800.webp 800w, /images/stay/suite-olive-1400.webp 1400w, /images/stay/suite-olive-1536.webp 1536w" sizes="(max-width:860px) 100vw, 45vw" width="1536" height="1024" loading="lazy" alt="A Village Stay bedroom with a king bed, upholstered headboard and a quiet corner chair">
         </div>
       </div>
@@ -558,7 +598,7 @@
 
     <!-- MID BAND CTA -->
     <section class="band" aria-label="Book direct">
-      <img src="/images/stay/foundry-1400.webp" srcset="/images/stay/foundry-800.webp 800w, /images/stay/foundry-1400.webp 1400w, /images/stay/foundry-1600.webp 1600w" sizes="100vw" width="1600" height="899" loading="lazy" alt="">
+      <img class="px" src="/images/stay/foundry-1400.webp" srcset="/images/stay/foundry-800.webp 800w, /images/stay/foundry-1400.webp 1400w, /images/stay/foundry-1600.webp 1600w" sizes="100vw" width="1600" height="899" loading="lazy" alt="">
       <div class="wrap rv">
         <div class="eyebrow">Book direct and save</div>
         <h2>Our best rate is always on this website</h2>
@@ -576,13 +616,13 @@
           <h2>A village at your door</h2>
           <p class="lead">Everything you need is a short walk from your suite, at The Foundry and around Nooitgedacht Village.</p>
         </div>
-        <div class="estate-feature rv">
+        <div class="estate-feature">
           <figure>
             <img src="/images/stay/village-table-1400.webp" srcset="/images/stay/village-table-800.webp 800w, /images/stay/village-table-1400.webp 1400w, /images/stay/village-table-1526.webp 1526w" sizes="(max-width:760px) 100vw, 1180px" width="1526" height="1031" loading="lazy" alt="The Village Table restaurant interior at The Foundry">
             <figcaption>The Village Table, at The Foundry — breakfast, lunch, dinner and good coffee, steps from your suite.</figcaption>
           </figure>
         </div>
-        <div class="estate-grid rv">
+        <div class="estate-grid">
           <div><h3>The Village Table</h3><p>Breakfast, lunch, dinner and good coffee, steps from your suite at The Foundry.</p></div>
           <div><h3>The Village Deli</h3><p>Everyday essentials, fresh produce and pantry staples, so you can stock the kitchenette without leaving the estate.</p></div>
           <div><h3>Willow Way Fitness</h3><p>Structured group classes on the estate, bookable in advance. Village Stay guests can join a trial class.</p></div>
@@ -599,7 +639,7 @@
 
     <!-- WINELANDS BAND -->
     <section class="photo-band" aria-label="The Stellenbosch Winelands">
-      <img src="/images/stay/vineyard-1400.webp" srcset="/images/stay/vineyard-800.webp 800w, /images/stay/vineyard-1400.webp 1400w, /images/stay/vineyard-2000.webp 2000w" sizes="100vw" width="2000" height="1333" loading="lazy" alt="Vineyard rows in Stellenbosch running toward the mountains">
+      <img class="px" src="/images/stay/vineyard-1400.webp" srcset="/images/stay/vineyard-800.webp 800w, /images/stay/vineyard-1400.webp 1400w, /images/stay/vineyard-2000.webp 2000w" sizes="100vw" width="2000" height="1333" loading="lazy" alt="Vineyard rows in Stellenbosch running toward the mountains">
       <div class="wrap rv">
         <div class="eyebrow">The Stellenbosch Winelands</div>
         <h2>The Winelands, minutes from your door</h2>
@@ -615,7 +655,7 @@
           <h2>The best of the Cape Winelands, close by</h2>
           <p class="lead">With the Simonsberg behind you, the region's best days out are a short drive away.</p>
         </div>
-        <div class="collage rv">
+        <div class="collage">
           <figure>
             <img src="/images/stay/tasting-1400.webp" srcset="/images/stay/tasting-800.webp 800w, /images/stay/tasting-1400.webp 1400w, /images/stay/tasting-2000.webp 2000w" sizes="(max-width:700px) 100vw, 50vw" width="2000" height="1335" loading="lazy" alt="Friends at a vineyard wine tasting in the Stellenbosch Winelands">
             <figcaption>A tasting among the vines, a short drive from the village.</figcaption>
@@ -625,19 +665,20 @@
             <figcaption>Wine and cheese on the Stellenbosch wine route.</figcaption>
           </figure>
         </div>
-        <ol class="near">
-          <li class="rv"><h3>Stellenbosch town <span>16 min</span></h3><p>Oak-lined streets, cafés, galleries and some of the region's best restaurants in the Cape's second-oldest town.</p></li>
-          <li class="rv"><h3>Wine on the doorstep <span>Under 10 min</span></h3><p>Taste at Simonsig, Beyerskloof and Muratie, all a short hop from the village.</p></li>
-          <li class="rv"><h3>Jonkershoek Nature Reserve <span>Under 20 min</span></h3><p>Short walks and full-day trails into the Jonkershoek valley, with waterfalls along the way.</p></li>
-          <li class="rv"><h3>Spier Wine Farm <span>9 km from town</span></h3><p>A historic estate for tastings, lunch under the oaks and a long day on the farm.</p></li>
-          <li class="rv"><h3>Devonvale Golf Club <span>Under 5 min</span></h3><p>A full golf course and wine estate right next door.</p></li>
-          <li class="rv"><h3>Hazendal Wine Estate <span>Under 20 min</span></h3><p>Another nearby cellar for a second tasting stop.</p></li>
-          <li class="rv"><h3>The Paarl wine route <span>About 18 min</span></h3><p>Another classic Cape winelands valley, an easy half-day from the village.</p></li>
-          <li class="rv"><h3>Durbanville Wine Valley <span>About 30 min</span></h3><p>Cape Town's northern vineyards, a straightforward drive along the R304.</p></li>
-          <li class="rv"><h3>Franschhoek &amp; the Wine Tram <span>30–40 min</span></h3><p>Hop on and off between valley estates. Saturday is market day in the village.</p></li>
-          <li class="rv"><h3>Heritage in town <span>16 min</span></h3><p>Start at the Stellenbosch Village Museum and Oom Samie se Winkel on Dorp Street.</p></li>
-          <li class="rv"><h3>Cape Town &amp; Table Mountain <span>About 43 min</span></h3><p>A full day for Table Mountain, the Waterfront and the Atlantic seaboard.</p></li>
+        <ol class="near" id="near-list">
+          <li><h3>Stellenbosch town</h3><span class="pill">16 min</span><p>Cafés, galleries and restaurants</p></li>
+          <li><h3>Wine on the doorstep</h3><span class="pill">Under 10 min</span><p>Simonsig, Beyerskloof, Muratie</p></li>
+          <li><h3>Jonkershoek Nature Reserve</h3><span class="pill">Under 20 min</span><p>Trails and waterfalls</p></li>
+          <li><h3>Spier Wine Farm</h3><span class="pill">9 km from town</span><p>Tastings and lunch under the oaks</p></li>
+          <li><h3>Devonvale Golf Club</h3><span class="pill">Under 5 min</span><p>Golf and wine, next door</p></li>
+          <li><h3>Hazendal Wine Estate</h3><span class="pill">Under 20 min</span><p>A second tasting stop</p></li>
+          <li><h3>The Paarl wine route</h3><span class="pill">About 18 min</span><p>An easy half-day valley</p></li>
+          <li><h3>Durbanville Wine Valley</h3><span class="pill">About 30 min</span><p>Vineyards along the R304</p></li>
+          <li><h3>Franschhoek &amp; the Wine Tram</h3><span class="pill">30–40 min</span><p>Hop on and off; Saturday market</p></li>
+          <li><h3>Heritage in town</h3><span class="pill">16 min</span><p>Village Museum, Oom Samie se Winkel</p></li>
+          <li><h3>Cape Town &amp; Table Mountain</h3><span class="pill">About 43 min</span><p>Table Mountain and the Waterfront</p></li>
         </ol>
+        <div class="center"><button class="btn btn-outline near-more" type="button" id="near-more" aria-controls="near-list" aria-expanded="false" hidden>Show all 11 places</button></div>
         <p class="fine">Drive times are published approximations from the village or from Stellenbosch, and vary with traffic.</p>
       </div>
     </section>
@@ -650,7 +691,7 @@
           <h2>Loved by guests and members</h2>
           <p class="lead">From overnight guests at The Village Stay and the members who work at The Village Hub, in the same building.</p>
         </div>
-        <div class="scores rv">
+        <div class="scores">
           <div class="score"><b>5.0</b><span>The Village Hub on Google<br>25 reviews</span></div>
           <div class="score"><b>5.0</b><span>The Village Stay on Google<br>5 reviews</span></div>
           <div class="score"><b>4.7</b><span>The Village Stay on LekkeSlaap<br>7 reviews · Safety 5.0</span></div>
@@ -761,11 +802,104 @@
     }
     /* ---- Sticky mobile bar: show after the hero ---- */
     var bar=d.getElementById('mbar'), hero=d.querySelector('.hero');
+    var RM = !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var MOBILE = !!(w.matchMedia && w.matchMedia('(max-width:760px)').matches);
     if('IntersectionObserver' in w){
       new IntersectionObserver(function(es){ bar.classList.toggle('on', !es[0].isIntersecting); }).observe(hero);
-      var io=new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting){x.target.classList.add('in'); io.unobserve(x.target);} }); },{rootMargin:'0px 0px -8% 0px'});
-      d.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
-    } else { bar.classList.add('on'); d.querySelectorAll('.rv').forEach(function(el){el.classList.add('in')}); }
+    } else { bar.classList.add('on'); }
+    /* ---- Nearby: first 6 on phones, Show more toggle ---- */
+    (function(){
+      var list=d.getElementById('near-list'), btn=d.getElementById('near-more');
+      if(!list||!btn) return;
+      var mq=w.matchMedia('(max-width:760px)');
+      list.classList.add('is-collapsed'); btn.hidden=false;
+      btn.addEventListener('click',function(){
+        var open=list.classList.toggle('is-collapsed')===false;
+        btn.setAttribute('aria-expanded',open?'true':'false');
+        btn.textContent=open?'Show fewer':'Show all 11 places';
+        if(!open) list.scrollIntoView({block:'nearest'});
+      });
+    })();
+    /* ---- Scroll motion: reveals, parallax, progress, counters (skipped for reduced motion) ---- */
+    (function(){
+      var root=d.documentElement;
+      if(RM || !('IntersectionObserver' in w)){ root.className=root.className.replace(/\bjs\b/,'').trim(); return; }
+      var VARS=['rv','rv-s','rv-l','rv-r','clip','zoom'];
+      function tag(sel,cls,step,cap,rail){
+        d.querySelectorAll(sel).forEach(function(el,i){
+          cls.split(' ').forEach(function(c){ el.classList.add(c); });
+          if(step) el.style.setProperty('--d',((i%cap)*step)+'ms');
+          if(rail) el.style.setProperty('--dur','.55s');
+        });
+      }
+      tag('.intro .grid > div:first-child','rv rv-l',0,1);
+      tag('.intro .media','clip zoom',0,1);
+      tag('.feat li','rv',70,6);
+      tag('.direct .wrap > *','rv',90,4);
+      tag('.suites .suite','rv rv-s',MOBILE?0:90,3,MOBILE);
+      tag('.suite .ph','zoom',0,1);
+      tag('.estate-feature figure','clip zoom',0,1);
+      tag('.estate-grid > div','rv',MOBILE?0:70,3);
+      tag('.collage figure','clip zoom',140,2);
+      tag('.near li','rv rv-s',MOBILE?55:60,MOBILE?2:4);
+      tag('.scores .score','rv rv-s',80,4);
+      tag('.quotes .q','rv',MOBILE?0:90,4,MOBILE);
+      /* observe everything that carries a reveal class */
+      var io=new IntersectionObserver(function(es){
+        es.forEach(function(x){
+          if(!x.isIntersecting) return;
+          var el=x.target; io.unobserve(el); el.classList.add('in');
+          var delay=parseFloat(el.style.getPropertyValue('--d'))||0;
+          /* hand the element back to its normal CSS once the reveal is done (keeps hover effects clean) */
+          setTimeout(function(){ VARS.concat('in').forEach(function(c){ el.classList.remove(c); }); el.style.removeProperty('--d'); el.style.removeProperty('--dur'); }, 2000+delay);
+        });
+      },{rootMargin:'0px 0px -6% 0px',threshold:0.08});
+      d.querySelectorAll('.rv,.clip,.zoom').forEach(function(el){ io.observe(el); });
+
+      /* counters for the review scores */
+      var cio=new IntersectionObserver(function(es){
+        es.forEach(function(x){
+          if(!x.isIntersecting) return; var b=x.target; cio.unobserve(b);
+          var to=parseFloat(b.getAttribute('data-to')), dec=+b.getAttribute('data-dec')||0, t0=null, dur=1300;
+          function step(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-k,3);
+            b.textContent=(to*e).toFixed(dec); if(k<1) requestAnimationFrame(step); else b.textContent=b.getAttribute('data-final'); }
+          requestAnimationFrame(step);
+        });
+      },{threshold:0.6});
+      d.querySelectorAll('.score b').forEach(function(b){
+        var txt=b.textContent.trim(), v=parseFloat(txt); if(isNaN(v)) return;
+        b.setAttribute('data-to',v); b.setAttribute('data-final',txt); b.setAttribute('data-dec',(txt.split('.')[1]||'').length);
+        b.textContent=(0).toFixed((txt.split('.')[1]||'').length);
+        cio.observe(b);
+      });
+
+      /* parallax layers + scroll progress (one rAF per scroll frame, transforms only) */
+      var layers=[].slice.call(d.querySelectorAll('.px')).map(function(img){
+        var box=img.parentElement.tagName==='PICTURE'?img.parentElement.parentElement:img.parentElement;
+        return {img:img,box:box,on:false,k:img.closest('.hero')?0.14:0.16};
+      });
+      var lio=new IntersectionObserver(function(es){
+        es.forEach(function(x){ layers.forEach(function(o){ if(o.box===x.target){ o.on=x.isIntersecting; o.img.style.willChange=x.isIntersecting?'translate':''; } }); });
+        tick();
+      },{rootMargin:'120px 0px'});
+      layers.forEach(function(o){ lio.observe(o.box); });
+      var prog=d.querySelector('.prog i'), queued=false;
+      function frame(){
+        queued=false;
+        var vh=w.innerHeight, y=w.pageYOffset, max=d.documentElement.scrollHeight-vh;
+        if(prog) prog.style.transform='scaleX('+(max>0?Math.min(1,Math.max(0,y/max)):0).toFixed(4)+')';
+        layers.forEach(function(o){
+          if(!o.on) return;
+          var r=o.box.getBoundingClientRect(), off=(r.top+r.height/2)-vh/2, lim=r.height*o.k/2-2;
+          var s=Math.max(-lim,Math.min(lim,-off*0.12));
+          o.img.style.translate='0 '+s.toFixed(1)+'px';
+        });
+      }
+      function tick(){ if(!queued){ queued=true; requestAnimationFrame(frame); } }
+      w.addEventListener('scroll',tick,{passive:true});
+      w.addEventListener('resize',tick,{passive:true});
+      tick();
+    })();
     /* ---- Look-around gallery: arrows, dots, hide the drag-track, wheel-to-horizontal without trapping page scroll ---- */
     (function(){
       var look=d.querySelector('.look'); if(!look) return;
