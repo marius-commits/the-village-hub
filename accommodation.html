@@ -1052,7 +1052,8 @@
       var reduce=w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
       function gap(){ return parseFloat(getComputedStyle(rail).gap)||14; }
       function index(){
-        var left=rail.scrollLeft, i=0, g=gap();
+        var pad=parseFloat(getComputedStyle(rail).scrollPaddingInline)||0;
+        var left=rail.scrollLeft+pad, i=0, g=gap();
         figs.forEach(function(f,n){ if(f.offsetLeft-rail.offsetLeft-g/2<=left) i=n; });
         return i;
       }
@@ -1098,7 +1099,83 @@
       look.classList.add('is-enhanced');
       update();
       w.addEventListener('resize', update, {passive:true});
+      bindAutoSlide(rail, function(){ return figs; }, function(i, instant){ go(i, instant?false:undefined); }, index, [prev, next, dots, look.querySelector('.look-nav')]);
     })();
+
+    /* ---- Auto-slideshow for horizontal snap rows (look-around, suites, reviews, hub photos) ---- */
+    function prefersReduce(){ return !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    function bindAutoSlide(rail, getItems, go, getIndex, extras){
+      if(!rail) return;
+      extras=extras||[];
+      var tickMs=4000, idleMs=6000, timer=null, idle=null, visible=false, hovering=false, focused=false, reduce=prefersReduce();
+      function overflowing(){ return rail.scrollWidth-rail.clientWidth>8; }
+      function canPlay(){ return !reduce && visible && !hovering && !focused && !d.hidden && overflowing(); }
+      function stop(){ if(timer){ clearInterval(timer); timer=null; } }
+      function start(){
+        stop();
+        if(!canPlay()) return;
+        timer=setInterval(function(){
+          if(!canPlay()){ stop(); return; }
+          var items=getItems(); if(!items.length) return;
+          var i=getIndex();
+          if(i>=items.length-1) go(0, true);
+          else go(i+1, false);
+        }, tickMs);
+      }
+      function bumpIdle(){
+        stop();
+        if(idle) clearTimeout(idle);
+        idle=setTimeout(function(){ idle=null; start(); }, idleMs);
+      }
+      var io=new IntersectionObserver(function(es){
+        visible=!!(es[0] && es[0].isIntersecting && es[0].intersectionRatio>0);
+        if(visible) start(); else stop();
+      },{threshold:0.3, rootMargin:'0px'});
+      io.observe(rail);
+      rail.addEventListener('pointerdown', bumpIdle);
+      rail.addEventListener('touchstart', bumpIdle, {passive:true});
+      rail.addEventListener('wheel', function(e){ if(Math.abs(e.deltaX)>1) bumpIdle(); }, {passive:true});
+      rail.addEventListener('keydown', function(e){ if(e.key==='ArrowRight'||e.key==='ArrowLeft') bumpIdle(); });
+      rail.addEventListener('mouseenter', function(){ hovering=true; stop(); });
+      rail.addEventListener('mouseleave', function(){ hovering=false; bumpIdle(); });
+      rail.addEventListener('focusin', function(){ focused=true; stop(); });
+      rail.addEventListener('focusout', function(){ focused=false; bumpIdle(); });
+      extras.forEach(function(el){
+        if(!el) return;
+        el.addEventListener('click', bumpIdle);
+        el.addEventListener('pointerdown', bumpIdle);
+      });
+      d.addEventListener('visibilitychange', function(){ if(d.hidden) stop(); else start(); });
+      if(w.matchMedia){
+        var mq=w.matchMedia('(prefers-reduced-motion: reduce)');
+        function onmq(){ reduce=mq.matches; if(reduce) stop(); else start(); }
+        if(mq.addEventListener) mq.addEventListener('change', onmq);
+        else if(mq.addListener) mq.addListener(onmq);
+      }
+      w.addEventListener('resize', function(){ if(!overflowing()) stop(); else start(); }, {passive:true});
+    }
+    function autoSlideRail(sel, itemSel){
+      var rail=d.querySelector(sel); if(!rail) return;
+      function items(){ return [].slice.call(rail.querySelectorAll(itemSel)); }
+      function index(){
+        var els=items(), pad=parseFloat(getComputedStyle(rail).scrollPaddingInline)||0;
+        var left=rail.scrollLeft+pad, i=0, origin=rail.offsetLeft;
+        var g=parseFloat(getComputedStyle(rail).gap)||0;
+        els.forEach(function(el,n){ if(el.offsetLeft-origin-g/2<=left) i=n; });
+        return i;
+      }
+      function go(i, instant){
+        var els=items(); if(!els.length) return;
+        i=Math.max(0, Math.min(els.length-1, i));
+        var pad=parseFloat(getComputedStyle(rail).scrollPaddingInline)||0;
+        var x=els[i].getBoundingClientRect().left-rail.getBoundingClientRect().left+rail.scrollLeft-pad;
+        rail.scrollTo({left:x, behavior: instant||prefersReduce() ? 'auto' : 'smooth'});
+      }
+      bindAutoSlide(rail, items, go, index);
+    }
+    autoSlideRail('.suites', '.suite');
+    autoSlideRail('.quotes', '.q');
+    autoSlideRail('.hub-photos', '.hub-photo');
     /* ---- Booking-intent tracking ---- */
     function track(action,label){ try{ if(typeof w.gtag==='function') w.gtag('event',action,{event_category:'village_stay',event_label:label}); }catch(e){} }
     d.addEventListener('click',function(e){ var a=e.target.closest('[data-book]'); if(a) track('book_now_click',a.getAttribute('data-book')); });
