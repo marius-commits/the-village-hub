@@ -435,7 +435,7 @@
         <span class="tick">Best rate when you book direct</span>
         <span class="tick">Secure online payment</span>
         <span class="tick">Free secure parking</span>
-        <a href="https://book.nightsbridge.com/39429" data-book="strip" target="_blank" rel="noopener">Book direct and save 10%</a>
+        <a href="https://book.nightsbridge.com/39429" data-book="strip" target="_blank" rel="noopener">Book now</a>
       </div>
     </div>
 
@@ -562,7 +562,7 @@
       <div class="wrap rv">
         <div class="eyebrow">Book direct and save</div>
         <h2>Our best rate is always on this website</h2>
-        <p>Book directly with us for the best available rate, instant confirmation and a further 10% off your room.</p>
+        <p>Book directly with us for the best available rate and instant confirmation.</p>
         <a class="btn btn-primary" data-book="band" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
         <p class="stay-min">Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p>
       </div>
@@ -755,7 +755,7 @@
       if(e.key==='Tab'){ var f=pop.querySelectorAll('a,button'); var a=f[0], z=f[f.length-1];
         if(e.shiftKey&&d.activeElement===a){e.preventDefault();z.focus()} else if(!e.shiftKey&&d.activeElement===z){e.preventDefault();a.focus()} }
     });
-    if(!seen() && !/[?&]nopopup/.test(location.search)){
+    if(OFFER.LIVE && !seen() && !/[?&]nopopup/.test(location.search)){
       setTimeout(open, OFFER.DELAY_MS);
       d.addEventListener('mouseout',function(e){ if(!e.relatedTarget && e.clientY<=0) open(); });
     }
