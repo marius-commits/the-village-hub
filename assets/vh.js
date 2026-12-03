@@ -758,9 +758,165 @@
     w.VHNeedHelp = { message: message, href: function () { return wa(message()); }, placeIn: placeIn };
   }
 
+
+  /* ---------- auto-advance horizontal photo strips / swipe rows ----------
+     Android Chrome often ignores scrollTo({behavior:'smooth'}) when
+     scroll-snap is on, and a sticky :hover after a tap can pause forever.
+     Reduced-motion still advances, with a shorter slide. */
+  function scrollRail(rail, x, instant) {
+    if (!rail) return;
+    x = Math.max(0, Math.round(x));
+    var snap = rail.style.scrollSnapType;
+    var beh = rail.style.scrollBehavior;
+    rail.style.scrollSnapType = 'none';
+    rail.style.scrollBehavior = 'auto';
+    var from = rail.scrollLeft;
+    var reduce = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var dur = instant ? 0 : (reduce ? 280 : 480);
+    if (dur < 20 || Math.abs(x - from) < 2) {
+      rail.scrollLeft = x;
+      requestAnimationFrame(function () {
+        rail.style.scrollSnapType = snap;
+        rail.style.scrollBehavior = beh;
+      });
+      return;
+    }
+    var t0 = (w.performance && performance.now()) || Date.now();
+    function frame(now) {
+      var t = Math.min(1, (now - t0) / dur);
+      var e = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+      rail.scrollLeft = from + (x - from) * e;
+      if (t < 1) requestAnimationFrame(frame);
+      else {
+        rail.scrollLeft = x;
+        rail.style.scrollSnapType = snap;
+        rail.style.scrollBehavior = beh;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function autoSlide() {
+    var tickMs = 2000, idleMs = 6000;
+    var fineHover = w.matchMedia && w.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    function kids(rail) {
+      var sel = rail.getAttribute('data-autoslide-items');
+      if (sel) return [].slice.call(rail.querySelectorAll(sel));
+      return [].filter.call(rail.children, function (el) {
+        return el.nodeType === 1 && !el.matches('button, script, style, .look-dots, .look-nav');
+      });
+    }
+    function padOf(rail) {
+      var cs = getComputedStyle(rail);
+      return parseFloat(cs.scrollPaddingInline || cs.scrollPaddingLeft) || 0;
+    }
+    function indexOf(rail, items) {
+      if (!items.length) return 0;
+      var pad = padOf(rail), left = rail.scrollLeft + pad, i = 0, origin = rail.offsetLeft;
+      var g = parseFloat(getComputedStyle(rail).gap) || 0;
+      items.forEach(function (el, n) { if (el.offsetLeft - origin - g / 2 <= left) i = n; });
+      return i;
+    }
+    function overflowing(rail) { return rail.scrollWidth - rail.clientWidth > 8; }
+    function goTo(rail, items, i, instant) {
+      if (!items.length) return;
+      i = ((i % items.length) + items.length) % items.length;
+      var pad = padOf(rail);
+      var x = items[i].getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft - pad;
+      scrollRail(rail, x, instant);
+      var root = rail.closest('.look, .vo-carousel') || rail.parentElement;
+      if (!root) return;
+      var dots = root.querySelectorAll('.look-dots button, #vo-dots button, .vo-dot');
+      dots.forEach(function (b, n) {
+        if (n === i) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
+        if (b.classList.contains('vo-dot') || b.classList.contains('active') || b.parentElement && b.parentElement.id === 'vo-dots') {
+          b.classList.toggle('active', n === i);
+        }
+      });
+    }
+
+    function bind(rail) {
+      if (!rail || rail.getAttribute('data-autoslide-bound')) return;
+      rail.setAttribute('data-autoslide-bound', '1');
+      var timer = null, idle = null, visible = false, hovering = false, focused = false;
+
+      function canPlay() {
+        return visible && !hovering && !focused && !d.hidden && overflowing(rail) && kids(rail).length > 1;
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      function start() {
+        stop();
+        if (!canPlay()) return;
+        timer = setInterval(function () {
+          if (!canPlay()) { stop(); return; }
+          var els = kids(rail); if (els.length < 2) return;
+          var i = indexOf(rail, els);
+          var wrap = i >= els.length - 1;
+          goTo(rail, els, wrap ? 0 : i + 1, wrap);
+        }, tickMs);
+      }
+      function bumpIdle() {
+        stop();
+        if (idle) clearTimeout(idle);
+        idle = setTimeout(function () { idle = null; start(); }, idleMs);
+      }
+
+      if ('IntersectionObserver' in w) {
+        var io = new IntersectionObserver(function (es) {
+          var e = es[0];
+          visible = !!(e && e.isIntersecting);
+          if (visible) start(); else stop();
+        }, { threshold: 0.1, rootMargin: '80px 0px' });
+        io.observe(rail);
+      } else { visible = true; start(); }
+
+      rail.addEventListener('pointerdown', bumpIdle);
+      rail.addEventListener('touchstart', bumpIdle, { passive: true });
+      rail.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > 1) bumpIdle(); }, { passive: true });
+      rail.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') bumpIdle();
+      });
+      /* Mouse hover-pause only. A tap on Android can stick :hover and never fire mouseleave. */
+      if (fineHover) {
+        rail.addEventListener('mouseenter', function () { hovering = true; stop(); });
+        rail.addEventListener('mouseleave', function () { hovering = false; bumpIdle(); });
+      }
+      rail.addEventListener('focusin', function () { focused = true; stop(); });
+      rail.addEventListener('focusout', function () { focused = false; bumpIdle(); });
+      d.addEventListener('visibilitychange', function () { if (d.hidden) stop(); else start(); });
+      w.addEventListener('resize', function () { if (canPlay() || overflowing(rail)) start(); else stop(); }, { passive: true });
+      rail.querySelectorAll('img').forEach(function (img) {
+        if (!img.complete) img.addEventListener('load', function () { if (visible) start(); }, { once: true });
+      });
+      var root = rail.closest('.look, .vo-carousel, section') || rail.parentElement;
+      if (root) {
+        root.querySelectorAll('.look-nav button, .look-dots button, #vo-prev, #vo-next, #vo-dots button, .vo-dot, [data-drag-prev], [data-drag-next]').forEach(function (el) {
+          el.addEventListener('click', bumpIdle);
+          el.addEventListener('pointerdown', bumpIdle);
+        });
+      }
+    }
+
+    ['.look-rail', '.vh-drag', '.vo-track', '.vh-photos', '.suites', '.quotes', '.hub-photos'].forEach(function (sel) {
+      $$(sel).forEach(bind);
+    });
+    $$('[data-autoslide]').forEach(bind);
+    w.addEventListener('load', function () {
+      ['.look-rail', '.vh-drag', '.vo-track', '.vh-photos', '.suites', '.quotes', '.hub-photos'].forEach(function (sel) {
+        $$(sel).forEach(function (rail) {
+          if (rail.getAttribute('data-autoslide-bound') && (rail.scrollWidth - rail.clientWidth > 8)) {
+            /* kick a start via resize path: dispatch nothing; observe already bound */
+          }
+        });
+      });
+    });
+  }
+
   function boot() {
-    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp();
+    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
-  w.VH = { wa: wa, plans: PLANS };
+  w.VH = { wa: wa, plans: PLANS, scrollRail: scrollRail };
 })();

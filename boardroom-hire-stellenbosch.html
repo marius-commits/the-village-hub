@@ -98,8 +98,46 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=6">
-  <style>.vh-page h1,.vh-page h2{font-family:var(--vh-display);font-weight:600;letter-spacing:-.015em}.vh-page h3{font-family:var(--vh-display);font-weight:600}.vh-page{font-family:var(--vh-sans)}</style>
+  <link rel="stylesheet" href="/assets/vh.css?v=8">
+  <style>
+.vh-page h1,.vh-page h2{font-family:var(--vh-display);font-weight:600;letter-spacing:-.015em}
+.vh-page h3{font-family:var(--vh-display);font-weight:600}
+.vh-page{font-family:var(--vh-sans)}
+#stay-work{scroll-margin-top:90px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sw-chip{display:inline-flex;align-items:center;gap:.35rem;font-size:.8125rem;font-weight:600;color:#6B4423;border:1px solid #E8D9C5;background:#FAF8F6;border-radius:999px;padding:.4rem .85rem;text-decoration:none;line-height:1.3}
+.sw-chip:hover,.sw-chip:focus{background:#fff;border-color:#8A9A5B;outline:2px solid #8A9A5B;outline-offset:2px}
+.sw-step{display:flex;align-items:center;gap:.6rem;margin:0 0 .75rem}
+.sw-num{flex:none;width:1.6rem;height:1.6rem;border-radius:999px;background:#8A9A5B;color:#fff;font-size:.75rem;font-weight:700;display:grid;place-items:center}
+.sw-rooms{display:grid;gap:.75rem}
+@media(min-width:640px){.sw-rooms{grid-template-columns:1fr 1fr}}
+.sw-room{display:block;border:2px solid #E8D9C5;background:#FAF8F6;border-radius:1rem;padding:1rem 1.1rem;cursor:pointer;transition:border-color .15s,background .15s}
+.sw-room:has(input:focus-visible){outline:2px solid #8A9A5B;outline-offset:2px}
+.sw-room:has(input:checked){border-color:#8A9A5B;background:#fff}
+.sw-room input{margin:0 .6rem 0 0;accent-color:#8A9A5B;width:1.1rem;height:1.1rem}
+.sw-quote{border:1px solid #E8D9C5;background:#FAF8F6;border-radius:1rem;padding:1.1rem 1.15rem}
+.sw-quote table{width:100%;border-collapse:collapse;font-size:.9rem}
+.sw-quote th{text-align:left;font-weight:600;padding:.25rem 0;color:#4a3f33}
+.sw-quote td{padding:.25rem 0;vertical-align:top}
+.sw-quote td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.sw-quote .sw-total td{font-weight:700;font-size:1.05rem;padding-top:.55rem;border-top:1px solid #E8D9C5}
+@media(max-width:639px){
+  .sw-quote tr{display:block;padding:.4rem 0;border-bottom:1px solid #efe6da}
+  .sw-quote tr:last-child{border-bottom:0}
+  .sw-quote th,.sw-quote td{display:block;width:100%;text-align:left;padding:0}
+  .sw-quote td:last-child{text-align:left;padding-top:.1rem}
+  .sw-quote .sw-total{padding-top:.65rem;margin-top:.2rem;border-top:1px solid #E8D9C5;border-bottom:0}
+  .sw-quote .sw-total td{border-top:0;padding-top:.1rem}
+}
+.sw-quote .sw-note{margin:.75rem 0 0;font-size:.75rem;color:#6b7280;line-height:1.45}
+.sw-field{display:block;font-size:.875rem;font-weight:500;color:#374151;margin-bottom:.25rem}
+.sw-input{width:100%;border-radius:.375rem;border:1px solid #d1d5db;padding:.5rem .75rem}
+.sw-input:focus{border-color:#8A9A5B;box-shadow:0 0 0 1px #8A9A5B;outline:none}
+.sw-choice{display:flex;gap:.6rem;align-items:flex-start;border:1px solid #E8D9C5;border-radius:.75rem;padding:.75rem .9rem;background:#fff;cursor:pointer}
+.sw-choice:has(input:checked){border-color:#8A9A5B;background:#FAF8F6}
+.sw-choice input{margin-top:.15rem;accent-color:#8A9A5B}
+.sw-err{color:#b91c1c;font-size:.8125rem;margin:.4rem 0 0}
+</style>
 </head>
 <body class="font-sans antialiased text-gray-800 overflow-x-hidden">
 <div data-vh-nav></div>
@@ -115,6 +153,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 <a href="#book" class="btn-sage px-6 py-3 rounded-md text-base font-semibold text-center sm:flex-1">Book</a>
 <a href="#enquire" class="px-6 py-3 rounded-md text-base font-semibold text-center text-[#8B5A2B] border border-[#8B5A2B] hover:bg-white sm:flex-1">Enquire</a>
 </div>
+<p class="mt-4"><a href="#stay-work" class="sw-chip">Meet &amp; Stay options available</a></p>
 <p class="mt-3 text-sm"><a href="https://members.villagehub.co.za/suite/organizations/e54f9f0c-df10-4943-aadc-fd378c74bd11/rooms" class="text-[#6B4423] underline">Members: book in the app</a></p>
 <p class="mt-3 text-sm text-gray-500">Half-day &amp; full-day available &middot; Saturday floor hire up to 50&ndash;60 in the fixed desk layout, POA &middot; Catering available</p>
 </div>
@@ -245,6 +284,215 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 </article>
 </div>
 <p class="text-center text-sm text-gray-500 mt-8">Half-day, full-day and conference packages priced on application. <a class='text-[#8A9A5B] underline' href='/meeting-rooms-stellenbosch'>Smaller meeting? See the Village Den (4-seater)</a></p>
+</div>
+</section>
+
+
+<!-- MEET & STAY: boardroom quote builder, optional stay add-on -->
+<section id="stay-work" class="py-16 pb-28 bg-white">
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+  <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">Build your quote</p>
+  <h2 class="text-3xl font-extrabold text-gray-900 mt-2 mb-3">Meet &amp; Stay</h2>
+  <p class="text-lg text-gray-800">Build an estimate for the Village Chamber or Village Boardroom &mdash; or both. Staying over is optional: book accommodation with us and get 20% off your boardroom booking. The Village Stay&rsquo;s five boutique suites are in The Foundry, the same building as the boardrooms, on the Nooitgedacht Village estate.</p>
+  <p class="mt-3 text-sm text-gray-600">This is an estimate &mdash; the final quote is confirmed by our team. Email <a class="text-[#8A9A5B] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>, or see all stay packages on the <a class="text-[#8A9A5B] underline" href="/accommodation#packages">accommodation page</a>.</p>
+
+  <form id="stay-work-form" class="mt-8" name="stay-packages" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/boardroom-hire-stellenbosch" novalidate>
+    <input type="hidden" name="form-name" value="stay-packages">
+    <input type="hidden" name="subject" value="Village Hub boardroom quote (%{submissionId})">
+    <p class="hp"><label>Don&rsquo;t fill this out <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <input type="hidden" name="package" id="sw-package" value="Boardroom hire quote">
+    <input type="hidden" name="rooms" id="sw-rooms-value" value="">
+    <input type="hidden" name="start_time" id="sw-start-value" value="">
+    <input type="hidden" name="duration" id="sw-duration-value" value="">
+    <input type="hidden" name="people" id="sw-people-value" value="">
+    <input type="hidden" name="stay_added" id="sw-stay-value" value="No">
+    <input type="hidden" name="suites" id="sw-suites-value" value="">
+    <input type="hidden" name="arrival" id="sw-arrival-value" value="">
+    <input type="hidden" name="nights" id="sw-nights-value" value="">
+    <input type="hidden" name="guests" id="sw-guests-value" value="">
+    <input type="hidden" name="quote_boardroom_list" id="sw-q-list" value="">
+    <input type="hidden" name="quote_discount" id="sw-q-discount" value="">
+    <input type="hidden" name="quote_subtotal_excl" id="sw-q-subtotal" value="">
+    <input type="hidden" name="quote_vat" id="sw-q-vat" value="">
+    <input type="hidden" name="quote_boardroom_incl" id="sw-q-board-incl" value="">
+    <input type="hidden" name="quote_accommodation" id="sw-q-acc" value="">
+    <input type="hidden" name="quote_estimated_total" id="sw-q-total" value="">
+    <input type="hidden" name="quote_lines" id="sw-q-lines" value="">
+
+    <fieldset class="mb-8">
+      <legend class="sw-step"><span class="sw-num" aria-hidden="true">1</span><span class="font-semibold text-gray-900">Choose your room</span></legend>
+      <div class="sw-rooms">
+        <label class="sw-room">
+          <span class="flex items-start">
+            <input type="checkbox" name="room_chamber" id="sw-room-chamber" value="Village Chamber" data-sw>
+            <span>
+              <span class="block font-semibold text-[#6B4423]">Village Chamber</span>
+              <span class="block text-sm text-gray-600">10 seats &middot; R350/hour excl. VAT</span>
+            </span>
+          </span>
+        </label>
+        <label class="sw-room">
+          <span class="flex items-start">
+            <input type="checkbox" name="room_boardroom" id="sw-room-boardroom" value="Village Boardroom" data-sw>
+            <span>
+              <span class="block font-semibold text-[#6B4423]">Village Boardroom</span>
+              <span class="block text-sm text-gray-600">12 seats &middot; R390/hour excl. VAT</span>
+            </span>
+          </span>
+        </label>
+      </div>
+      <p class="text-xs text-gray-500 mt-2">You can book both rooms at once. Together they seat 22.</p>
+      <p id="sw-err-rooms" class="sw-err" hidden>Please choose at least one room.</p>
+    </fieldset>
+
+    <fieldset class="mb-8">
+      <legend class="sw-step"><span class="sw-num" aria-hidden="true">2</span><span class="font-semibold text-gray-900">When, and for how long</span></legend>
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div>
+          <label class="sw-field" for="sw-date">Date</label>
+          <input class="sw-input" id="sw-date" type="date" data-sw required>
+        </div>
+        <div>
+          <label class="sw-field" for="sw-start">Start time</label>
+          <select class="sw-input" id="sw-start" data-sw required>
+              <option value="07:00">07:00</option>
+              <option value="07:30">07:30</option>
+              <option value="08:00">08:00</option>
+              <option value="08:30">08:30</option>
+              <option value="09:00" selected>09:00</option>
+              <option value="09:30">09:30</option>
+              <option value="10:00">10:00</option>
+              <option value="10:30">10:30</option>
+              <option value="11:00">11:00</option>
+              <option value="11:30">11:30</option>
+              <option value="12:00">12:00</option>
+              <option value="12:30">12:30</option>
+              <option value="13:00">13:00</option>
+              <option value="13:30">13:30</option>
+              <option value="14:00">14:00</option>
+              <option value="14:30">14:30</option>
+              <option value="15:00">15:00</option>
+              <option value="15:30">15:30</option>
+              <option value="16:00">16:00</option>
+              <option value="16:30">16:30</option>
+              <option value="17:00">17:00</option>
+              <option value="17:30">17:30</option>
+              <option value="18:00">18:00</option>
+          </select>
+        </div>
+        <div>
+          <label class="sw-field" for="sw-duration">Duration</label>
+          <select class="sw-input" id="sw-duration" data-sw required>
+              <option value="1">1 hour</option>
+              <option value="1.5">1.5 hours</option>
+              <option value="2" selected>2 hours</option>
+              <option value="2.5">2.5 hours</option>
+              <option value="3">3 hours</option>
+              <option value="3.5">3.5 hours</option>
+              <option value="4">4 hours</option>
+              <option value="4.5">4.5 hours</option>
+              <option value="5">5 hours</option>
+              <option value="5.5">5.5 hours</option>
+              <option value="6">6 hours</option>
+              <option value="6.5">6.5 hours</option>
+              <option value="7">7 hours</option>
+              <option value="7.5">7.5 hours</option>
+              <option value="8">8 hours</option>
+              <option value="8.5">8.5 hours</option>
+              <option value="9">9 hours</option>
+              <option value="9.5">9.5 hours</option>
+              <option value="10">10 hours</option>
+          </select>
+        </div>
+      </div>
+      <p id="sw-date-hint" class="text-xs text-gray-500 mt-2">Duration is in 30-minute steps, from 1 to 10 hours. After-hours hire may include a small surcharge, confirmed on the final quote.</p>
+      <p id="sw-err-when" class="sw-err" hidden>Please choose a date, start time and duration.</p>
+    </fieldset>
+
+    <fieldset class="mb-8">
+      <legend class="sw-step"><span class="sw-num" aria-hidden="true">3</span><span class="font-semibold text-gray-900">How many people</span></legend>
+      <div class="max-w-[12rem]">
+        <label class="sw-field" for="sw-people">Number of people</label>
+        <input class="sw-input" id="sw-people" type="number" min="1" max="22" step="1" inputmode="numeric" value="4" data-sw required>
+      </div>
+      <p id="sw-capacity" class="text-xs text-gray-500 mt-2">Choose a room to see how many it seats.</p>
+      <p id="sw-err-people" class="sw-err" hidden></p>
+    </fieldset>
+
+    <fieldset class="mb-8">
+      <legend class="sw-step"><span class="sw-num" aria-hidden="true">4</span><span class="font-semibold text-gray-900">Accommodation</span></legend>
+      <div class="grid gap-2">
+        <label class="sw-choice">
+          <input type="radio" name="stay_choice" id="sw-stay-no" value="no" data-sw checked>
+          <span><span class="block font-semibold text-gray-900">No accommodation</span><span class="block text-sm text-gray-600">Boardroom hire only. The published rate applies, with no stay discount.</span></span>
+        </label>
+        <label class="sw-choice">
+          <input type="radio" name="stay_choice" id="sw-stay-yes" value="yes" data-sw>
+          <span><span class="block font-semibold text-gray-900">Stay with us</span><span class="block text-sm text-gray-600">Add Village Stay suites and get 20% off the boardroom cost.</span></span>
+        </label>
+      </div>
+      <div id="sw-stay-fields" class="grid sm:grid-cols-2 gap-4 mt-4" hidden>
+        <div>
+          <label class="sw-field" for="sw-suites">Suites / rooms</label>
+          <select class="sw-input" id="sw-suites" data-sw>
+            <option value="1" selected>1 suite</option>
+            <option value="2">2 suites</option>
+            <option value="3">3 suites</option>
+            <option value="4">4 suites</option>
+            <option value="5">5 suites</option>
+          </select>
+        </div>
+        <div>
+          <label class="sw-field" for="sw-nights">Nights</label>
+          <input class="sw-input" id="sw-nights" type="number" min="1" max="28" step="1" inputmode="numeric" value="2" data-sw>
+        </div>
+        <p class="sm:col-span-2 text-xs text-gray-500">Corporate Weekday is from R1,350 incl. VAT a night, Sunday to Thursday, minimum 2 nights. Other nights are from the R1,850 rack. The final room rate depends on dates and is subject to availability. We use your meeting date as the arrival date for this estimate.</p>
+      </div>
+    </fieldset>
+
+    <div class="mb-8">
+      <h3 class="font-semibold text-gray-900 mb-3">Your estimate</h3>
+      <div class="sw-quote" id="sw-quote" aria-live="polite">
+        <p class="text-sm text-gray-600">Choose a room, date and duration to see a live estimate.</p>
+      </div>
+    </div>
+
+    <fieldset class="mb-6">
+      <legend class="sw-step"><span class="sw-num" aria-hidden="true">5</span><span class="font-semibold text-gray-900">Your details</span></legend>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="sw-field" for="sw-name">Name</label>
+          <input class="sw-input" id="sw-name" type="text" name="name" autocomplete="name" required>
+        </div>
+        <div>
+          <label class="sw-field" for="sw-email">Email</label>
+          <input class="sw-input" id="sw-email" type="email" name="email" autocomplete="email" required>
+        </div>
+        <div>
+          <label class="sw-field" for="sw-mobile">Mobile</label>
+          <input class="sw-input" id="sw-mobile" type="tel" name="mobile" autocomplete="tel" required>
+        </div>
+        <div>
+          <label class="sw-field" for="sw-company">Company <span class="font-normal text-gray-500">(optional)</span></label>
+          <input class="sw-input" id="sw-company" type="text" name="company" autocomplete="organization">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="sw-field" for="sw-message">Notes <span class="font-normal text-gray-500">(optional)</span></label>
+          <textarea class="sw-input" id="sw-message" name="message" rows="3" placeholder="Catering, layout, or anything else we should know."></textarea>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn-sage px-6 py-3 rounded-md font-semibold" type="submit" id="sw-submit">Submit estimate</button>
+      <a class="px-6 py-3 rounded-md font-semibold text-[#8B5A2B] border border-[#8B5A2B] hover:bg-white" href="/accommodation#packages">See stay packages</a>
+    </div>
+    <p class="text-xs text-gray-500 mt-3">We&rsquo;ll reply from <a class="text-[#8A9A5B] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>. Submitting this form sends your selections and the estimate above &mdash; it is not a confirmed booking.</p>
+    <p id="sw-error" class="sw-err" hidden>Something went wrong. Please try again, or email <a class="underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+  </form>
+  <div id="sw-thanks" hidden>
+    <p class="mt-4 p-4 bg-white border border-[#8A9A5B] rounded-md text-gray-800" tabindex="-1"><strong>Thank you &mdash; we&rsquo;ve received your estimate request.</strong> We&rsquo;ll confirm the final quote shortly from <a class="text-[#8A9A5B] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+  </div>
 </div>
 </section>
 
@@ -436,7 +684,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
     });
   })();
 </script>
-  <script src="/assets/vh.js?v=9" defer></script>
+  <script src="/assets/vh.js?v=11" defer></script>
 <script>
 /* Boardroom enquiry. Saved by submit-lead, then the visitor is told on this
    page. A filled honeypot is shown the same thank-you and is not sent.
@@ -498,5 +746,265 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   <a href="#enquire" class="flex-1 text-center px-4 py-3 rounded-md text-sm font-semibold border border-[#8B5A2B] text-[#8B5A2B]">Enquire</a>
   <a href="#book" class="flex-1 text-center px-4 py-3 rounded-md text-sm font-semibold btn-sage">Book</a>
 </div>
+
+<script>
+(function(){
+  var form=document.getElementById('stay-work-form'); if(!form) return;
+  var VAT=15;
+  var WEEKDAY=135000;
+  var RACK=185000;
+  var ROOMS={
+    chamber:{id:'sw-room-chamber',name:'Village Chamber',seats:10,rate:35000},
+    boardroom:{id:'sw-room-boardroom',name:'Village Boardroom',seats:12,rate:39000}
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function zar(cents){
+    var n=cents/100, sign=n<0?'-':'', abs=Math.abs(n);
+    var parts=abs.toFixed(2).split('.');
+    parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return sign+'R'+parts[0]+'.'+parts[1];
+  }
+  function parseDate(iso){
+    if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    var p=iso.split('-');
+    return new Date(+p[0],+p[1]-1,+p[2]);
+  }
+  function dayName(d){ return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]; }
+  function addDays(d,n){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n); }
+  function nightRate(arrival,nights,i){
+    if(nights<2) return RACK;
+    var day=addDays(arrival,i).getDay();
+    return (day===5||day===6)?RACK:WEEKDAY;
+  }
+  function selectedRooms(){
+    var out=[];
+    Object.keys(ROOMS).forEach(function(k){ if($(ROOMS[k].id).checked) out.push(ROOMS[k]); });
+    return out;
+  }
+  function capacity(){
+    return selectedRooms().reduce(function(s,r){ return s+r.seats; },0);
+  }
+  function readState(){
+    var hours=parseFloat($('sw-duration').value);
+    var people=parseInt($('sw-people').value,10);
+    var stay=$('sw-stay-yes').checked;
+    var suites=parseInt($('sw-suites').value,10)||0;
+    var nights=parseInt($('sw-nights').value,10)||0;
+    return {
+      rooms:selectedRooms(),
+      date:$('sw-date').value,
+      start:$('sw-start').value,
+      hours:isFinite(hours)?hours:0,
+      people:isFinite(people)?people:0,
+      stay:stay,
+      suites:stay?suites:0,
+      nights:stay?nights:0
+    };
+  }
+  function compute(s){
+    var list=0, lines=[], half=Math.round(s.hours*2);
+    s.rooms.forEach(function(r){
+      var amt=r.rate*half/2;
+      list+=amt;
+      lines.push({label:r.name+' — '+s.hours+' hour'+(s.hours===1?'':'s')+' × '+zar(r.rate)+' excl. VAT',amount:amt});
+    });
+    var stayOn=s.stay && s.suites>=1 && s.nights>=1;
+    var discount=stayOn?Math.round(list*20/100):0;
+    var sub=list-discount;
+    var vat=Math.round(sub*VAT/100);
+    var boardIncl=sub+vat;
+    var acc=0, accLines=[];
+    var arrival=parseDate(s.date);
+    if(stayOn && arrival){
+      for(var i=0;i<s.nights;i++){
+        var rate=nightRate(arrival,s.nights,i);
+        var d=addDays(arrival,i);
+        accLines.push({label:dayName(d)+' ('+(rate===WEEKDAY?'Corporate Weekday from R1,350':'from rack R1,850')+')',amount:rate});
+        acc+=rate;
+      }
+      acc=acc*s.suites;
+    }
+    return {
+      list:list,discount:discount,sub:sub,vat:vat,boardIncl:boardIncl,acc:acc,
+      accLines:accLines,lines:lines,stayOn:stayOn,arrival:arrival,
+      total:boardIncl+(stayOn?acc:0),cap:capacity()
+    };
+  }
+
+  function setHidden(id,val){ var el=$(id); if(el) el.value=val==null?'':String(val); }
+
+  function render(){
+    var s=readState();
+    var q=compute(s);
+    var cap=q.cap;
+    var capEl=$('sw-capacity');
+    if(!s.rooms.length) capEl.textContent='Choose a room to see how many it seats.';
+    else if(s.rooms.length===2) capEl.textContent='Both rooms together seat 22.';
+    else capEl.textContent=s.rooms[0].name+' seats '+s.rooms[0].seats+'.';
+
+    var hint=$('sw-date-hint');
+    var arrival=parseDate(s.date);
+    var notes=[];
+    if(arrival && (arrival.getDay()===6||arrival.getDay()===0)){
+      notes.push('Weekday boardroom hire is Monday to Friday. Saturday floor hire is quoted on application — submit this estimate and we will come back to you.');
+    }
+    if(s.start && s.hours){
+      var p=s.start.split(':');
+      var endMin=(+p[0])*60+(+p[1])+Math.round(s.hours*60);
+      if(endMin>18*60) notes.push('This booking would run after 18:00. After-hours hire may include a small surcharge, confirmed on the final quote.');
+    }
+    hint.textContent=notes.length?notes.join(' '):'Duration is in 30-minute steps, from 1 to 10 hours. After-hours hire may include a small surcharge, confirmed on the final quote.';
+
+    var box=$('sw-quote');
+    if(!s.rooms.length || !s.hours){
+      box.innerHTML='<p class="text-sm text-gray-600">Choose a room, date and duration to see a live estimate.</p>';
+      window.__meetStayQuote=null;
+      return q;
+    }
+    var html='<table><caption class="sr-only">Itemised estimate</caption><tbody>';
+    q.lines.forEach(function(l){ html+='<tr><th scope="row">'+l.label+'</th><td>'+zar(l.amount)+'</td></tr>'; });
+    html+='<tr><th scope="row">Boardroom list, excl. VAT</th><td>'+zar(q.list)+'</td></tr>';
+    if(q.stayOn) html+='<tr><th scope="row">Stay discount, 20% off boardroom</th><td>−'+zar(q.discount)+'</td></tr>';
+    else html+='<tr><th scope="row">Stay discount</th><td>None — no accommodation selected</td></tr>';
+    html+='<tr><th scope="row">Subtotal excl. VAT</th><td>'+zar(q.sub)+'</td></tr>';
+    html+='<tr><th scope="row">VAT 15%</th><td>'+zar(q.vat)+'</td></tr>';
+    html+='<tr><th scope="row">Boardroom total incl. VAT</th><td>'+zar(q.boardIncl)+'</td></tr>';
+    if(q.stayOn){
+      if(q.arrival){
+        var accLabel=s.suites+' suite'+(s.suites===1?'':'s')+' × '+s.nights+' night'+(s.nights===1?'':'s');
+        html+='<tr><th scope="row">Accommodation estimate, incl. VAT ('+accLabel+')</th><td>'+zar(q.acc)+'</td></tr>';
+      } else {
+        html+='<tr><th scope="row">Accommodation estimate</th><td>Choose a date to estimate the stay</td></tr>';
+      }
+    }
+    html+='<tr class="sw-total"><th scope="row">Estimated total incl. VAT</th><td>'+zar(q.stayOn&&!q.arrival?q.boardIncl:q.total)+'</td></tr>';
+    html+='</tbody></table>';
+    html+='<p class="sw-note">This is an estimate. The final quote is confirmed by our team. Boardroom rates are the published hourly rates excluding 15% VAT; stay rates include VAT and are “from” figures that depend on dates and availability.</p>';
+    box.innerHTML=html;
+
+    var roomNames=s.rooms.map(function(r){ return r.name; }).join(', ');
+    var quoteLines=[];
+    q.lines.forEach(function(l){ quoteLines.push(l.label+': '+zar(l.amount)); });
+    quoteLines.push('Boardroom list, excl. VAT: '+zar(q.list));
+    quoteLines.push(q.stayOn?('Stay discount, 20%: -'+zar(q.discount)):('Stay discount: none'));
+    quoteLines.push('Subtotal excl. VAT: '+zar(q.sub));
+    quoteLines.push('VAT 15%: '+zar(q.vat));
+    quoteLines.push('Boardroom total incl. VAT: '+zar(q.boardIncl));
+    if(q.stayOn) quoteLines.push('Accommodation estimate, incl. VAT: '+(q.arrival?zar(q.acc):'date needed'));
+    quoteLines.push('Estimated total incl. VAT: '+zar(q.stayOn&&!q.arrival?q.boardIncl:q.total));
+    quoteLines.push('This is an estimate. The final quote is confirmed by our team.');
+
+    setHidden('sw-package', q.stayOn?'Stay & boardroom':'Boardroom hire quote');
+    setHidden('sw-rooms-value', roomNames);
+    setHidden('sw-start-value', s.start);
+    setHidden('sw-duration-value', s.hours);
+    setHidden('sw-people-value', s.people||'');
+    setHidden('sw-stay-value', q.stayOn?'Yes':'No');
+    setHidden('sw-suites-value', q.stayOn?s.suites:'');
+    setHidden('sw-arrival-value', s.date||'');
+    setHidden('sw-nights-value', q.stayOn?s.nights:'');
+    setHidden('sw-guests-value', s.people||'');
+    setHidden('sw-q-list', zar(q.list));
+    setHidden('sw-q-discount', q.stayOn?zar(q.discount):'R0.00');
+    setHidden('sw-q-subtotal', zar(q.sub));
+    setHidden('sw-q-vat', zar(q.vat));
+    setHidden('sw-q-board-incl', zar(q.boardIncl));
+    setHidden('sw-q-acc', q.stayOn&&q.arrival?zar(q.acc):'');
+    setHidden('sw-q-total', zar(q.stayOn&&!q.arrival?q.boardIncl:q.total));
+    setHidden('sw-q-lines', quoteLines.join('\n'));
+
+    window.__meetStayQuote={
+      rooms:roomNames, hours:s.hours, people:s.people, stay:q.stayOn,
+      list:q.list, discount:q.discount, sub:q.sub, vat:q.vat,
+      boardIncl:q.boardIncl, acc:q.acc, total:q.total,
+      listZar:zar(q.list), discountZar:zar(q.discount), subZar:zar(q.sub),
+      vatZar:zar(q.vat), boardInclZar:zar(q.boardIncl), accZar:zar(q.acc),
+      totalZar:zar(q.stayOn&&!q.arrival?q.boardIncl:q.total)
+    };
+    return q;
+  }
+
+  function showErr(id,msg){
+    var el=$(id);
+    if(!el) return;
+    if(!msg){ el.hidden=true; el.textContent=''; return; }
+    el.hidden=false; el.textContent=msg;
+  }
+
+  function validate(){
+    var s=readState();
+    var ok=true;
+    if(!s.rooms.length){ showErr('sw-err-rooms','Please choose at least one room.'); ok=false; }
+    else showErr('sw-err-rooms','');
+    if(!s.date||!s.start||!s.hours){ showErr('sw-err-when','Please choose a date, start time and duration.'); ok=false; }
+    else showErr('sw-err-when','');
+    var cap=capacity();
+    if(!s.people||s.people<1){ showErr('sw-err-people','Please enter the number of people.'); ok=false; }
+    else if(!s.rooms.length){ showErr('sw-err-people',''); }
+    else if(s.people>cap){ showErr('sw-err-people','That is more than the '+cap+' seats in the selected room'+(s.rooms.length>1?'s':'')+'. Choose both rooms, or reduce the number of people.'); ok=false; }
+    else showErr('sw-err-people','');
+    if(s.stay){
+      if(!(s.suites>=1&&s.suites<=5)){ ok=false; }
+      if(!(s.nights>=1&&s.nights<=28)){ ok=false; }
+    }
+    var name=$('sw-name').value.trim();
+    var email=$('sw-email').value.trim();
+    var mobile=$('sw-mobile').value.trim();
+    if(!name||!email||!mobile||!$('sw-email').checkValidity()) ok=false;
+    return ok;
+  }
+
+  function syncStayFields(){
+    var on=$('sw-stay-yes').checked;
+    $('sw-stay-fields').hidden=!on;
+    render();
+  }
+
+  var today=new Date();
+  function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  $('sw-date').min=iso(today);
+
+  form.addEventListener('input', function(e){
+    if(e.target && (e.target.name==='stay_choice'||e.target.id==='sw-stay-yes'||e.target.id==='sw-stay-no')) syncStayFields();
+    else render();
+  });
+  form.addEventListener('change', function(){ render(); });
+  syncStayFields();
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var err=$('sw-error'); if(err) err.hidden=true;
+    render();
+    if(!validate()){
+      var first=form.querySelector('.sw-err:not([hidden]), :invalid');
+      if(first) first.scrollIntoView({block:'center',behavior:'smooth'});
+      return;
+    }
+    var btn=$('sw-submit'); if(btn) btn.disabled=true;
+    fetch('/boardroom-hire-stellenbosch', {
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams(new FormData(form)).toString()
+    }).then(function(res){
+      if(!res.ok) throw new Error('submit');
+      form.hidden=true;
+      var thanks=$('sw-thanks');
+      if(thanks){ thanks.hidden=false; var p=thanks.querySelector('p'); if(p) p.focus(); }
+    }).catch(function(){
+      if(btn) btn.disabled=false;
+      if(err) err.hidden=false;
+    });
+  });
+
+  window.__meetStayCompute=function(overrides){
+    var s=readState();
+    if(overrides){ Object.keys(overrides).forEach(function(k){ s[k]=overrides[k]; }); }
+    var q=compute(s);
+    return {list:q.list,discount:q.discount,sub:q.sub,vat:q.vat,boardIncl:q.boardIncl,acc:q.acc,total:q.total};
+  };
+})();
+</script>
+
 </body>
 </html>

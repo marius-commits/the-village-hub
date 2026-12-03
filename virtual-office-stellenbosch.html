@@ -142,7 +142,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=6">
+  <link rel="stylesheet" href="/assets/vh.css?v=8">
   <style>.vh-page h1,.vh-page h2{font-family:var(--vh-display);font-weight:600;letter-spacing:-.015em}.vh-page h3{font-family:var(--vh-display);font-weight:600}.vh-page{font-family:var(--vh-sans)}</style>
 </head>
 <body class="font-sans antialiased text-gray-800">
@@ -375,21 +375,15 @@
       var track=document.getElementById('vo-track'); if(!track) return;
       var slides=track.querySelectorAll('.vo-slide'), dots=document.querySelectorAll('#vo-dots .vo-dot'), n=slides.length, timer=null;
       function idx(){ return Math.round(track.scrollLeft / track.clientWidth); }
-      function go(i){ i=(i+n)%n; track.scrollTo({left: i*track.clientWidth, behavior:'smooth'}); }
+      function go(i){ i=(i+n)%n; var x=i*track.clientWidth; if(window.VH&&VH.scrollRail) VH.scrollRail(track,x,false); else track.scrollTo({left:x,behavior:'smooth'}); }
       function mark(){ var i=idx(); dots.forEach(function(d,k){ d.classList.toggle('active', k===i); d.setAttribute('aria-current', k===i ? 'true' : 'false'); }); }
       document.getElementById('vo-prev').addEventListener('click', function(){ go(idx()-1); restart(); });
       document.getElementById('vo-next').addEventListener('click', function(){ go(idx()+1); restart(); });
       dots.forEach(function(d,k){ d.addEventListener('click', function(){ go(k); restart(); }); });
       track.addEventListener('keydown', function(e){ if(e.key==='ArrowRight'){ go(idx()+1); restart(); } if(e.key==='ArrowLeft'){ go(idx()-1); restart(); } });
       var t; track.addEventListener('scroll', function(){ clearTimeout(t); t=setTimeout(mark, 60); });
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      function start(){ if(reduce) return; stop(); timer=setInterval(function(){ go(idx()+1); }, 5000); }
-      function stop(){ if(timer){ clearInterval(timer); timer=null; } }
-      function restart(){ stop(); start(); }
-      ['mouseenter','touchstart','focusin'].forEach(function(ev){ track.parentNode.addEventListener(ev, stop, {passive:true}); });
-      track.parentNode.addEventListener('mouseleave', start);
-      document.addEventListener('visibilitychange', function(){ document.hidden ? stop() : start(); });
-      mark(); start();
+      function restart(){ /* autoplay is in vh.js */ }
+      mark();
     })();
 
     (function(){
@@ -441,6 +435,6 @@
     if (reg && extra) reg.addEventListener('change', function () { extra.classList.toggle('hidden', !reg.checked); });
   })();
 </script>
-  <script src="/assets/vh.js?v=9" defer></script>
+  <script src="/assets/vh.js?v=11" defer></script>
 </body>
 </html>
