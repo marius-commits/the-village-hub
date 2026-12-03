@@ -25,7 +25,17 @@ gtag('config', 'AW-18265049370');
 <meta property="og:url" content="https://www.villagehub.co.za/boardroom-hire-stellenbosch" />
 <meta property="og:title" content="Boardroom Hire &amp; Saturday Corporate Events in Stellenbosch | The Village Hub" />
 <meta property="og:description" content="Executive boardrooms from R350/hour, Monday to Friday. Saturdays: the open-plan floor for corporate workshops, training and strategy days of up to 50-60 people in the fixed desk layout, price on application." />
-<meta property="og:image" content="https://www.villagehub.co.za/images/web/village-boardroom.jpg" />
+<meta property="og:image" content="https://www.villagehub.co.za/images/og/boardroom-1200.jpg" />
+<meta property="og:image:secure_url" content="https://www.villagehub.co.za/images/og/boardroom-1200.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="The Village Boardroom, a 12-seat executive boardroom at The Village Hub, Stellenbosch" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Boardroom Hire &amp; Saturday Corporate Events in Stellenbosch | The Village Hub" />
+<meta name="twitter:description" content="Executive boardrooms from R350/hour, Monday to Friday. Saturdays: the open-plan floor for corporate workshops, training and strategy days of up to 50-60 people in the fixed desk layout, price on application." />
+<meta name="twitter:image" content="https://www.villagehub.co.za/images/og/boardroom-1200.jpg" />
+<meta name="twitter:image:alt" content="The Village Boardroom, a 12-seat executive boardroom at The Village Hub, Stellenbosch" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png?v=2" />
@@ -446,7 +456,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
           <label class="sw-field" for="sw-nights">Nights</label>
           <input class="sw-input" id="sw-nights" type="number" min="1" max="28" step="1" inputmode="numeric" value="2" data-sw>
         </div>
-        <p class="sm:col-span-2 text-xs text-gray-500">Corporate Weekday is from R1,350 incl. VAT a night, Sunday to Thursday, minimum 2 nights. Other nights are from the R1,850 rack. The final room rate depends on dates and is subject to availability. We use your meeting date as the arrival date for this estimate.</p>
+        <p class="sm:col-span-2 text-xs text-gray-500">Corporate Weekday is from R1,450 incl. VAT a night, Sunday to Thursday, minimum 2 nights. Other nights are from the R1,850 rack. The final room rate depends on dates and is subject to availability. We use your meeting date as the arrival date for this estimate.</p>
       </div>
     </fieldset>
 
@@ -684,7 +694,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
     });
   })();
 </script>
-  <script src="/assets/vh.js?v=11" defer></script>
+  <script src="/assets/vh.js?v=12" defer></script>
 <script>
 /* Boardroom enquiry. Saved by submit-lead, then the visitor is told on this
    page. A filled honeypot is shown the same thank-you and is not sent.
@@ -751,7 +761,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 (function(){
   var form=document.getElementById('stay-work-form'); if(!form) return;
   var VAT=15;
-  var WEEKDAY=135000;
+  var WEEKDAY=145000;
   var RACK=185000;
   var ROOMS={
     chamber:{id:'sw-room-chamber',name:'Village Chamber',seats:10,rate:35000},
@@ -820,7 +830,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
       for(var i=0;i<s.nights;i++){
         var rate=nightRate(arrival,s.nights,i);
         var d=addDays(arrival,i);
-        accLines.push({label:dayName(d)+' ('+(rate===WEEKDAY?'Corporate Weekday from R1,350':'from rack R1,850')+')',amount:rate});
+        accLines.push({label:dayName(d)+' ('+(rate===WEEKDAY?'Corporate Weekday from R1,450':'from rack R1,850')+')',amount:rate});
         acc+=rate;
       }
       acc=acc*s.suites;
