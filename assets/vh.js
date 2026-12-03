@@ -772,7 +772,7 @@
     rail.style.scrollBehavior = 'auto';
     var from = rail.scrollLeft;
     var reduce = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var dur = instant ? 0 : (reduce ? 280 : 480);
+    var dur = instant ? 0 : (reduce ? 200 : 300);
     if (dur < 20 || Math.abs(x - from) < 2) {
       rail.scrollLeft = x;
       requestAnimationFrame(function () {
@@ -797,7 +797,7 @@
   }
 
   function autoSlide() {
-    var tickMs = 2000, idleMs = 6000;
+    var tickMs = 750, idleMs = 6000;
     var fineHover = w.matchMedia && w.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     function kids(rail) {
