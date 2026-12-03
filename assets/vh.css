@@ -433,3 +433,9 @@ body.vh-promo-on #top { padding-bottom: 5.25rem; }
 @media (prefers-reduced-motion: reduce) {
   .vh-promo { transition: none; }
 }
+
+
+/* Auto-sliding photo strips (hot-desk and other coworking galleries) */
+.vh-photos { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none; }
+.vh-photos::-webkit-scrollbar { display: none; }
+.vh-photos > * { flex: 0 0 min(85%, 22rem); width: min(85%, 22rem); max-width: none; height: auto !important; aspect-ratio: 16 / 10; object-fit: cover; scroll-snap-align: start; border-radius: 1rem; }
