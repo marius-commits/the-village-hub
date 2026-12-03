@@ -797,7 +797,7 @@
   }
 
   function autoSlide() {
-    var tickMs = 4000, idleMs = 6000;
+    var tickMs = 2000, idleMs = 6000;
     var fineHover = w.matchMedia && w.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     function kids(rail) {
