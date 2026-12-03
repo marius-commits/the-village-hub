@@ -412,6 +412,46 @@
     .collage img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r);background:var(--sand)}
     .collage figcaption{margin-top:10px;font-size:16px;color:var(--ink-2)}
 
+
+    /* Stay packages + enquiry form */
+    #packages, #pkg-form{scroll-margin-top:calc(var(--hdr) + 16px)}
+    .pkgs{background:var(--cream)}
+    .pkgs-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;margin:22px auto 0;max-width:720px;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--ink);font-size:16px;text-align:center}
+    .pkgs-note a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
+    .pkg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:36px}
+    .pkg{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
+    @media(hover:hover){.pkg:hover{transform:translateY(-4px);box-shadow:0 24px 50px -28px rgba(0,0,0,.35)}}
+    .pkg .ph{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--sand)}
+    .pkg .ph img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+    @media(hover:hover){.pkg:hover .ph img{transform:scale(1.04)}}
+    .pkg .bd{padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
+    .pkg h3{display:flex;align-items:center;gap:10px;font-size:26px;line-height:1.15}
+    .pkg .from{margin:0;font:600 13px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--olive-d)}
+    .pkg .price{margin:0;font:600 clamp(28px,3vw,34px)/1 var(--serif);color:var(--ink)}
+    .pkg .each{margin:0;font-size:14px;color:var(--ink-2)}
+    .pkg ul{margin:4px 0 0;padding:0 0 0 18px;color:var(--ink-2);font-size:15px;line-height:1.45;flex:1}
+    .pkg li{margin:0 0 6px}
+    .pkg .btn{margin-top:12px;align-self:flex-start;min-height:44px}
+    .pkgs-foot{margin:22px auto 0;max-width:720px;text-align:center;font-size:14px;color:var(--ink-2)}
+    .pkg-box{margin-top:48px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 28px 32px;box-shadow:0 18px 40px -30px rgba(43,47,34,.4)}
+    .pkg-box h3{font-size:clamp(26px,3vw,34px);margin:8px 0 8px}
+    .pkg-box .lede{margin:0 0 22px;color:var(--ink-2);font-size:16px;max-width:640px}
+    .pkg-box .lede a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
+    .pkg-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+    .pkg-fields .full{grid-column:1/-1}
+    .pkg-fields label{display:flex;flex-direction:column;gap:6px;font:600 13px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+    .pkg-fields input,.pkg-fields select,.pkg-fields textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--cream);color:var(--ink);font:400 16px/1.4 var(--sans)}
+    .pkg-fields textarea{min-height:120px;resize:vertical}
+    .pkg-fields input:focus,.pkg-fields select:focus,.pkg-fields textarea:focus{outline:3px solid #C9B26B;outline-offset:2px;border-color:var(--gold)}
+    .pkg-fields .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:6px}
+    .pkg-hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+    .pkg-thanks{margin:0;padding:28px 8px;text-align:center}
+    .pkg-thanks h3{margin:10px 0 8px}
+    .pkg-thanks p{margin:0 auto;max-width:520px;color:var(--ink-2)}
+    .pkg-thanks a{color:var(--olive-d);font-weight:600;text-underline-offset:3px}
+    .pkg-error{margin:0;color:var(--wine);font-size:15px}
+    @media(max-width:900px){.pkg-grid{grid-template-columns:1fr 1fr}}
+
     /* ---- Mobile first (phones, 390px and up to tablet) ---- */
     @media(max-width:760px){
       :root{--hdr:64px}
@@ -503,6 +543,14 @@
       .pop .card{padding:36px 22px 24px}
       .pop .btn{width:100%;min-height:52px}
       .pop .code,.pop .pending,.pop .no{font-size:16px}
+
+      .pkg-grid{grid-template-columns:1fr;gap:16px;margin-top:24px}
+      .pkg .bd{padding:16px 16px 18px}
+      .pkg h3{font-size:24px}
+      .pkg-box{margin-top:32px;padding:20px 16px calc(24px + var(--barh) + env(safe-area-inset-bottom,0px));border-radius:16px}
+      .pkg-fields{grid-template-columns:1fr;gap:14px}
+      .pkg-fields .actions .btn{width:100%}
+      .pkgs-note{font-size:16px;padding:14px 14px}
     }
 
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv,.clip img{opacity:1!important;translate:none!important;scale:none!important;clip-path:none!important}.zoom img,.px{scale:none!important}}
@@ -521,6 +569,7 @@
       </a>
       <nav class="nav" aria-label="Main">
         <a class="l" href="#suites">Suites</a>
+        <a class="l" href="#packages">Packages</a>
         <a class="l" href="#estate">The estate</a>
         <a class="l" href="#nearby">Nearby</a>
         <a class="l" href="#reviews">Reviews</a>
@@ -696,7 +745,7 @@
       <div class="wrap rv">
         <div class="eyebrow">Book direct and save</div>
         <h2>Our best rate is always on this website</h2>
-        <p>Book directly with us for the best available rate and instant confirmation.</p>
+        <p>Book directly with us for the best available rate and instant confirmation. Looking for a week, a month or a work-and-stay rate? <a href="#packages">Enquire about a package</a>.</p>
         <a class="btn btn-primary" data-book="band" href="https://book.nightsbridge.com/39429" target="_blank" rel="noopener">Book now</a>
         <p class="stay-min">Two-night minimum. Need one night? Contact Francois on <a href="tel:+27721900939">072 190 0939</a> or <a href="https://wa.me/27721900939" target="_blank" rel="noopener">WhatsApp</a>.</p>
       </div>
@@ -769,6 +818,157 @@
               <img src="/images/stay/hub-boardroom-1600.webp" srcset="/images/stay/hub-boardroom-800.webp 800w, /images/stay/hub-boardroom-1600.webp 1600w" sizes="(max-width:760px) 78vw, 360px" width="1600" height="900" loading="lazy" decoding="async" alt="The Village Boardroom, with a long wooden table, hexagonal wall panels and a large TV">
               <span class="lbl"><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="5" y="9" width="14" height="6.2" rx="1"/><path d="M8 9V7.2M12 9V7.2M16 9V7.2M8 15.2v1.8M12 15.2v1.8M16 15.2v1.8"/></svg></span> Boardroom</span>
             </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAY PACKAGES: weekly, monthly and work-and-stay — enquire with us (not on NightsBridge yet) -->
+    <section id="packages" class="pkgs" aria-label="Stay packages">
+      <div class="wrap">
+        <div class="center rv">
+          <div class="eyebrow">Stay packages</div>
+          <h2>Week, month and work &amp; stay</h2>
+          <p class="lead">Longer stays and desk-and-suite rates, booked directly with us.</p>
+        </div>
+        <div class="pkgs-note rv">
+          <span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 19V9.5L12 4l8 5.5V19"/><path d="M9 19v-6h6v6"/></svg></span>
+          <p style="margin:0"><strong>Book these directly with us — contact us.</strong> They are not bookable on the online form yet. Enquire below or email <a href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+        </div>
+
+        <div class="pkg-grid">
+          <article class="pkg rv">
+            <div class="ph"><img src="/images/stay/suite-sol-1400.webp" srcset="/images/stay/suite-sol-800.webp 800w, /images/stay/suite-sol-1400.webp 1400w" sizes="(max-width:760px) 100vw, (max-width:900px) 50vw, 380px" width="1448" height="1086" loading="lazy" decoding="async" alt="Sol suite, with warm light and a quiet living space"></div>
+            <div class="bd">
+              <h3><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 6V4.5M16 6V4.5M4 11h16"/></svg></span> Week Stay</h3>
+              <p class="from">From</p>
+              <p class="price">R8,925</p>
+              <p class="each">for 7 nights · R1,275 per night</p>
+              <ul>
+                <li>7 nights in any suite</li>
+                <li>A mid-week suite refresh</li>
+              </ul>
+              <a class="btn btn-outline" href="#pkg-form" data-package="Week Stay">Enquire</a>
+            </div>
+          </article>
+
+          <article class="pkg rv">
+            <div class="ph"><img src="/images/stay/suite-slate-1400.webp" srcset="/images/stay/suite-slate-800.webp 800w, /images/stay/suite-slate-1400.webp 1400w" sizes="(max-width:760px) 100vw, (max-width:900px) 50vw, 380px" width="1536" height="1152" loading="lazy" decoding="async" alt="Slate suite, a calm space for a midweek stay"></div>
+            <div class="bd">
+              <h3><span class="ico ico-wine" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="7" width="17" height="12" rx="1.6"/><path d="M8 7V5.2M16 7V5.2M3.5 11.5h17"/></svg></span> Corporate Weekday</h3>
+              <p class="from">From</p>
+              <p class="price">R1,350</p>
+              <p class="each">per night, Sunday to Thursday</p>
+              <ul>
+                <li>Two-night minimum</li>
+                <li>Midweek stays for visiting colleagues and company bookings</li>
+              </ul>
+              <a class="btn btn-outline" href="#pkg-form" data-package="Corporate Weekday">Enquire</a>
+            </div>
+          </article>
+
+          <article class="pkg rv">
+            <div class="ph"><img src="/images/stay/suite-olive-1400.webp" srcset="/images/stay/suite-olive-800.webp 800w, /images/stay/suite-olive-1400.webp 1400w" sizes="(max-width:760px) 100vw, (max-width:900px) 50vw, 380px" width="1536" height="1152" loading="lazy" decoding="async" alt="Olive suite, a comfortable room for a longer stay"></div>
+            <div class="bd">
+              <h3><span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 19V9.5L12 4l8 5.5V19"/><path d="M9 19v-6h6v6"/></svg></span> Room Month</h3>
+              <p class="from">From</p>
+              <p class="price">R35,000</p>
+              <p class="each">for 28 nights · R1,250 per night</p>
+              <ul>
+                <li>28 nights in any suite, room only</li>
+                <li>About four cleans included</li>
+              </ul>
+              <a class="btn btn-outline" href="#pkg-form" data-package="Room Month">Enquire</a>
+            </div>
+          </article>
+
+          <article class="pkg rv">
+            <div class="ph"><img src="/images/stay/hub-hotdesk-1600.webp" srcset="/images/stay/hub-hotdesk-800.webp 800w, /images/stay/hub-hotdesk-1600.webp 1600w" sizes="(max-width:760px) 100vw, (max-width:900px) 50vw, 380px" width="1600" height="900" loading="lazy" decoding="async" alt="The open hot-desk floor at The Village Hub, upstairs in The Foundry"></div>
+            <div class="bd">
+              <h3><span class="ico ico-sage" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="3.5" y="4.5" width="17" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/></svg></span> Work Week</h3>
+              <p class="from">From</p>
+              <p class="price">R9,845</p>
+              <p class="each">for 7 nights, desk included</p>
+              <ul>
+                <li>7 nights in any suite, with a mid-week refresh</li>
+                <li>A 5-day Village Hub desk pass (any hot desk, weekdays) upstairs in The Foundry</li>
+                <li>20% off boardroom hire during your stay</li>
+              </ul>
+              <a class="btn btn-outline" href="#pkg-form" data-package="Work Week">Enquire</a>
+            </div>
+          </article>
+
+          <article class="pkg rv">
+            <div class="ph"><img src="/images/stay/hub-atrium-1600.webp" srcset="/images/stay/hub-atrium-800.webp 800w, /images/stay/hub-atrium-1600.webp 1600w" sizes="(max-width:760px) 100vw, (max-width:900px) 50vw, 380px" width="1600" height="900" loading="lazy" decoding="async" alt="The Foundry atrium, with The Village Hub coworking mezzanine above"></div>
+            <div class="bd">
+              <h3><span class="ico ico-terra" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 19V9.5L12 4l8 5.5V19"/><path d="M9 19v-6h6v6"/><path d="M3.5 19h17"/></svg></span> Work &amp; Stay Month</h3>
+              <p class="from">From</p>
+              <p class="price">R30,800</p>
+              <p class="each">for 28 nights · R1,100 per night, all in</p>
+              <ul>
+                <li>28 nights in any suite, with weekly suite refreshes</li>
+                <li>Village Local weekday desk membership at The Village Hub — the desk is included, not added on</li>
+                <li>20% off boardroom hire during your stay</li>
+              </ul>
+              <a class="btn btn-outline" href="#pkg-form" data-package="Work &amp; Stay Month">Enquire</a>
+            </div>
+          </article>
+
+          <article class="pkg rv">
+            <div class="ph"><img src="/images/stay/foundry-corridor-1600.webp" srcset="/images/stay/foundry-corridor-800.webp 800w, /images/stay/foundry-corridor-1600.webp 1600w" sizes="(max-width:760px) 100vw, (max-width:900px) 50vw, 380px" width="1600" height="900" loading="lazy" decoding="async" alt="The corridor inside The Foundry, home to The Village Stay and The Village Hub"></div>
+            <div class="bd">
+              <h3><span class="ico ico-gold" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="8" y="5.2" width="8" height="5.4" rx=".8"/><path d="M12 10.6V13M4.5 13h15M6 13v5.5M18 13v5.5M9 20.5c0-2.2 1.4-3.4 3-3.4s3 1.2 3 3.4"/></svg></span> Resident Month</h3>
+              <p class="from">From</p>
+              <p class="price">R31,375</p>
+              <p class="each">for 28 nights, dedicated desk included</p>
+              <ul>
+                <li>Everything in Work &amp; Stay Month</li>
+                <li>Village Resident dedicated desk instead of Village Local — a reserved desk you can leave a monitor on</li>
+              </ul>
+              <a class="btn btn-outline" href="#pkg-form" data-package="Resident Month">Enquire</a>
+            </div>
+          </article>
+        </div>
+        <p class="pkgs-foot">Prices are from, in South African rand and include VAT, and are subject to availability. Short stays can still be booked online.</p>
+
+        <div class="pkg-box rv" id="pkg-form-wrap">
+          <div class="eyebrow">Contact us</div>
+          <h3>Enquire about a package</h3>
+          <p class="lede">Tell us when you’d like to stay and which package you have in mind. We’ll reply from <a href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+          <form id="pkg-form" name="stay-packages" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/accommodation">
+            <input type="hidden" name="form-name" value="stay-packages">
+            <input type="hidden" name="subject" value="Village Stay package enquiry (%{submissionId})">
+            <p class="pkg-hp"><label>Don’t fill this out <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+            <div class="pkg-fields">
+              <label>Name <input type="text" name="name" autocomplete="name" required></label>
+              <label>Email <input type="email" name="email" autocomplete="email" required></label>
+              <label>Mobile <input type="tel" name="mobile" autocomplete="tel" required></label>
+              <label>Package
+                <select name="package" required>
+                  <option value="" disabled selected>Please choose</option>
+                  <option value="Week Stay">Week Stay</option>
+                  <option value="Corporate Weekday">Corporate Weekday</option>
+                  <option value="Room Month">Room Month</option>
+                  <option value="Work Week">Work Week</option>
+                  <option value="Work &amp; Stay Month">Work &amp; Stay Month</option>
+                  <option value="Resident Month">Resident Month</option>
+                  <option value="Custom request / other">Custom request / other</option>
+                </select>
+              </label>
+              <label>Arrival date <input type="date" name="arrival" required></label>
+              <label>Nights <input type="number" name="nights" min="1" max="90" inputmode="numeric"></label>
+              <label>Guests <input type="number" name="guests" min="1" max="10" inputmode="numeric"></label>
+              <label class="full">Message / request <textarea name="message" rows="5" placeholder="Dates, which suite you prefer, or anything else we should know."></textarea></label>
+              <div class="actions">
+                <button class="btn btn-primary" type="submit">Send enquiry</button>
+                <p class="pkg-error" id="pkg-error" hidden>Something went wrong. Please try again, or email <a href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+              </div>
+            </div>
+          </form>
+          <div class="pkg-thanks" id="pkg-thanks" hidden>
+            <span class="ico ico-olive" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+            <h3>Thank you — we’ve received your enquiry</h3>
+            <p>We’ll be in touch shortly from <a href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
           </div>
         </div>
       </div>
@@ -878,6 +1078,7 @@
       <nav aria-label="Footer">
         <a href="https://book.nightsbridge.com/39429" data-book="footer" target="_blank" rel="noopener">Book now</a>
         <a href="/">The Village Hub</a>
+        <a href="#packages">Packages</a>
         <a href="/work-and-stay-stellenbosch">Work &amp; stay</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
@@ -1176,6 +1377,40 @@
     autoSlideRail('.suites', '.suite');
     autoSlideRail('.quotes', '.q');
     autoSlideRail('.hub-photos', '.hub-photo');
+
+    /* ---- Stay package enquiry (Netlify Forms, in-page thank-you) ---- */
+    (function(){
+      var form=d.getElementById('pkg-form'); if(!form) return;
+      var thanks=d.getElementById('pkg-thanks');
+      var err=d.getElementById('pkg-error');
+      d.querySelectorAll('[data-package]').forEach(function(a){
+        a.addEventListener('click', function(){
+          var sel=form.querySelector('[name="package"]');
+          if(sel) sel.value=a.getAttribute('data-package');
+        });
+      });
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        if(err) err.hidden=true;
+        var btn=form.querySelector('[type=submit]');
+        if(btn){ btn.disabled=true; }
+        fetch('/accommodation', {
+          method:'POST',
+          headers:{'Content-Type':'application/x-www-form-urlencoded'},
+          body:new URLSearchParams(new FormData(form)).toString()
+        }).then(function(res){
+          if(!res.ok) throw new Error('submit');
+          form.hidden=true;
+          var lede=form.parentNode && form.parentNode.querySelector('.lede');
+          if(lede) lede.hidden=true;
+          if(thanks){ thanks.hidden=false; thanks.setAttribute('tabindex','-1'); thanks.focus({preventScroll:true}); }
+        }).catch(function(){
+          if(btn) btn.disabled=false;
+          if(err) err.hidden=false;
+        });
+      });
+    })();
+
     /* ---- Booking-intent tracking ---- */
     function track(action,label){ try{ if(typeof w.gtag==='function') w.gtag('event',action,{event_category:'village_stay',event_label:label}); }catch(e){} }
     d.addEventListener('click',function(e){ var a=e.target.closest('[data-book]'); if(a) track('book_now_click',a.getAttribute('data-book')); });
