@@ -99,7 +99,17 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/vh.css?v=8">
-  <style>.vh-page h1,.vh-page h2{font-family:var(--vh-display);font-weight:600;letter-spacing:-.015em}.vh-page h3{font-family:var(--vh-display);font-weight:600}.vh-page{font-family:var(--vh-sans)}</style>
+  <style>
+.vh-page h1,.vh-page h2{font-family:var(--vh-display);font-weight:600;letter-spacing:-.015em}
+.vh-page h3{font-family:var(--vh-display);font-weight:600}
+.vh-page{font-family:var(--vh-sans)}
+#stay-work{scroll-margin-top:90px}
+.sw-calc{margin:0;font-size:14px;line-height:1.55;color:#4a3f33}
+.sw-calc dt{font-weight:600;margin-top:.55rem}
+.sw-calc dt:first-child{margin-top:0}
+.sw-calc dd{margin:0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
 </head>
 <body class="font-sans antialiased text-gray-800 overflow-x-hidden">
 <div data-vh-nav></div>
@@ -113,6 +123,7 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 <p class="mt-5 text-lg text-gray-700">Two professional boardrooms at The Village Hub: the executive <strong>Village Boardroom</strong> (12 seats, R390/hour) for board meetings, investor pitches and strategy sessions &mdash; or the <strong>Village Chamber</strong> (10 seats, R350/hour) for team strategy days and workshops. Bigger group? On <a href="#saturday-events" class="underline text-[#6B4423]">Saturdays the open-plan floor</a> holds up to 50&ndash;60 people in the fixed desk layout. See <a href="/event-space-stellenbosch" class="underline text-[#6B4423]">venue hire Stellenbosch</a>.</p>
 <div class="mt-8 flex flex-col sm:flex-row gap-3">
 <a href="#book" class="btn-sage px-6 py-3 rounded-md text-base font-semibold text-center sm:flex-1">Book</a>
+<a href="#stay-work" class="px-6 py-3 rounded-md text-base font-semibold text-center text-[#8B5A2B] border border-[#8B5A2B] hover:bg-white sm:flex-1">Stay &amp; work</a>
 <a href="#enquire" class="px-6 py-3 rounded-md text-base font-semibold text-center text-[#8B5A2B] border border-[#8B5A2B] hover:bg-white sm:flex-1">Enquire</a>
 </div>
 <p class="mt-3 text-sm"><a href="https://members.villagehub.co.za/suite/organizations/e54f9f0c-df10-4943-aadc-fd378c74bd11/rooms" class="text-[#6B4423] underline">Members: book in the app</a></p>
@@ -245,6 +256,115 @@ html, body { overflow-x: hidden; max-width: 100vw; }
 </article>
 </div>
 <p class="text-center text-sm text-gray-500 mt-8">Half-day, full-day and conference packages priced on application. <a class='text-[#8A9A5B] underline' href='/meeting-rooms-stellenbosch'>Smaller meeting? See the Village Den (4-seater)</a></p>
+</div>
+</section>
+
+
+<!-- STAY & WORK: accommodation add-on, 20% off boardroom hire -->
+<section id="stay-work" class="py-16 bg-white">
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+  <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">The Village Stay</p>
+  <h2 class="text-3xl font-extrabold text-gray-900 mt-2 mb-3">Stay &amp; work</h2>
+  <p class="text-lg text-gray-800"><strong>Staying over? Book accommodation with us and get 20% off your boardroom booking.</strong> The Village Stay’s five boutique suites are in The Foundry, the same building as the boardrooms, on the Nooitgedacht Village estate.</p>
+  <p class="mt-3 text-sm text-gray-600">These stays are booked directly with us. Enquire below, see all packages on the <a class="text-[#8A9A5B] underline" href="/accommodation#packages">Stay packages</a> page, or email <a class="text-[#8A9A5B] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+
+  <div class="grid sm:grid-cols-2 gap-4 mt-8">
+    <article class="rounded-2xl border border-[#E8D9C5] bg-[#FAF8F6] p-5">
+      <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">Village Chamber · 10 seats</p>
+      <h3 class="text-2xl text-[#6B4423] mt-1 mb-2">A night + an hour</h3>
+      <p class="text-3xl font-semibold text-gray-900 leading-none">From R1,672</p>
+      <p class="text-sm text-gray-600 mt-1">incl. VAT, for one night plus one hour in the Chamber</p>
+      <dl class="sw-calc mt-4">
+        <dt>Village Chamber (list)</dt>
+        <dd>R350 an hour excl. VAT (R402.50 incl. VAT)</dd>
+        <dt>20% off the room hire</dt>
+        <dd>R280 excl. VAT = <strong>R322 incl. VAT</strong> an hour</dd>
+        <dt>Accommodation, from</dt>
+        <dd>From R1,350 incl. VAT a night</dd>
+        <dt>Together</dt>
+        <dd>R322 + R1,350 = <strong>from R1,672 incl. VAT</strong></dd>
+      </dl>
+    </article>
+
+    <article class="rounded-2xl border border-[#E8D9C5] bg-[#FAF8F6] p-5">
+      <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">Village Boardroom · 12 seats</p>
+      <h3 class="text-2xl text-[#6B4423] mt-1 mb-2">A night + an hour</h3>
+      <p class="text-3xl font-semibold text-gray-900 leading-none">From R1,708.80</p>
+      <p class="text-sm text-gray-600 mt-1">incl. VAT, for one night plus one hour in the Boardroom</p>
+      <dl class="sw-calc mt-4">
+        <dt>Village Boardroom (list)</dt>
+        <dd>R390 an hour excl. VAT (R448.50 incl. VAT)</dd>
+        <dt>20% off the room hire</dt>
+        <dd>R312 excl. VAT = <strong>R358.80 incl. VAT</strong> an hour</dd>
+        <dt>Accommodation, from</dt>
+        <dd>From R1,350 incl. VAT a night</dd>
+        <dt>Together</dt>
+        <dd>R358.80 + R1,350 = <strong>from R1,708.80 incl. VAT</strong></dd>
+      </dl>
+    </article>
+  </div>
+  <p class="text-xs text-gray-500 mt-4">Boardroom list prices are the published hourly rates, excluding 15% VAT; stay rates include VAT. The room rate is a “from” figure; final rates depend on dates and are subject to availability. Short stays usually have a two-night minimum. Half-day, full-day and conference hire is quoted on application — the same 20% off applies to that quote when you book accommodation with us.</p>
+
+  <div class="mt-8 pt-6 border-t border-[#E8D9C5]">
+    <h3 class="text-2xl font-extrabold text-gray-900 mb-2">Enquire about Stay &amp; boardroom</h3>
+    <p class="text-sm text-gray-600 mb-5">We’ll reply from <a class="text-[#8A9A5B] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>. You can also browse every stay package on the <a class="text-[#8A9A5B] underline" href="/accommodation#packages">accommodation page</a>.</p>
+    <form id="stay-work-form" name="stay-packages" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/boardroom-hire-stellenbosch">
+      <input type="hidden" name="form-name" value="stay-packages">
+      <input type="hidden" name="subject" value="Village Stay package enquiry (%{submissionId})">
+      <p class="hp"><label>Don’t fill this out <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-name">Name</label>
+          <input class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-name" type="text" name="name" autocomplete="name" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-email">Email</label>
+          <input class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-email" type="email" name="email" autocomplete="email" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-mobile">Mobile</label>
+          <input class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-mobile" type="tel" name="mobile" autocomplete="tel" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-package">Package</label>
+          <select class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-package" name="package" required>
+            <option value="Stay &amp; boardroom" selected>Stay &amp; boardroom</option>
+            <option value="Stay &amp; work (hot desk)">Stay &amp; work (hot desk)</option>
+            <option value="Week Stay">Week Stay</option>
+            <option value="Corporate Weekday">Corporate Weekday</option>
+            <option value="Room Month">Room Month</option>
+            <option value="Work Week">Work Week</option>
+            <option value="Work &amp; Stay Month">Work &amp; Stay Month</option>
+            <option value="Custom request / other">Custom request / other</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-arrival">Arrival date</label>
+          <input class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-arrival" type="date" name="arrival" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-nights">Nights</label>
+          <input class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-nights" type="number" name="nights" min="1" max="90" inputmode="numeric">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-guests">Guests</label>
+          <input class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-guests" type="number" name="guests" min="1" max="10" inputmode="numeric">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="sw-message">Message / request</label>
+          <textarea class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-[#8A9A5B] focus:ring-1 focus:ring-[#8A9A5B] outline-none" id="sw-message" name="message" rows="4" placeholder="Dates, which boardroom, how many hours, or anything else we should know."></textarea>
+        </div>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        <button class="btn-sage px-6 py-3 rounded-md font-semibold" type="submit">Send enquiry</button>
+        <a class="px-6 py-3 rounded-md font-semibold text-[#8B5A2B] border border-[#8B5A2B] hover:bg-white" href="/accommodation#packages">See stay packages</a>
+      </div>
+      <p id="sw-error" class="mt-3 text-sm text-red-700" hidden>Something went wrong. Please try again, or email <a class="underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+    </form>
+    <div id="sw-thanks" hidden>
+      <p class="mt-4 p-4 bg-white border border-[#8A9A5B] rounded-md text-gray-800"><strong>Thank you — we’ve received your enquiry.</strong> We’ll be in touch shortly from <a class="text-[#8A9A5B] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+    </div>
+  </div>
 </div>
 </section>
 
@@ -498,5 +618,31 @@ html, body { overflow-x: hidden; max-width: 100vw; }
   <a href="#enquire" class="flex-1 text-center px-4 py-3 rounded-md text-sm font-semibold border border-[#8B5A2B] text-[#8B5A2B]">Enquire</a>
   <a href="#book" class="flex-1 text-center px-4 py-3 rounded-md text-sm font-semibold btn-sage">Book</a>
 </div>
+
+<script>
+(function(){
+  var form=document.getElementById('stay-work-form'); if(!form) return;
+  var thanks=document.getElementById('sw-thanks');
+  var err=document.getElementById('sw-error');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    if(err) err.hidden=true;
+    var btn=form.querySelector('[type=submit]');
+    if(btn) btn.disabled=true;
+    fetch('/boardroom-hire-stellenbosch', {
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams(new FormData(form)).toString()
+    }).then(function(res){
+      if(!res.ok) throw new Error('submit');
+      form.hidden=true;
+      if(thanks){ thanks.hidden=false; thanks.setAttribute('tabindex','-1'); thanks.focus({preventScroll:true}); }
+    }).catch(function(){
+      if(btn) btn.disabled=false;
+      if(err) err.hidden=false;
+    });
+  });
+})();
+</script>
 </body>
 </html>
