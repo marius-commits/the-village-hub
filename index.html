@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>Coworking Space &amp; Offices in Stellenbosch | The Village Hub</title>
-  <meta name="description" content="The Village Hub is Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks from R60/hr, private offices, boardroom hire, virtual office from R595, student study passes from R350 and boutique accommodation. Book a free tour." />
+  <meta name="description" content="The Village Hub is Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks from R60/hr, private offices, boardroom hire, virtual office from R595, student study passes from R350, plus boutique accommodation and stay packages. Book a free tour." />
   <meta name="author" content="The Village Hub" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="geo.region" content="ZA-WC" />
@@ -31,7 +31,7 @@
   <meta property="og:site_name" content="The Village Hub" />
   <meta property="og:url" content="https://www.villagehub.co.za/" />
   <meta property="og:title" content="Coworking Space in Stellenbosch | The Village Hub at Nooitgedacht" />
-  <meta property="og:description" content="Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks, private offices, boardrooms, virtual office, student study passes and boutique stays." />
+  <meta property="og:description" content="Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks, boardrooms, boutique accommodation and stay packages, virtual office and student study passes." />
   <meta property="og:image" content="https://www.villagehub.co.za/images/og/home-1200.jpg" />
   <meta property="og:image:secure_url" content="https://www.villagehub.co.za/images/og/home-1200.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
@@ -43,7 +43,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://www.villagehub.co.za/" />
   <meta name="twitter:title" content="Coworking Space in Stellenbosch | The Village Hub" />
-  <meta name="twitter:description" content="Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks, private offices, boardrooms, virtual office, student study passes and boutique stays." />
+  <meta name="twitter:description" content="Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks, boardrooms, boutique accommodation and stay packages, virtual office and student study passes." />
   <meta name="twitter:image" content="https://www.villagehub.co.za/images/og/home-1200.jpg" />
   <meta name="twitter:image:alt" content="Members working at hot desks under the timber trusses of The Village Hub, Stellenbosch" />
 
@@ -207,29 +207,100 @@
 
   <!-- Structured Data: Village Stay accommodation -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "LodgingBusiness",
-    "@id": "https://www.villagehub.co.za/accommodation#lodging",
-    "name": "The Village Stay",
-    "description": "Modern boutique studio suites at Nooitgedacht Village, Stellenbosch. Five individually styled suites with king/twin beds, kitchenette, walk-in shower, Smart TV and fibre Wi-Fi. Guests get 20% off Village Hub coworking.",
-    "url": "https://www.villagehub.co.za/accommodation",
-    "image": [
-      "https://www.villagehub.co.za/images/web/village-stay-suite-1.jpg",
-      "https://www.villagehub.co.za/images/web/village-stay-suite-2.jpg",
-      "https://www.villagehub.co.za/images/web/village-stay-bathroom.jpg"
-    ],
-    "parentOrganization": { "@id": "https://www.villagehub.co.za/#business" },
-    "address": { "@type": "PostalAddress", "streetAddress": "1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village", "addressLocality": "Stellenbosch", "addressRegion": "Western Cape", "postalCode": "7600", "addressCountry": "ZA" },
-    "geo": { "@type": "GeoCoordinates", "latitude": -33.8766828, "longitude": 18.8213637 },
-    "telephone": "+27878220802",
-    "email": "stay@villagehub.co.za",
-    "numberOfRooms": 5,
-    "petsAllowed": false,
-    "checkinTime": "14:00",
-    "checkoutTime": "10:00"
+{
+  "@context": "https://schema.org",
+  "@type": "LodgingBusiness",
+  "@id": "https://www.villagehub.co.za/accommodation#lodging",
+  "name": "The Village Stay",
+  "description": "Boutique accommodation in Stellenbosch at Nooitgedacht Village: five studio suites. Stay packages include Week Stay from R9,450, Corporate Weekday from R1,450 a night, and work-and-stay from R1,680 a day. Guests get 20% off Village Hub coworking.",
+  "url": "https://www.villagehub.co.za/accommodation",
+  "image": [
+    "https://www.villagehub.co.za/images/web/village-stay-suite-1.jpg",
+    "https://www.villagehub.co.za/images/web/village-stay-suite-2.jpg",
+    "https://www.villagehub.co.za/images/web/village-stay-bathroom.jpg"
+  ],
+  "parentOrganization": {
+    "@id": "https://www.villagehub.co.za/#business"
+  },
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village",
+    "addressLocality": "Stellenbosch",
+    "addressRegion": "Western Cape",
+    "postalCode": "7600",
+    "addressCountry": "ZA"
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": -33.8766828,
+    "longitude": 18.8213637
+  },
+  "telephone": "+27878220802",
+  "email": "stay@villagehub.co.za",
+  "numberOfRooms": 5,
+  "petsAllowed": false,
+  "checkinTime": "14:00",
+  "checkoutTime": "10:00",
+  "priceRange": "ZAR 1450 - ZAR 33000",
+  "offers": {
+    "@type": "AggregateOffer",
+    "name": "The Village Stay packages",
+    "priceCurrency": "ZAR",
+    "lowPrice": "1450",
+    "highPrice": "33000",
+    "offerCount": "5",
+    "url": "https://www.villagehub.co.za/accommodation#packages",
+    "availability": "https://schema.org/InStock",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Week Stay",
+        "price": "9450",
+        "priceCurrency": "ZAR",
+        "url": "https://www.villagehub.co.za/accommodation#packages",
+        "availability": "https://schema.org/InStock",
+        "description": "7 nights from R9,450 (R1,350 per night)."
+      },
+      {
+        "@type": "Offer",
+        "name": "Corporate Weekday",
+        "price": "1450",
+        "priceCurrency": "ZAR",
+        "url": "https://www.villagehub.co.za/accommodation#packages",
+        "availability": "https://schema.org/InStock",
+        "description": "From R1,450 a night, Sunday to Thursday, two-night minimum."
+      },
+      {
+        "@type": "Offer",
+        "name": "Room Month",
+        "price": "31000",
+        "priceCurrency": "ZAR",
+        "url": "https://www.villagehub.co.za/accommodation#packages",
+        "availability": "https://schema.org/InStock",
+        "description": "28 nights, room only, from R31,000."
+      },
+      {
+        "@type": "Offer",
+        "name": "Work Week",
+        "price": "10370",
+        "priceCurrency": "ZAR",
+        "url": "https://www.villagehub.co.za/accommodation#packages",
+        "availability": "https://schema.org/InStock",
+        "description": "7 nights plus a 5-day desk, from R10,370 including VAT."
+      },
+      {
+        "@type": "Offer",
+        "name": "Work & Stay Month",
+        "price": "33000",
+        "priceCurrency": "ZAR",
+        "url": "https://www.villagehub.co.za/accommodation#packages",
+        "availability": "https://schema.org/InStock",
+        "description": "28 nights plus a desk, from R33,000 including VAT."
+      }
+    ]
   }
-  </script>
+}
+</script>
 
     <!-- Tailwind (layout utilities) + shared Village Hub layer -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -358,7 +429,7 @@
         <a href="/hot-desk-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
           <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/hotdesks-2.jpg" alt="Hot desk coworking in Stellenbosch at The Village Hub" class="h-full w-full object-cover" loading="lazy" width="1672" height="941"></div>
           <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Hot Desks</h3><span class="text-sm font-semibold text-sagedeep">from R60/hr</span></div>
-            <p class="mt-2 text-ink/70">Drop in for an hour, a day or a month. Any seat, fast fibre, bottomless filter coffee and 36 desks of quiet, productive people.</p>
+            <p class="mt-2 text-ink/70">Drop in for an hour, a day or a month. Any seat, fast fibre, bottomless filter coffee and 36 desks of quiet, productive people. Staying over? Stay and work from R1,680 a day, with 20% off the desk.</p>
             <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">Hot desk plans &rarr;</span></p></div>
         </a>
         <a href="/private-offices-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
@@ -370,7 +441,7 @@
         <a href="/boardroom-hire-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
           <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12-seat boardroom hire in Stellenbosch" class="h-full w-full object-cover" loading="lazy" width="1600" height="900"></div>
           <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Boardrooms &amp; Meetings</h3><span class="text-sm font-semibold text-sagedeep">from R350/hr</span></div>
-            <p class="mt-2 text-ink/70">The 12-seat Village Boardroom and 10-seat Village Chamber, both with screens, whiteboards and video-call-ready setups. By the hour or the day.</p>
+            <p class="mt-2 text-ink/70">The 12-seat Village Boardroom and 10-seat Village Chamber, both with screens, whiteboards and video-call-ready setups. By the hour or the day. Meet &amp; Stay adds a suite and 20% off the boardroom.</p>
             <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">Book a room &rarr;</span></p></div>
         </a>
         <a href="/virtual-office-stellenbosch" data-tilt="7" class="group img-zoom relative block overflow-hidden rounded-2xl bg-linen shadow-soft">
@@ -649,7 +720,7 @@
         <div class="lg:col-span-5 reveal">
           <p class="eyebrow text-sage">The Village Stay &middot; a Village Hub sister brand</p>
           <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Stay where you work.</h2>
-          <p class="mt-5 text-lg text-ink/70 leading-relaxed">Five boutique studio suites steps from your desk, for visiting founders, teams on an offsite and remote workers who want a working week that feels like a soft escape. King or twin beds, kitchenette, walk-in shower, Smart TV and fibre.</p>
+          <p class="mt-5 text-lg text-ink/70 leading-relaxed">Five boutique studio suites steps from your desk, for visiting founders, teams on an offsite and remote workers who want a working week that feels like a soft escape. King or twin beds, kitchenette, walk-in shower, Smart TV and fibre. Stay packages include a Week Stay from R9,450, Corporate Weekday from R1,450 a night, and work and stay from R1,680 a day.</p>
           <ul class="mt-6 space-y-2.5 text-ink/80">
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>20% off Village Hub coworking while you stay</li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>The Village Table restaurant downstairs, gym and trails on the estate</li>
@@ -657,8 +728,11 @@
           </ul>
           <div class="mt-8 flex flex-wrap gap-3">
             <a href="/accommodation" class="btn btn-bark">View suites &amp; rates</a>
-            <a href="/work-and-stay-stellenbosch" class="btn btn-outline btn-sm">Work-and-stay guide</a>
+            <a href="/accommodation#packages" class="btn btn-outline btn-sm">Stay packages</a>
+            <a href="/hot-desk-stellenbosch#stay-work" class="btn btn-outline btn-sm">Stay &amp; work</a>
+            <a href="/boardroom-hire-stellenbosch#stay-work" class="btn btn-outline btn-sm">Meet &amp; Stay</a>
           </div>
+          <p class="mt-4 text-sm text-ink/70"><a href="/work-and-stay-stellenbosch" class="underline underline-offset-4">Work-and-stay guide</a></p>
         </div>
         <div class="lg:col-span-7 reveal">
           <div class="grid grid-cols-3 gap-3 sm:gap-4">
