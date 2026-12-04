@@ -8,7 +8,7 @@
 
   function logoSVG(cls) {
     return '<svg class="vh-tree ' + (cls || '') + '" viewBox="0 0 512 512" aria-hidden="true" focusable="false">' +
-      (cls === 'vh-tree--nav' ? '<rect class="vh-tree__bg" width="512" height="512" fill="#FFFBF2"/>' : '') +
+      (cls === 'vh-tree--nav' ? '<rect class="vh-tree__bg" width="512" height="512" fill="#fff"/>' : '') +
       '<g class="vh-tree__sway">' +
       '<circle class="vh-tree__ring" cx="258.1" cy="254.7" r="223.8" pathLength="1"/>' +
       '<g class="vh-tree__grow"><path fill="currentColor" fill-rule="evenodd" d="' + TREE + '"/></g>' +
@@ -227,16 +227,15 @@
     ul.classList.add('vh-fan');
     var lis = [].slice.call(ul.children);
     // deck pose: every row gathers at the list's centre, alternating sides and tilts (layout offsets only)
-    var tilt = [-7, 5, -4, 6, -5.5, 3.5], side = [-14, 18, -22, 24, -12, 10];
     function deck() {
-      var mid = ul.clientHeight / 2, y = 0;
+      var midX = ul.clientWidth / 2, midY = ul.clientHeight / 2;
       lis.forEach(function (li, i) {
-        var c = y + li.offsetHeight / 2 - mid;
-        y += li.offsetHeight;
-        var k = i - (lis.length - 1) / 2; // -2.5 .. 2.5
-        li.style.setProperty('--fy', Math.round(-c + k * 36 - 36) + 'px');
-        li.style.setProperty('--fx', Math.round(k * 9) + 'px');
-        li.style.setProperty('--fr', (k * 2.6).toFixed(1) + 'deg');
+        var k = i - (lis.length - 1) / 2;
+        var cx = li.offsetLeft + li.offsetWidth / 2 - midX;
+        var cy = li.offsetTop + li.offsetHeight / 2 - midY;
+        li.style.setProperty('--fx', Math.round(-cx * 0.55) + 'px');
+        li.style.setProperty('--fy', Math.round(-cy * 0.7 - 24) + 'px');
+        li.style.setProperty('--fr', (k * 3.2).toFixed(1) + 'deg');
         li.style.zIndex = String(lis.length - i);
       });
     }
