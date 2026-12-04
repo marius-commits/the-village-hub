@@ -893,7 +893,7 @@
           entries.forEach(function (en) {
             en.target.setAttribute('data-vh-help-hit', en.isIntersecting ? '1' : '0');
           });
-          lift = targets.some(function (node) { return node.getAttribute('data-vh-help-hit') === '1'; });
+          var lift = targets.some(function (node) { return node.getAttribute('data-vh-help-hit') === '1'; });
           box.classList.toggle('vh-help--lift', lift);
         }, { rootMargin: '0px 0px -55% 0px' });
         targets.forEach(function (node) { ioHelp.observe(node); });
