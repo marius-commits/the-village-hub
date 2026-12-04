@@ -18,15 +18,9 @@
   /* ---------- animated logo: header + hero ---------- */
   function logos() {
     var trees = [];
-    var img = d.querySelector('.vh-nav__brand img');
-    if (img) {
-      var holder = d.createElement('span');
-      holder.innerHTML = logoSVG('vh-tree--nav');
-      var svg = holder.firstChild;
-      svg.setAttribute('width', '46'); svg.setAttribute('height', '46');
-      img.replaceWith(svg);
-      trees.push(svg);
-    }
+    // Keep the painted header mark. Swapping it for an SVG re-rendered the header.
+    var navTree = d.querySelector('.vh-nav__brand .vh-tree');
+    if (navTree) trees.push(navTree);
     var hero = d.getElementById('top');
     var emblem = hero ? hero.querySelector('.vh-hero-tree') : null;
     if (hero && !emblem) {
@@ -81,7 +75,10 @@
 
   /* ---------- drifting background ---------- */
   function background() {
-    var sels = ['#your-desk-2027', '#finder', '#gallery', '#spaces', '#stay', '.hd-space', '#reviews', '#faq', '#interest', '.vh-ticker.bg-cream'];
+    var mobileBg = w.matchMedia && w.matchMedia('(max-width: 1023px)').matches;
+    var sels = mobileBg
+      ? ['#finder', '#reviews', '#interest']
+      : ['#your-desk-2027', '#finder', '#gallery', '#spaces', '#stay', '.hd-space', '#reviews', '#faq', '#interest', '.vh-ticker.bg-cream'];
     var els = [];
     sels.forEach(function (s) { d.querySelectorAll(s).forEach(function (e) { e.classList.add('vh-fx-bg'); els.push(e); }); });
     if ('IntersectionObserver' in w) {
@@ -93,6 +90,14 @@
     d.addEventListener('visibilitychange', function () {
       d.documentElement.classList.toggle('vh-fx-hidden', d.hidden);
     });
+    // Pause ticker tracks while they are off screen.
+    var tickers = d.querySelectorAll('.vh-ticker');
+    if (tickers.length && 'IntersectionObserver' in w) {
+      var tio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { en.target.classList.toggle('is-off', !en.isIntersecting); });
+      }, { rootMargin: '40px 0px' });
+      tickers.forEach(function (tk) { tio.observe(tk); });
+    }
     // pointer nudges the pattern gently — desktop only (touch scroll fires pointermove)
     if (!reduced && fine) {
       var px = 0, py = 0, raf = 0;
@@ -161,16 +166,16 @@
       ctx.rotate(p.rot);
       var s = p.s;
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.col;
-      ctx.beginPath();
-      ctx.moveTo(0, -s);
-      ctx.quadraticCurveTo(s * .75, -s * .25, 0, s);
-      ctx.quadraticCurveTo(-s * .75, -s * .25, 0, -s);
-      ctx.fill();
-      ctx.globalAlpha = alpha * .55;
-      ctx.strokeStyle = '#F8F1E5';
-      ctx.lineWidth = .8;
-      ctx.beginPath(); ctx.moveTo(0, -s * .8); ctx.lineTo(0, s * 1.15); ctx.stroke();
+      if (sprite.complete && sprite.naturalWidth) {
+        ctx.drawImage(sprite, -s, -s, s * 2, s * 2);
+      } else {
+        ctx.fillStyle = p.col;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.quadraticCurveTo(s * .75, -s * .25, 0, s);
+        ctx.quadraticCurveTo(-s * .75, -s * .25, 0, -s);
+        ctx.fill();
+      }
       ctx.restore();
     }
     function frame(t) {
@@ -225,16 +230,17 @@
       }, 160);
     }, { passive: true });
 
-    // taps / clicks: short burst only, then the loop stops itself
+    // leaves only on gold/sage buttons, max 4, drawn from a pre-rendered sprite
+    var sprite = new Image();
+    sprite.src = '/assets/vh-leaf-sprite.webp';
     d.addEventListener('pointerdown', function (e) {
-      if (e.target.closest && e.target.closest('input, textarea, select, .vh-lightbox')) return;
-      var n = e.pointerType === 'touch' ? 6 : 8;
-      if (mobile && parts.length > 8) return;
-      bloom(e.clientX, e.clientY, n);
+      var btn = e.target.closest && e.target.closest('.btn-gold, .btn-sage');
+      if (!btn) return;
+      bloom(e.clientX, e.clientY, 4);
     }, { passive: true });
 
-    // desktop cursor trail: a leaf now and then
-    if (fine) {
+    // no cursor trail
+    if (false && fine) {
       var lx = -999, ly = -999, lt = 0;
       w.addEventListener('pointermove', function (e) {
         if (e.pointerType && e.pointerType !== 'mouse') return;
@@ -353,19 +359,13 @@
   }
 
   function fan() {
-    var ul = d.querySelector('#spaces .hd-offer');
-    if (!ul || reduced) return;
-    var lis = [].slice.call(ul.children);
-    poseRandom(lis, 1);
-    ul.classList.add('vh-fan');
-    if (mobileMotion) oneShot(ul);
-    else scrubber(ul, lis);
+    /* Offerings use CSS scroll-driven vine rows (vhRowIn). No JS pose or scroll scrub. */
   }
 
 
   /* ---------- plan finder: same scroll-scrubbed random entrance on step-one options ---------- */
   function planFly() {
-    if (reduced) return;
+    if (reduced || mobileMotion) return;
     var root = d.querySelector('#finder [data-plan-finder]') || d.querySelector('[data-plan-finder]');
     if (!root) return;
     var stop = null;
@@ -385,6 +385,28 @@
     }
   }
 
-  function init() { logos(); background(); leaves(); fan(); planFly(); }
+  /* header emblem rustles once when the interest form or plan finder succeeds */
+  function rustleOnSuccess() {
+    if (reduced || !('MutationObserver' in w)) return;
+    var done = false;
+    function rustle() {
+      if (done) return;
+      var brand = d.querySelector('.vh-nav__brand');
+      if (!brand) return;
+      done = true;
+      brand.classList.remove('is-rustle'); void brand.offsetWidth; brand.classList.add('is-rustle');
+      setTimeout(function () { brand.classList.remove('is-rustle'); }, 1300);
+    }
+    var ok = d.getElementById('form-success');
+    var finder = d.querySelector('#finder');
+    var mo = new MutationObserver(function () {
+      if (ok && !ok.classList.contains('hidden')) rustle();
+      if (finder && finder.querySelector('.pf__result')) rustle();
+    });
+    if (ok) mo.observe(ok, { attributes: true, attributeFilter: ['class'] });
+    if (finder) mo.observe(finder, { childList: true, subtree: true });
+  }
+
+  function init() { logos(); background(); leaves(); fan(); planFly(); rustleOnSuccess(); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
 })();
