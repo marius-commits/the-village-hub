@@ -1,0 +1,277 @@
+/* HD-55: homepage visual effects (vineyard/contour drift, leaf blooms, fanned offerings, growing tree logo).
+   Homepage only. Transform/opacity only, so no layout shift. */
+
+/* ---------- 1. Drifting vineyard rows + mountain contours ---------- */
+.vh-fx-bg { position: relative; isolation: isolate; overflow: hidden; } /* clip the oversized drifting layer */
+.vh-fx-bg::before {
+  content: "";
+  position: absolute;
+  inset: -700px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("/assets/vh-vineyard.svg");
+  background-size: 640px 640px;
+  background-repeat: repeat;
+  animation: vhVineDrift 110s linear infinite;
+  translate: var(--vh-px, 0px) var(--vh-py, 0px);
+  transition: translate 1.6s cubic-bezier(.2, .7, .2, 1);
+  will-change: transform;
+}
+@keyframes vhVineDrift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-640px, -640px, 0); }
+}
+.vh-fx-bg.vh-fx-off::before { animation-play-state: paused; }
+html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
+
+/* ---------- 2. Leaf blooms + ripples (overlay canvas) ---------- */
+.vh-fx-leaves {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 930;
+}
+
+/* ---------- 3. Offerings: cards fly in and fan, then settle into the menu ---------- */
+/* clip sideways fly-ins so they never create horizontal page scroll */
+#spaces, #finder { overflow-x: clip; }
+
+#spaces .hd-offer.vh-fan { overflow: visible; --fan: 1; }
+#spaces .hd-offer.vh-fan > li {
+  position: relative;
+  background: #FAF8F6;
+  --fan: 1;
+  transform-origin: 50% 50%;
+  opacity: calc(0.45 + 0.55 * var(--fan));
+  transform:
+    translate3d(calc((1 - var(--fan)) * var(--fx, 0px)), calc((1 - var(--fan)) * var(--fy, 0px)), 0)
+    rotate(calc((1 - var(--fan)) * var(--fr, 0deg)))
+    scale(calc(1 - (1 - var(--fan)) * var(--fs, .08)));
+  box-shadow:
+    0 0 0 1px rgba(214, 196, 168, calc((1 - var(--fan)) * .9)),
+    0 calc((1 - var(--fan)) * 18px) calc((1 - var(--fan)) * 36px) calc((1 - var(--fan)) * -14px) rgba(74, 46, 23, .5);
+  will-change: transform, opacity;
+}
+#spaces .hd-offer.vh-fan > li:first-child { border-radius: 1.1rem 1.1rem calc((1 - var(--fan)) * 1rem) calc((1 - var(--fan)) * 1rem); }
+#spaces .hd-offer.vh-fan > li:last-child { border-radius: calc((1 - var(--fan)) * 1rem) calc((1 - var(--fan)) * 1rem) 1.1rem 1.1rem; }
+#spaces .hd-offer.vh-fan > li:not(:first-child):not(:last-child) { border-radius: calc((1 - var(--fan)) * 1rem); }
+#spaces .hd-offer.vh-fan > li > .hd-offer__row { border-radius: inherit; }
+/* entrance: whole fan rises in while rows are still spread */
+#spaces .hd-offer.vh-fan { transition: opacity .9s ease; }
+#spaces .hd-offer.vh-fan.vh-fan-wait { opacity: 0; }
+
+/* ---------- 4. Animated tree logo ---------- */
+.vh-tree { display: block; width: 46px; height: 46px; overflow: visible; }
+.vh-tree .vh-tree__sway { transform-origin: 258px 470px; transform-box: view-box; }
+.vh-tree .vh-tree__ring {
+  fill: none; stroke: currentColor; stroke-width: 20;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  transform: rotate(-90deg); transform-origin: 258.1px 254.7px; transform-box: view-box;
+}
+.vh-tree .vh-tree__grow {
+  transform-box: view-box; transform-origin: 258px 478px;
+  transform: scaleY(0);
+}
+.vh-tree .vh-tree__leaf { transform-box: fill-box; transform-origin: 50% 100%; }
+.vh-nav__brand .vh-tree { color: #7F937A; flex: none; }
+.vh-nav__brand:hover .vh-tree .vh-tree__sway { animation: vhTreeRustle 1.1s ease-in-out; }
+
+/* hero emblem (desktop) */
+.vh-hero-tree {
+  position: absolute;
+  right: clamp(2rem, 8vw, 9rem);
+  top: 50%;
+  width: clamp(220px, 24vw, 360px);
+  aspect-ratio: 1;
+  transform: translateY(-58%);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+.vh-hero-tree .vh-tree { width: 100%; height: 100%; color: #F3E7CF; }
+.vh-hero-tree::after { /* soft warm glow behind the emblem */
+  content: ""; position: absolute; inset: -18%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(227, 200, 120, .22) 0%, rgba(227, 200, 120, 0) 65%);
+  z-index: -1; opacity: 0;
+}
+@media (max-width: 1023px) { .vh-hero-tree { display: none; } }
+#top > .hd-hero-pad { z-index: 2; }
+
+/* grow sequence */
+.vh-tree.is-growing .vh-tree__ring { animation: vhRingDraw 1.5s cubic-bezier(.4, 0, .2, 1) .1s forwards; }
+.vh-tree.is-growing .vh-tree__grow { animation: vhTreeGrow 1.9s cubic-bezier(.2, .8, .2, 1) .55s forwards; }
+.vh-hero-tree.is-growing { animation: vhFadeIn 1.2s ease .2s forwards; }
+.vh-hero-tree.is-growing::after { animation: vhGlowIn 2s ease 1.4s forwards; }
+.vh-tree.is-grown .vh-tree__sway { animation: vhTreeSway 9s ease-in-out infinite; }
+.vh-tree.is-grown .vh-tree__ring { stroke-dashoffset: 0; }
+.vh-tree.is-grown .vh-tree__grow { transform: none; }
+.vh-tree.is-rustle .vh-tree__sway { animation: vhTreeRustle 1.2s ease-in-out; }
+
+@keyframes vhRingDraw { to { stroke-dashoffset: 0; } }
+@keyframes vhTreeGrow {
+  0% { transform: scaleY(0) scaleX(.7); }
+  70% { transform: scaleY(1.025) scaleX(1.01); }
+  100% { transform: scaleY(1) scaleX(1); }
+}
+@keyframes vhFadeIn { to { opacity: .55; } }
+@keyframes vhGlowIn { to { opacity: 1; } }
+@keyframes vhTreeSway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50% { transform: rotate(1.3deg); }
+}
+@keyframes vhTreeRustle {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(3.2deg); }
+  55% { transform: rotate(-2.2deg); }
+  80% { transform: rotate(1deg); }
+  100% { transform: rotate(0); }
+}
+
+/* ---------- 5. Plan finder: option cards fly in from random directions, scrubbed to scroll ---------- */
+/* let step-one options fly in from outside the charcoal panel without clipping */
+#finder .pf:has(.pf__opts.vh-fly) { overflow: visible; }
+#finder .pf__opts.vh-fly > .pf__opt {
+  --fan: 1;
+  opacity: calc(0.45 + 0.55 * var(--fan));
+  transform:
+    translate3d(calc((1 - var(--fan)) * var(--fx, 0px)), calc((1 - var(--fan)) * var(--fy, 0px)), 0)
+    rotate(calc((1 - var(--fan)) * var(--fr, 0deg)))
+    scale(calc(1 - (1 - var(--fan)) * var(--fs, .08)));
+  will-change: transform, opacity;
+}
+
+/* ---------- 6. Mobile header: solid white in every scroll state ---------- */
+@media (max-width: 1023px) {
+  .vh-nav,
+  .vh-nav.is-scrolled,
+  .vh-nav.is-open {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 1px 0 rgba(107, 68, 35, .10), 0 8px 22px -16px rgba(31, 29, 26, .28);
+  }
+}
+
+/* ---------- 7. Offerings photo cards ---------- */
+#spaces .hd-offer--cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .65rem;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  border-radius: 0;
+  padding: 0;
+}
+#spaces .hd-offer--cards > li {
+  border: 0 !important;
+  background: transparent;
+  border-radius: 1.15rem;
+}
+#spaces .hd-offer--cards .hd-offer__row {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  position: relative;
+  isolation: isolate;
+  min-height: 11.25rem;
+  height: 100%;
+  padding: 0 0 .7rem;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 1.15rem;
+  color: #fff;
+  background: #3A3A32;
+  min-height: 11.25rem;
+  text-decoration: none;
+  box-shadow: 0 1px 0 rgba(107, 68, 35, .08);
+  transition: transform .25s var(--vh-ease, ease), box-shadow .25s ease;
+}
+#spaces .hd-offer--cards .hd-offer__pic {
+  position: absolute; inset: 0; z-index: 0;
+}
+#spaces .hd-offer--cards .hd-offer__pic img {
+  width: 100%; height: 100%; object-cover;
+  transform: scale(1);
+  transition: transform .7s var(--vh-ease, ease);
+}
+#spaces .hd-offer--cards .hd-offer__row::after {
+  content: "";
+  position: absolute; inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(14, 15, 12, .08) 28%, rgba(14, 15, 12, .72) 100%);
+  pointer-events: none;
+}
+#spaces .hd-offer--cards .hd-offer__icon,
+#spaces .hd-offer--cards .hd-offer__name,
+#spaces .hd-offer--cards .hd-offer__price,
+#spaces .hd-offer--cards .hd-offer__go { position: relative; z-index: 2; }
+#spaces .hd-offer--cards .hd-offer__icon {
+  position: absolute; top: .55rem; left: .55rem;
+  width: 1.85rem; height: 1.85rem;
+  border-radius: 999px;
+  background: rgba(248, 241, 229, .94);
+  color: #6F7A45;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(14, 15, 12, .18);
+}
+#spaces .hd-offer--cards .hd-offer__icon svg { width: 15px; height: 15px; display: block; }
+#spaces .hd-offer--cards .hd-offer__name {
+  padding: 0 .7rem .2rem;
+  font-size: .9rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .55);
+}
+#spaces .hd-offer--cards .hd-offer__price {
+  margin: 0 .7rem;
+  display: inline-flex;
+  align-self: flex-start;
+  background: #C9A24B;
+  color: #1F1D1A;
+  font-weight: 700;
+  font-size: .7rem;
+  letter-spacing: .01em;
+  padding: .22rem .5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+#spaces .hd-offer--cards .hd-offer__go {
+  position: absolute; right: .55rem; bottom: .65rem;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .5);
+}
+@media (hover: hover) and (pointer: fine) {
+  #spaces .hd-offer--cards .hd-offer__row:hover {
+    background: #3A3A32;
+    box-shadow: 0 14px 28px -16px rgba(31, 29, 26, .45);
+    transform: translateY(-2px);
+  }
+  #spaces .hd-offer--cards .hd-offer__row:hover img { transform: scale(1.07); }
+}
+#spaces .hd-offer--cards .hd-offer__row:active { transform: scale(.985); }
+@media (min-width: 1024px) {
+  #spaces .hd-offer--cards { gap: .85rem; }
+  #spaces .hd-offer--cards .hd-offer__row { min-height: 12.5rem; }
+  #spaces .hd-offer--cards .hd-offer__name { font-size: 1.02rem; padding: 0 .85rem .25rem; }
+  #spaces .hd-offer--cards .hd-offer__price { font-size: .75rem; margin: 0 .85rem; }
+}
+
+/* fan: cards gather toward the grid centre, then settle in place */
+#spaces .hd-offer--cards.vh-fan > li:first-child,
+#spaces .hd-offer--cards.vh-fan > li:last-child,
+#spaces .hd-offer--cards.vh-fan > li:not(:first-child):not(:last-child) {
+  border-radius: 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vh-fx-bg::before, #top .vh-fx-hero-bg::before { animation: none !important; translate: none !important; }
+  .vh-tree *, .vh-hero-tree, .vh-hero-tree::after { animation: none !important; }
+  .vh-tree .vh-tree__ring { stroke-dashoffset: 0; }
+  .vh-tree .vh-tree__grow { transform: none; }
+  .vh-hero-tree { opacity: .9; }
+  #spaces .hd-offer.vh-fan > li { transform: none !important; box-shadow: none !important; opacity: 1 !important; }
+  #finder .pf__opts.vh-fly > .pf__opt { opacity: 1 !important; transform: none !important; animation: none !important; }
+  #spaces .hd-offer--cards .hd-offer__pic img { transition: none !important; }
+}
