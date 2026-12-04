@@ -208,10 +208,11 @@ test('bookings on other desk products count against the same 36 seats', async ()
 
 function submitIo(opts) {
   const o = opts || {};
-  const rows = [], sent = [], events = [], leads = [];
+  const rows = [], sent = [], events = [], leads = [], leadUpdates = [];
+  const existingLeads = o.existingLeads || [];
   let n = 0;
   return {
-    rows, sent, events, leads,
+    rows, sent, events, leads, leadUpdates, existingLeads,
     now: () => NOW, wait: async () => {},
     mode: () => o.mode || 'off',
     spacebringReady: () => true,
@@ -229,12 +230,14 @@ function submitIo(opts) {
     },
     send: async (args) => { sent.push(args); return o.failMail ? { error: 'resend down' } : { id: 'm' + sent.length }; },
     insertLead: async (row) => leads.push(row),
+    findLead: async (ref) => existingLeads.find(l => l.external_ref === ref) || null,
+    updateLead: async (id, patch) => { leadUpdates.push({ id, ...patch }); const lead = existingLeads.find(l => l.id === id); if (lead) Object.assign(lead, patch); },
     staffEmails: ['marius@brick-field.co.za', 'christel@villagehub.co.za', 'francois@brick-field.co.za', 'schalk@villagehub.co.za'],
     notifyEmail: 'hello@villagehub.co.za',
   };
 }
 
-test('automation off: saved, person and team emailed, lead recorded, nothing sent to Spacebring', async () => {
+test('automation off: saved, person and team emailed, no second lead, nothing sent to Spacebring', async () => {
   const io = submitIo();
   let provisioned = false; io.provision = async () => { provisioned = true; };
   const r = await S.run(good(), io);
@@ -246,8 +249,24 @@ test('automation off: saved, person and team emailed, lead recorded, nothing sen
   assert.match(io.sent[0].subject, /We have your desk booking/);
   assert.equal(io.sent[1].to.length, 4);
   assert.match(io.sent[1].html, /To do in Spacebring/);
-  assert.equal(io.leads[0].product, 'hot_desk');
+  assert.equal(io.leads.length, 0);
+  assert.equal(io.leadUpdates.length, 0);
   assert.ok(io.rows[0].notified_at);
+});
+
+test('a Google click id is copied onto the existing self-service lead, not inserted as a new lead', async () => {
+  const io = submitIo({
+    existingLeads: [{ id: 'lead-1', external_ref: 'desk_day:HD-2026-0051', source: 'spacebring_self_service' }],
+  });
+  const r = await S.run(good({ utm: { gclid: 'g-desk', utm_campaign: 'hotdesk' } }), io);
+  assert.equal(r.status, 200);
+  assert.equal(io.leads.length, 0);
+  assert.equal(io.leadUpdates.length, 1);
+  assert.equal(io.leadUpdates[0].id, 'lead-1');
+  assert.equal(io.leadUpdates[0].gclid, 'g-desk');
+  assert.equal(io.leadUpdates[0].source, 'google_ads');
+  assert.equal(io.leadUpdates[0].utm_campaign, 'hotdesk');
+  assert.equal(io.existingLeads[0].gclid, 'g-desk');
 });
 
 test('automation live: the desk is held and the person is told to pay to confirm', async () => {

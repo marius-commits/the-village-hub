@@ -51,26 +51,32 @@ function chooseRoom(choice, guests, busy, start, end) {
 
 async function saveLead(io, b, pr) {
   try {
-    const ads = L.adsClick(b.utm);
-    await io.insertLead({
-      source: ads.source,
-      source_detail: 'Boardroom booking form',
-      landing_page: b.source_page,
-      product: b.route === 'quote' && b.guests > B.MAX_ROOM_GUESTS ? 'event' : 'boardroom',
-      first_name: b.first_name, last_name: b.last_name, company: b.company_name,
-      email: b.email, phone: b.phone,
-      preferred_date: B.sastDate(new Date(b.starts_at)),
-      message: [
-        `Boardroom ${b.route === 'quote' ? 'quote request' : 'booking'} ${b.reference}`,
-        `${b.room_title || 'Room to be confirmed'}, ${B.dayText(b.starts_at)}, ${B.slotText(b.starts_at, b.ends_at)}, ${b.guests} guests`,
-        pr ? `${B.rand(pr.exVat)} excl. VAT` : 'Price on quote',
-        `Catering: ${B.CATERING[b.catering]}`,
-      ].join('\n'),
-      utm_source: (b.utm && b.utm.utm_source) || null, utm_medium: (b.utm && b.utm.utm_medium) || null,
-      utm_campaign: (b.utm && b.utm.utm_campaign) || null, utm_term: (b.utm && b.utm.utm_term) || null,
-      utm_content: (b.utm && b.utm.utm_content) || null,
-      gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
-    });
+    // Quote requests are skipped by the self-service trigger, so they still
+    // need a lead row. Instant bookings already have one; only attach click ids.
+    if (b.route === 'quote') {
+      const ads = L.adsClick(b.utm);
+      await io.insertLead({
+        source: ads.source,
+        source_detail: 'Boardroom booking form',
+        landing_page: b.source_page,
+        product: b.guests > B.MAX_ROOM_GUESTS ? 'event' : 'boardroom',
+        first_name: b.first_name, last_name: b.last_name, company: b.company_name,
+        email: b.email, phone: b.phone,
+        preferred_date: B.sastDate(new Date(b.starts_at)),
+        message: [
+          `Boardroom quote request ${b.reference}`,
+          `${b.room_title || 'Room to be confirmed'}, ${B.dayText(b.starts_at)}, ${B.slotText(b.starts_at, b.ends_at)}, ${b.guests} guests`,
+          pr ? `${B.rand(pr.exVat)} excl. VAT` : 'Price on quote',
+          `Catering: ${B.CATERING[b.catering]}`,
+        ].join('\n'),
+        utm_source: (b.utm && b.utm.utm_source) || null, utm_medium: (b.utm && b.utm.utm_medium) || null,
+        utm_campaign: (b.utm && b.utm.utm_campaign) || null, utm_term: (b.utm && b.utm.utm_term) || null,
+        utm_content: (b.utm && b.utm.utm_content) || null,
+        gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
+      });
+      return;
+    }
+    await L.attachAdsToSelfServiceLead(io, `boardroom:${b.reference}`, b.utm);
   } catch (err) { console.error('submit-boardroom lead copy failed (non-blocking):', err.message); }
 }
 
@@ -225,6 +231,11 @@ function liveIo() {
     provision: (b) => F.provision(b, Live.deps()),
     send: (args) => L.sendEmail(args),
     insertLead: (row) => L.insertRow('leads', row),
+    findLead: async (externalRef) => {
+      const rows = await L.selectRows('leads', `external_ref=eq.${encodeURIComponent(externalRef)}&select=id,source&limit=1`);
+      return (rows && rows[0]) || null;
+    },
+    updateLead: (id, patch) => L.updateRows('leads', `id=eq.${id}`, patch),
     staffEmails: L.STAFF_EMAILS,
     notifyEmail: L.NOTIFY_EMAIL,
     villageTableEmails: Live.VILLAGE_TABLE_EMAILS,
