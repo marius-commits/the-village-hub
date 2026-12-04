@@ -369,6 +369,9 @@
     /* Replaced by the scroll-driven gold vine line (CSS animation-timeline: scroll(root)).
        Do not attach a scroll listener that writes width. */
     if (d.querySelector('.vh-vine-line')) return;
+    // Only where the homepage effects stylesheet is loaded: elsewhere the vine and its leaf
+    // markers would render unstyled (large black leaf shapes on pricing/accommodation).
+    if (!d.querySelector('link[href*="vh-fx.css"]')) return;
     var line = el('div', 'vh-vine-line');
     line.setAttribute('aria-hidden', 'true');
     line.innerHTML = '<span class="vh-vine-line__fill"></span>';
