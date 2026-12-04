@@ -104,7 +104,8 @@
 (function () {
   'use strict';
   var d = document, w = window;
-  var reduced = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fxForced = d.documentElement.classList.contains('fx-forced');   /* ?fx=1: preview motion even when the OS asks for reduced motion */
+  var reduced = !fxForced && !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var fine = w.matchMedia && w.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var WA = 'https://wa.me/27632603513';
   var SB = 'https://members.villagehub.co.za/suite/organizations/e54f9f0c-df10-4943-aadc-fd378c74bd11';
@@ -437,6 +438,12 @@
       if (!jobs.length) return Promise.resolve();
       return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 400); })]);
     }
+    // Start entrances only once the element is inside the visible band: the fixed 50%-off promo bar
+    // covers the bottom ~140px on phones, and a +20% margin started (and finished) reveals below it.
+    var promoH = 0;
+    try { promoH = parseFloat(getComputedStyle(d.body).getPropertyValue('--vh-promo-h')) || 0; } catch (e) {}
+    if (!promoH && $('.vh-promo') && d.body.classList.contains('vh-promo-on')) promoH = $('.vh-promo').getBoundingClientRect().height;
+    var inset = Math.round((promoH ? promoH + 16 : 24) + (w.innerWidth < 1024 ? w.innerHeight * .2 : 40));
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -444,7 +451,7 @@
         var elm = en.target;
         decoded(elm).then(function () { elm.classList.add('in'); });
       });
-    }, { rootMargin: '0px 0px 20% 0px', threshold: 0 });
+    }, { rootMargin: '0px 0px -' + inset + 'px 0px', threshold: 0 });
     els.forEach(function (e) { io.observe(e); });
     setTimeout(function () { els.forEach(function (e) { e.classList.add('in'); }); }, 8000);
     var io2 = new IntersectionObserver(function (entries) {
@@ -551,6 +558,14 @@
   function countdown() {
     $$('[data-countdown]').forEach(function (c) {
       var t = new Date(c.getAttribute('data-countdown')).getTime(); if (isNaN(t)) return;
+      // Expired countdown (e.g. student "Exam season starts in" 26 Oct): hide it and its label instead of showing zeros.
+      if (t <= Date.now() && c.hasAttribute('data-countdown-hide-expired')) {
+        var wrap = c.parentElement;
+        if (wrap && wrap.querySelectorAll('[data-countdown]').length === 1 && wrap.children.length <= 2) wrap.hidden = true;
+        else c.hidden = true;
+        return;
+      }
+      if (c.hasAttribute('data-countdown-hide-expired') && c.parentElement) c.parentElement.hidden = false;
       c.innerHTML = '<div><b data-d>0</b><small>days</small></div><div><b data-h>0</b><small>hrs</small></div><div><b data-m>0</b><small>min</small></div><div><b data-s>0</b><small>sec</small></div>';
       var nodes = { d: $('[data-d]', c), h: $('[data-h]', c), m: $('[data-m]', c), s: $('[data-s]', c) };
       var timer = null;

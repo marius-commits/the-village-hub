@@ -380,17 +380,18 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
 #top .hd-sun {
   position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
 }
+/* Soft elliptical glow (no straight edges): the old skewed linear gradient showed a hard vertical seam. */
 #top .hd-sun::before {
-  content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 70%;
-  background: linear-gradient(105deg, rgba(232, 207, 134, 0) 0%, rgba(232, 207, 134, .28) 45%, rgba(255, 236, 190, .36) 55%, rgba(232, 207, 134, 0) 100%);
+  content: ""; position: absolute; top: -30%; bottom: -30%; left: -20%; width: 140%;
+  background: radial-gradient(ellipse 32% 55% at 50% 38%, rgba(255, 236, 190, .34) 0%, rgba(232, 207, 134, .22) 38%, rgba(232, 207, 134, .08) 62%, rgba(232, 207, 134, 0) 80%);
   opacity: 0;
   animation: hdSunSweep 2.6s cubic-bezier(.3, .6, .3, 1) .4s 1 both;
 }
 @keyframes hdSunSweep {
-  0% { transform: translateX(-40%); opacity: 0; }
+  0% { transform: translateX(-45%); opacity: 0; }
   25% { opacity: 1; }
   75% { opacity: .8; }
-  100% { transform: translateX(140%); opacity: 0; }
+  100% { transform: translateX(45%); opacity: 0; }
 }
 @supports (animation-timeline: scroll(root)) {
   @media (prefers-reduced-motion: no-preference) {
@@ -567,7 +568,7 @@ h2 .hd-accent { color: #B08A2E; }
 @media (prefers-reduced-motion: reduce) {
   #top .hd-sun::before, .hd-accent__line path, .vh-vine-line__fill, .vh-vine-node { animation: none !important; }
   .hd-accent__line path { stroke-dashoffset: 0; }
-  #spaces .hd-offer--cards > li, #spaces .hd-offer--cards .hd-offer__pic img { animation: none !important; opacity: 1 !important; transform: none !important; }
+  html:not(.fx-forced) #spaces .hd-offer--cards > li, html:not(.fx-forced) #spaces .hd-offer--cards .hd-offer__pic img { animation: none !important; opacity: 1 !important; transform: none !important; }
   .vh-hero-tree.is-growing { animation: none !important; opacity: .28; }
   @media (min-width: 1024px) { .vh-hero-tree.is-growing { opacity: .55; } }
 }
