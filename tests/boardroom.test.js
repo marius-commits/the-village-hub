@@ -238,9 +238,10 @@ test('the smallest free room that fits is chosen', () => {
 
 function io(opts) {
   const o = opts || {};
-  const sent = [], events = [], inserted = [], leads = [];
+  const sent = [], events = [], inserted = [], leads = [], leadUpdates = [];
+  const existingLeads = o.existingLeads || [];
   return {
-    sent, events, inserted, leads,
+    sent, events, inserted, leads, leadUpdates, existingLeads,
     now: () => NOW, wait: async () => {},
     mode: () => o.mode || 'off',
     spacebringReady: () => o.ready !== false,
@@ -257,6 +258,8 @@ function io(opts) {
     },
     async send(args) { if (o.mailFails) return { error: 'nope' }; sent.push(args); return { id: 'm' }; },
     async insertLead(row) { leads.push(row); },
+    async findLead(ref) { return existingLeads.find(l => l.external_ref === ref) || null; },
+    async updateLead(id, patch) { leadUpdates.push({ id, ...patch }); const lead = existingLeads.find(l => l.id === id); if (lead) Object.assign(lead, patch); },
     staffEmails: ['team@example.test'], notifyEmail: 'hello@villagehub.co.za',
     villageTableEmails: o.villageTable || [],
   };
@@ -276,7 +279,22 @@ test('automation off: saved, person told an invoice follows, team told what to d
   assert.match(x.sent[0].subject, /received your booking request/);
   assert.equal(x.sent[0].client, true);
   assert.match(x.sent[1].html, /To do in Spacebring/);
-  assert.equal(x.leads[0].product, 'boardroom');
+  assert.equal(x.leads.length, 0);
+  assert.equal(x.leadUpdates.length, 0);
+});
+
+test('an instant booking copies a Google click id onto the existing self-service lead', async () => {
+  const x = io({
+    existingLeads: [{ id: 'lead-br', external_ref: 'boardroom:BR-2026-0042', source: 'spacebring_self_service' }],
+  });
+  const r = await S.run(good({ utm: { wbraid: 'wb-room', utm_campaign: 'boardroom' } }), x);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.route, 'instant');
+  assert.equal(x.leads.length, 0);
+  assert.equal(x.leadUpdates[0].id, 'lead-br');
+  assert.equal(x.leadUpdates[0].wbraid, 'wb-room');
+  assert.equal(x.leadUpdates[0].source, 'google_ads');
+  assert.equal(x.leadUpdates[0].utm_campaign, 'boardroom');
 });
 
 test('automation live: room held, person gets the pay-to-confirm email', async () => {

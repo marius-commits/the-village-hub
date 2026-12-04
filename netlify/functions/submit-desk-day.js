@@ -24,23 +24,11 @@ async function sendTwice(send, args, wait) {
   return { ok: Boolean(r) && !r.error && !r.skipped, skipped: Boolean(r && r.skipped), error: (r && r.error) || null };
 }
 
-async function saveLead(io, b, pr) {
+async function saveLead(io, b) {
   try {
-    const u = b.utm || {};
-    const ads = L.adsClick(u);
-    await io.insertLead({
-      source: ads.source,
-      source_detail: 'Hot desk booking form',
-      landing_page: b.source_page,
-      product: 'hot_desk',
-      first_name: b.first_name, last_name: b.last_name, company: b.company_name,
-      email: b.email, phone: b.phone,
-      preferred_date: D.sastDate(new Date(b.starts_at)),
-      message: [`Hot desk booking ${b.reference}`, `${D.PRODUCTS[b.product].title}, ${D.dayText(b.starts_at)}, ${D.describe(b)}`, `${D.rand(pr.exVat)} excl. VAT`].join('\n'),
-      utm_source: u.utm_source || null, utm_medium: u.utm_medium || null, utm_campaign: u.utm_campaign || null,
-      utm_term: u.utm_term || null, utm_content: u.utm_content || null,
-      gclid: ads.gclid, gbraid: ads.gbraid, wbraid: ads.wbraid,
-    });
+    // The desk_day_self_service_lead trigger already wrote the lead.
+    // Only attach Google Ads click ids to that row; do not insert a second one.
+    await L.attachAdsToSelfServiceLead(io, `desk_day:${b.reference}`, b.utm);
   } catch (err) { console.error('submit-desk-day lead copy failed (non-blocking):', err.message); }
 }
 
@@ -151,7 +139,11 @@ function liveIo() {
     busy: (date) => A.busy(date, availabilityIo),
     provision: (b) => F.provision(b, Live.deps()),
     send: (args) => L.sendEmail(args),
-    insertLead: (row) => L.insertRow('leads', row),
+    findLead: async (externalRef) => {
+      const rows = await L.selectRows('leads', `external_ref=eq.${encodeURIComponent(externalRef)}&select=id,source&limit=1`);
+      return (rows && rows[0]) || null;
+    },
+    updateLead: (id, patch) => L.updateRows('leads', `id=eq.${id}`, patch),
     staffEmails: L.STAFF_EMAILS,
     notifyEmail: L.NOTIFY_EMAIL,
   };

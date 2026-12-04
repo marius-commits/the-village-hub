@@ -439,6 +439,33 @@ function adsClick(input) {
   return { gclid, gbraid, wbraid, paid, source: paid ? 'google_ads' : 'website' };
 }
 
+
+// The desk and instant-boardroom triggers already insert a self-service lead
+// (external_ref like desk_day:HD-2026-0034). A second insert from the form
+// handler created a duplicate website lead. This only patches click ids and
+// UTM fields onto the existing row. It never inserts.
+async function attachAdsToSelfServiceLead(io, externalRef, utm) {
+  if (!io || !externalRef || typeof io.findLead !== 'function' || typeof io.updateLead !== 'function') return null;
+  const ads = adsClick(utm || {});
+  const u = utm && typeof utm === 'object' && !Array.isArray(utm) ? utm : {};
+  const patch = {};
+  if (ads.gclid) patch.gclid = ads.gclid;
+  if (ads.gbraid) patch.gbraid = ads.gbraid;
+  if (ads.wbraid) patch.wbraid = ads.wbraid;
+  if (ads.paid) patch.source = 'google_ads';
+  const source = clean(u.utm_source, 300); if (source) patch.utm_source = source;
+  const medium = clean(u.utm_medium, 300); if (medium) patch.utm_medium = medium;
+  const campaign = clean(u.utm_campaign, 300); if (campaign) patch.utm_campaign = campaign;
+  const term = clean(u.utm_term, 300); if (term) patch.utm_term = term;
+  const content = clean(u.utm_content, 300); if (content) patch.utm_content = content;
+  if (!Object.keys(patch).length) return null;
+  const existing = await io.findLead(externalRef);
+  const lead = Array.isArray(existing) ? existing[0] : existing;
+  if (!lead || !lead.id) return null;
+  await io.updateLead(lead.id, patch);
+  return lead.id;
+}
+
 function validEmail(value) {
   return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -465,5 +492,5 @@ module.exports = {
   bearerToken, accessStatus, staffView, staffByEmail,
   requireStaff, gate, guard, readUser,
   ensureAuthUser, sendStaffOtp, sendEmail, clientBcc,
-  clean, adsClick, validEmail, safeExtension,
+  clean, adsClick, attachAdsToSelfServiceLead, validEmail, safeExtension,
 };

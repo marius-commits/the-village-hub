@@ -37,6 +37,32 @@ test('gbraid and wbraid are paid clicks, the same as gclid', () => {
   );
 });
 
+
+test('attachAdsToSelfServiceLead patches the existing lead and never inserts', async () => {
+  const inserted = [];
+  const lead = { id: 'L1', external_ref: 'desk_day:HD-1', source: 'spacebring_self_service' };
+  const id = await L.attachAdsToSelfServiceLead({
+    insertLead: async (row) => inserted.push(row),
+    findLead: async (ref) => ref === 'desk_day:HD-1' ? lead : null,
+    updateLead: async (id, patch) => Object.assign(lead, patch),
+  }, 'desk_day:HD-1', { gclid: 'abc', utm_source: 'google' });
+  assert.equal(id, 'L1');
+  assert.equal(inserted.length, 0);
+  assert.equal(lead.gclid, 'abc');
+  assert.equal(lead.source, 'google_ads');
+  assert.equal(lead.utm_source, 'google');
+  const none = await L.attachAdsToSelfServiceLead({
+    findLead: async () => lead,
+    updateLead: async () => { throw new Error('should not update'); },
+  }, 'desk_day:HD-1', {});
+  assert.equal(none, null);
+  const missing = await L.attachAdsToSelfServiceLead({
+    findLead: async () => null,
+    updateLead: async () => { throw new Error('should not update'); },
+  }, 'desk_day:HD-1', { gclid: 'abc' });
+  assert.equal(missing, null);
+});
+
 test('an enquiry stores gbraid or wbraid and marks the lead as Google Ads', () => {
   const event = { headers: { referer: 'https://www.villagehub.co.za/book-boardroom' } };
   const gbraid = leadRow(new URLSearchParams('gbraid=app-click'), event, fields());
@@ -77,6 +103,7 @@ test('desk, boardroom and application lead copies keep the click id', async () =
   assert.equal(app.gclid, null);
 
   const leads = [];
+  const roomLead = { id: 'lead-br', external_ref: 'boardroom:BR-2026-0099', source: 'spacebring_self_service' };
   const io = {
     leads,
     now: () => NOW, wait: async () => {},
@@ -88,6 +115,8 @@ test('desk, boardroom and application lead copies keep the click id', async () =
     provision: async () => ({ state: 'received' }),
     send: async () => ({ id: 'm' }),
     insertLead: async (row) => { leads.push(row); },
+    findLead: async (ref) => ref === roomLead.external_ref ? roomLead : null,
+    updateLead: async (id, patch) => { if (id === roomLead.id) Object.assign(roomLead, patch); },
     staffEmails: ['hello@villagehub.co.za'],
     notifyEmail: 'hello@villagehub.co.za',
     villageTableEmails: [],
@@ -100,12 +129,14 @@ test('desk, boardroom and application lead copies keep the click id', async () =
     utm: { wbraid: 'wb-room', utm_campaign: 'boardroom' },
   }, io);
   assert.equal(booked.status, 200);
-  assert.equal(leads[0].source, 'google_ads');
-  assert.equal(leads[0].wbraid, 'wb-room');
-  assert.equal(leads[0].gclid, null);
-  assert.equal(leads[0].utm_campaign, 'boardroom');
+  assert.equal(leads.length, 0);
+  assert.equal(roomLead.source, 'google_ads');
+  assert.equal(roomLead.wbraid, 'wb-room');
+  assert.equal(roomLead.gclid, undefined);
+  assert.equal(roomLead.utm_campaign, 'boardroom');
 
   const dayLeads = [];
+  const deskLead = { id: 'lead-hd', external_ref: 'desk_day:HD-2026-0077', source: 'spacebring_self_service' };
   const day = await DeskDay.run({
     product: 'hour', date: '2026-11-30', start: '09:00', duration_minutes: 120,
     first_name: 'Thandi', last_name: 'Mokoena', email: 'thandi@example.co.za', phone: '082 123 4567',
@@ -121,13 +152,16 @@ test('desk, boardroom and application lead copies keep the click id', async () =
     provision: async () => ({ state: 'received' }),
     send: async () => ({ id: 'm' }),
     insertLead: async (row) => { dayLeads.push(row); },
+    findLead: async (ref) => ref === deskLead.external_ref ? deskLead : null,
+    updateLead: async (id, patch) => { if (id === deskLead.id) Object.assign(deskLead, patch); },
     staffEmails: ['hello@villagehub.co.za'],
     notifyEmail: 'hello@villagehub.co.za',
   });
   assert.equal(day.status, 200);
-  assert.equal(dayLeads[0].source, 'google_ads');
-  assert.equal(dayLeads[0].gbraid, 'gb-hour');
-  assert.equal(dayLeads[0].wbraid, null);
+  assert.equal(dayLeads.length, 0);
+  assert.equal(deskLead.source, 'google_ads');
+  assert.equal(deskLead.gbraid, 'gb-hour');
+  assert.equal(deskLead.wbraid, undefined);
 });
 
 function attributionSource() {
