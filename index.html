@@ -311,7 +311,7 @@
       boxShadow: { soft:'0 10px 30px -12px rgba(31,29,26,.18)', lift:'0 24px 48px -16px rgba(31,29,26,.28)' }
     } } }
   </script>
-  <link rel="stylesheet" href="/assets/vh.css?v=8">
+  <link rel="stylesheet" href="/assets/vh.css?v=9">
   <style>
     .hero-overlay { background: linear-gradient(90deg, rgba(14,15,12,.74) 0%, rgba(14,15,12,.42) 50%, rgba(14,15,12,.12) 100%), linear-gradient(180deg, rgba(14,15,12,.3) 0%, rgba(14,15,12,.1) 45%, rgba(14,15,12,.85) 100%); }
     @media (max-width: 640px) { .hero-overlay { background: linear-gradient(180deg, rgba(14,15,12,.62) 0%, rgba(14,15,12,.5) 45%, rgba(14,15,12,.9) 100%); } }
@@ -326,6 +326,91 @@
     .review-card { width: 24rem; max-width: 80vw; flex: none; border-radius: 1.5rem; background: #FAF8F6; padding: 1.6rem; margin-right: 1rem; }
     .hover-line { background-image: linear-gradient(#C9A24B, #C9A24B); background-size: 0 2px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size .4s cubic-bezier(.2,.8,.2,1); }
     a:hover .hover-line, .hover-line:hover { background-size: 100% 2px; }
+
+    /* HD-54 homepage restructure */
+    @media (min-width: 1024px) {
+      .hd-offer-grid { display: grid; grid-template-columns: 5fr 6fr; gap: 3rem; align-items: center; }
+      .hd-offer-grid .hd-offer { margin-top: 0; }
+    }
+    /* HD-54: direct /#anchor loads land below the fixed header (same 96px offset as in-page anchor clicks). */
+    #top, #your-desk-2027, #spaces, #finder, #about, #floor, #virtual-office, #students, #gallery, #stay, #reviews, #faq, #interest, #contact { scroll-margin-top: 96px; }
+    .hd-offer { list-style: none; margin: 0; padding: 0; border: 1px solid #E8D9C5; border-radius: 1.15rem; overflow: hidden; background: #FAF8F6; }
+    .hd-offer li + li { border-top: 1px solid #E8D9C5; }
+    .hd-offer__row { display: grid; grid-template-columns: 1fr auto auto; gap: .75rem; align-items: center; padding: .9rem 1rem; color: #3A2412; text-decoration: none; }
+    .hd-offer__name { font-weight: 600; font-size: 1.02rem; }
+    .hd-offer__price { font-size: .9rem; font-weight: 600; color: #6F7A45; white-space: nowrap; }
+    .hd-offer__go { color: #6B4423; font-weight: 600; }
+    .hd-offer__desc h3 { font-family: Fraunces, Georgia, serif; font-size: 1.15rem; color: #6B4423; }
+    .hd-offer__desc h3 span { font-family: Inter, system-ui, sans-serif; font-size: .85rem; font-weight: 600; color: #6F7A45; margin-left: .35rem; }
+    .hd-offer__desc p { margin-top: .35rem; color: rgba(31,29,26,.75); font-size: .95rem; line-height: 1.5; }
+
+    .hd-collapse { border: 1px solid #E8D9C5; border-radius: 1rem; background: #fff; }
+    .hd-collapse > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; font-weight: 600; color: #6B4423; }
+    .hd-collapse > summary::-webkit-details-marker { display: none; }
+    .hd-collapse > summary::after { content: ""; width: .55rem; height: .55rem; border-right: 2px solid #8A9A5B; border-bottom: 2px solid #8A9A5B; transform: rotate(45deg); flex: none; transition: transform .2s; }
+    .hd-collapse[open] > summary::after { transform: rotate(-135deg); }
+    .hd-collapse__body { padding: 0 1rem 1rem; }
+
+    .hd-teaser { border: 1px solid #E8D9C5; border-radius: 1.15rem; background: #FAF8F6; padding: 1.05rem 1.1rem 1rem; }
+    .hd-teaser__kicker { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: #6F7A45; }
+    .hd-teaser__title { margin-top: .35rem; font-family: Fraunces, Georgia, serif; font-size: 1.45rem; line-height: 1.15; color: #1F1D1A; }
+    .hd-teaser__meta { margin-top: .4rem; font-size: .92rem; color: rgba(31,29,26,.7); }
+    .hd-teaser__link { display: inline-block; margin-top: .55rem; font-weight: 600; color: #6B4423; text-decoration: underline; text-underline-offset: 3px; }
+    .hd-teaser__more { margin-top: .75rem; background: rgba(255,255,255,.7); }
+    .hd-teaser--dark { background: #1B1D16; border-color: rgba(201,162,75,.35); color: #F8F1E5; }
+    .hd-teaser--dark .hd-teaser__kicker { color: #C9A24B; }
+    .hd-teaser--dark .hd-teaser__title, .hd-teaser--dark .hd-teaser__link { color: #F8F1E5; }
+    .hd-teaser--dark .hd-teaser__meta { color: rgba(248,241,229,.75); }
+    .hd-teaser--dark .hd-teaser__more { background: rgba(255,255,255,.04); border-color: rgba(248,241,229,.18); }
+    .hd-teaser--dark .hd-teaser__more > summary { color: #F8F1E5; }
+
+    .hd-campaign { padding: 1.75rem 0; }
+    .hd-campaign__banner { display: grid; gap: .9rem; background: #fff; border: 1px solid #E8D9C5; border-radius: 1.25rem; padding: 1.05rem 1.1rem 1.15rem; box-shadow: 0 10px 30px -22px rgba(31,29,26,.45); }
+    .hd-campaign__prices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .hd-campaign__prices li { background: #FAF8F6; border-radius: .8rem; padding: .55rem .7rem; }
+    .hd-campaign__prices li.is-featured { box-shadow: inset 0 0 0 2px #C9A24B; }
+    .hd-campaign__cta { display: flex; flex-wrap: wrap; gap: .55rem; }
+    .hd-campaign__note { margin: 0; }
+    @media (min-width: 1024px) {
+      .hd-campaign { padding: 2.5rem 0; }
+      .hd-campaign__banner { grid-template-columns: 1.35fr 1.15fr auto; align-items: center; gap: 1.25rem 1.5rem; padding: 1.35rem 1.5rem; }
+      .hd-campaign__note { grid-column: 1 / -1; }
+      .hd-campaign__cta { flex-direction: column; }
+    }
+
+    .hd-floor > summary { align-items: flex-start; flex-direction: column; }
+    .hd-floor__title { font-family: Fraunces, Georgia, serif; font-size: 1.35rem; font-weight: 500; }
+    .hd-floor__hint { font-size: .85rem; font-weight: 600; color: #6F7A45; }
+    .hd-floor > summary::after { position: absolute; right: 1rem; top: 1.15rem; }
+    .hd-floor > summary { position: relative; padding-right: 2.2rem; }
+
+    .hd-map { width: 100%; height: 240px; min-height: 240px; display: block; }
+    @media (min-width: 1024px) { .hd-map { height: 100%; min-height: 420px; } }
+
+    .hd-more-fields { border-style: dashed; background: #fff; }
+    .hd-contact { border-top: 1px solid #E8D9C5; padding-top: 1.5rem; }
+
+    @media (max-width: 767px) {
+      #top { min-height: 0; }
+      #top .hd-hero-pad { padding-top: 6.25rem; padding-bottom: 1.5rem; }
+      #top h1 { font-size: 2.35rem; }
+      #top .hd-hero-lead { margin-top: .85rem; font-size: 1rem; line-height: 1.45; }
+      #top .mt-9 { margin-top: 1.1rem; }
+      #top .hd-hero-stats { margin-top: 1rem; }
+      #top .stat-tile { padding: .55rem .65rem; }
+      #top .stat-tile .font-display { font-size: 1.35rem; }
+      .vh-ticker { padding-top: .7rem; padding-bottom: .7rem; }
+      #stay .grid.gap-12 { gap: 1.25rem; }
+      #reviews .vh-ticker, #faq { }
+    }
+
+    @media (max-width: 767px) {
+      #top .hd-hero-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .85rem; }
+      #top .hd-hero-stats .stat-tile { padding: .45rem .35rem; }
+      #top .hd-hero-stats .font-display { font-size: 1.05rem; line-height: 1.1; }
+      #top .hd-hero-stats .text-xs { font-size: .58rem; letter-spacing: .04em; line-height: 1.2; }
+      #top .hd-hero-pad { padding-top: 5.6rem; }
+    }
   </style>
 </head>
 <body class="font-sans" data-anchor-offset="96">
@@ -338,11 +423,11 @@
       <img class="kenburns absolute inset-0 h-full w-full object-cover" src="/images/web/hotdesks-4.jpg" alt="Members working at hot desks under the timber trusses of The Village Hub, Stellenbosch" width="1672" height="941" fetchpriority="high" style="object-position: 60% 40%">
       <div class="hero-overlay absolute inset-0"></div>
     </div>
-    <div class="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-36 pb-16 sm:pb-20">
+    <div class="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 hd-hero-pad pt-36 pb-16 sm:pb-20">
       <div class="max-w-3xl">
         <p class="eyebrow text-gold mb-5 reveal in" data-open-status>Nooitgedacht Village &middot; Stellenbosch Winelands</p>
         <h1 class="vh-words font-display text-[2.8rem] leading-[1.02] sm:text-6xl lg:text-[4.8rem] font-medium">Stellenbosch&rsquo;s premium coworking space.</h1>
-        <p class="mt-6 max-w-2xl text-lg sm:text-xl text-white/90 leading-relaxed reveal" style="text-shadow:0 1px 12px rgba(0,0,0,.45)">
+        <p class="hd-hero-lead mt-6 max-w-2xl text-lg sm:text-xl text-white/90 leading-relaxed reveal" style="text-shadow:0 1px 12px rgba(0,0,0,.45)">
           Hot desks, private offices, boardrooms and event space under the timber trusses of The Foundry, plus a virtual office for your business address and study passes for students. A community of 180+ members, ten minutes from town.
         </p>
         <div class="mt-9 flex flex-col sm:flex-row gap-3 sm:gap-4 reveal">
@@ -352,7 +437,7 @@
         <p class="mt-5 text-sm text-white/70 reveal">Day passes from R250 &middot; Virtual office from R595 &middot; Student passes from R350 &middot; No long-term lock-in</p>
       </div>
 
-      <div class="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md sm:grid-cols-4 reveal-stagger">
+      <div class="hd-hero-stats mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md sm:grid-cols-4 reveal-stagger">
         <a href="#reviews" class="stat-tile">
           <p class="font-display text-3xl font-semibold text-gold"><span data-count="5" data-decimals="1">5.0</span> <span class="text-base align-middle">&#9733;&#9733;&#9733;&#9733;&#9733;</span></p>
           <p class="mt-1 text-xs text-white/75 uppercase tracking-wider">24 Google reviews</p>
@@ -383,87 +468,29 @@
   </div>
 
   <!-- ===================== 50% OFF COWORKING ===================== -->
-  <section id="your-desk-2027" class="bg-cream py-16 sm:py-24" aria-labelledby="yd-home-title">
-    <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8">
-      <div class="lg:col-span-7 reveal">
-        <p class="flex flex-wrap items-center gap-3">
-          <span class="rounded-md bg-gold px-2.5 py-1 text-xs font-bold uppercase tracking-[.14em] text-charcoal">50% off</span>
-          <span class="eyebrow text-bark">Sign up by 31 December</span>
-        </p>
-        <h2 id="yd-home-title" class="mt-4 font-display text-4xl font-medium leading-[1.05] text-ink sm:text-6xl">50% off coworking for 12 months</h2>
-        <p class="mt-2 font-display text-2xl font-medium text-bark sm:text-3xl">Your desk in Stellenbosch for under R100 a day. Coffee's on us.</p>
-        <p class="mt-4 max-w-xl text-lg leading-relaxed text-ink/75">Half price on a desk on the first floor of The Foundry. Choose any desk or a dedicated desk of your own, and keep the price for up to 12 months. The 5-day and 10-day passes are 30% off. No minimum commitment.</p>
-        <ul class="mt-6 grid gap-3 sm:grid-cols-2">
-          <li class="rounded-2xl bg-white p-4 shadow-soft"><p class="font-display text-3xl font-medium text-ink">R1,500 <s class="text-lg text-ink/50">R3,000</s></p><p class="text-sm text-ink/65">/month · any desk</p></li>
-          <li class="rounded-2xl bg-white p-4 shadow-soft ring-2 ring-gold"><p class="font-display text-3xl font-medium text-ink">R1,750 <s class="text-lg text-ink/50">R3,500</s></p><p class="text-sm text-ink/65">/month · dedicated desk</p></li>
-          <li class="rounded-2xl bg-white p-4 shadow-soft"><p class="font-display text-3xl font-medium text-ink">R1,120 <s class="text-lg text-ink/50">R1,600</s></p><p class="text-sm text-ink/65">/month · 10 days a month</p></li>
-          <li class="rounded-2xl bg-white p-4 shadow-soft"><p class="font-display text-3xl font-medium text-ink">R700 <s class="text-lg text-ink/50">R1,000</s></p><p class="text-sm text-ink/65">/month · 5 days a month</p></li>
+  <section id="your-desk-2027" class="bg-cream hd-campaign" aria-labelledby="yd-home-title">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="hd-campaign__banner reveal">
+        <div class="hd-campaign__copy">
+          <p class="flex flex-wrap items-center gap-3">
+            <span class="rounded-md bg-gold px-2.5 py-1 text-xs font-bold uppercase tracking-[.14em] text-charcoal">50% off</span>
+            <span class="eyebrow text-bark">Sign up by 31 December</span>
+          </p>
+          <h2 id="yd-home-title" class="mt-3 font-display text-3xl font-medium leading-[1.05] text-ink sm:text-5xl">50% off coworking for 12 months</h2>
+          <p class="mt-2 font-display text-xl font-medium text-bark sm:text-2xl">Your desk in Stellenbosch for under R100 a day. Coffee's on us.</p>
+          <p class="mt-3 max-w-xl text-base leading-relaxed text-ink/75">Half price on a desk on the first floor of The Foundry. Choose any desk or a dedicated desk of your own, and keep the price for up to 12 months. The 5-day and 10-day passes are 30% off. No minimum commitment.</p>
+        </div>
+        <ul class="hd-campaign__prices">
+          <li><p class="font-display text-2xl font-medium text-ink">R1,500 <s class="text-base text-ink/50">R3,000</s></p><p class="text-xs text-ink/65">/month · any desk</p></li>
+          <li class="is-featured"><p class="font-display text-2xl font-medium text-ink">R1,750 <s class="text-base text-ink/50">R3,500</s></p><p class="text-xs text-ink/65">/month · dedicated desk</p></li>
+          <li><p class="font-display text-2xl font-medium text-ink">R1,120 <s class="text-base text-ink/50">R1,600</s></p><p class="text-xs text-ink/65">/month · 10 days a month</p></li>
+          <li><p class="font-display text-2xl font-medium text-ink">R700 <s class="text-base text-ink/50">R1,000</s></p><p class="text-xs text-ink/65">/month · 5 days a month</p></li>
         </ul>
-        <p class="mt-4 text-sm text-ink/65">Wi-Fi and coffee included. No minimum commitment, new members, 12 spots. Prices exclude 15% VAT.</p>
-        <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <div class="hd-campaign__cta">
           <a class="btn btn-bark" href="/hot-desk-stellenbosch">Sign up</a>
           <a class="btn btn-wa" href="https://wa.me/27632603513?text=Hi%2C%20I%27d%20like%20to%20sign%20up%20for%2050%25%20off%20coworking">WhatsApp us</a>
         </div>
-      </div>
-      <div class="lg:col-span-5 reveal">
-        <a href="/hot-desk-stellenbosch" class="block">
-          <picture>
-            <source type="image/webp" srcset="/images/campaign/coworking-50-off-poster.webp">
-            <img src="/images/campaign/coworking-50-off-poster.jpg" width="1080" height="1350" alt="50% off coworking for 12 months at The Village Hub. Any desk R1,500 a month, dedicated desk R1,750 a month, excluding VAT." class="h-auto w-full rounded-3xl shadow-lift" loading="lazy" decoding="async">
-          </picture>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== SPACES GRID ===================== -->
-  <section id="spaces" class="py-20 sm:py-28 bg-white">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl reveal">
-        <p class="eyebrow text-sage">What we offer</p>
-        <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Everything your business needs, under one roof.</h2>
-        <p class="mt-5 text-lg text-ink/70 leading-relaxed">From a desk for the afternoon to a six-seater office, a boardroom for the pitch, or just an address your clients trust. Pick the plan that fits this season of your business and change it as you grow. Looking for <a href="/coworking-stellenbosch" class="font-semibold text-bark underline underline-offset-4">coworking Stellenbosch</a>? The desks, day passes and monthly plans are collected on that page.</p>
-      </div>
-
-      <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 reveal-stagger">
-        <a href="/hot-desk-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
-          <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/hotdesks-2.jpg" alt="Hot desk coworking in Stellenbosch at The Village Hub" class="h-full w-full object-cover" loading="lazy" width="1672" height="941"></div>
-          <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Hot Desks</h3><span class="text-sm font-semibold text-sagedeep">from R60/hr</span></div>
-            <p class="mt-2 text-ink/70">Drop in for an hour, a day or a month. Any seat, fast fibre, bottomless filter coffee and 36 desks of quiet, productive people. Staying over? Stay and work from R1,680 a day, with 20% off the desk.</p>
-            <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">Hot desk plans &rarr;</span></p></div>
-        </a>
-        <a href="/private-offices-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
-          <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/office.jpg" alt="Furnished private office for teams in Stellenbosch" class="h-full w-full object-cover" loading="lazy" width="1800" height="1012"></div>
-          <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Private Offices</h3><span class="text-sm font-semibold text-sagedeep">from R7,500/mo</span></div>
-            <p class="mt-2 text-ink/70">2&ndash;6 seater furnished suites with 24/7 access, dedicated Wi-Fi and printing. Move in Monday, no fit-out. 3-month minimum, then month-to-month.</p>
-            <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">View offices &rarr;</span></p></div>
-        </a>
-        <a href="/boardroom-hire-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
-          <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12-seat boardroom hire in Stellenbosch" class="h-full w-full object-cover" loading="lazy" width="1600" height="900"></div>
-          <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Boardrooms &amp; Meetings</h3><span class="text-sm font-semibold text-sagedeep">from R350/hr</span></div>
-            <p class="mt-2 text-ink/70">The 12-seat Village Boardroom and 10-seat Village Chamber, both with screens, whiteboards and video-call-ready setups. By the hour or the day. Meet &amp; Stay adds a suite and 20% off the boardroom.</p>
-            <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">Book a room &rarr;</span></p></div>
-        </a>
-        <a href="/virtual-office-stellenbosch" data-tilt="7" class="group img-zoom relative block overflow-hidden rounded-2xl bg-linen shadow-soft">
-          <span class="absolute left-4 top-4 z-10 rounded-full bg-sage px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">New</span>
-          <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/foundry-exterior.jpg" alt="The Foundry at Nooitgedacht Village, your virtual office business address in Stellenbosch" class="h-full w-full object-cover" loading="lazy" width="1600" height="899"></div>
-          <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Virtual Office</h3><span class="text-sm font-semibold text-sagedeep">from R595/mo</span></div>
-            <p class="mt-2 text-ink/70">A Nooitgedacht Village business address, mail photographed to your WhatsApp the day it lands, a local number and desk days when you come to town.</p>
-            <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">See the 3 plans &rarr;</span></p></div>
-        </a>
-        <a href="/student-study-space-stellenbosch" data-tilt="7" class="group img-zoom relative block overflow-hidden rounded-2xl bg-linen shadow-soft">
-          <span class="absolute left-4 top-4 z-10 rounded-full bg-gold px-3 py-1 text-xs font-semibold uppercase tracking-wider text-charcoal">Exam Pass</span>
-          <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/hotdesks-3.jpg" alt="Quiet student study space with natural light at The Village Hub Stellenbosch" class="h-full w-full object-cover" loading="lazy" width="1672" height="941"></div>
-          <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Student Study Space</h3><span class="text-sm font-semibold text-sagedeep">from R350/mo</span></div>
-            <p class="mt-2 text-ink/70">Study all day for less than the price of a coffee, coffee included. 24/7 desks for students living at Nooitgedacht and around Stellenbosch.</p>
-            <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">Student plans &rarr;</span></p></div>
-        </a>
-        <a href="/event-space-stellenbosch" data-tilt="7" class="group img-zoom block overflow-hidden rounded-2xl bg-linen shadow-soft">
-          <div class="aspect-[4/3] overflow-hidden"><img src="/images/web/hotdesks-5.jpg" alt="Event and workshop space at The Village Hub Nooitgedacht" class="h-full w-full object-cover" loading="lazy" width="1671" height="941"></div>
-          <div class="p-6"><div class="flex items-baseline justify-between gap-3"><h3 class="font-display text-2xl font-semibold text-bark">Events &amp; Workshops</h3><span class="text-sm font-semibold text-sagedeep">on quote</span></div>
-            <p class="mt-2 text-ink/70">Training days, evening events and conference packages with full A/V, catering from The Village Table and parking for everyone.</p>
-            <p class="mt-4 text-sm font-semibold text-bark"><span class="hover-line">Host an event &rarr;</span></p></div>
-        </a>
+        <p class="hd-campaign__note text-sm text-ink/65">Wi-Fi and coffee included. No minimum commitment, new members, 12 spots. Prices exclude 15% VAT.</p>
       </div>
     </div>
   </section>
@@ -487,53 +514,102 @@
     </div>
   </section>
 
-  <!-- ===================== ABOUT ===================== -->
-  <section id="about" class="py-20 sm:py-28 bg-white overflow-hidden">
+  <!-- ===================== SPACES / OFFERINGS MENU ===================== -->
+  <section id="spaces" class="py-12 sm:py-20 bg-white">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="grid gap-12 lg:grid-cols-12 lg:items-center">
-        <div class="lg:col-span-6">
-          <div class="relative">
-            <div class="mask-reveal rounded-3xl overflow-hidden shadow-lift"><img src="/images/web/foundry.jpg" alt="The Foundry coworking lounge at The Village Hub Stellenbosch" class="w-full object-cover aspect-[4/3]" loading="lazy" width="1800" height="1012" data-parallax="0.08"></div>
-            <img src="/images/web/foundry-exterior.jpg" alt="The Foundry lifestyle centre exterior at Nooitgedacht Village" class="absolute -bottom-8 -right-4 hidden w-48 rotate-2 rounded-2xl border-4 border-white object-cover shadow-lift sm:block lg:w-60 aspect-[4/3] reveal" loading="lazy" width="1600" height="899" data-parallax="-0.06">
+      <div class="hd-offer-grid">
+      <div class="max-w-2xl reveal hd-offer-grid__intro">
+        <p class="eyebrow text-sage">What we offer</p>
+        <h2 class="mt-3 font-display text-3xl sm:text-5xl font-medium text-ink">Everything your business needs, under one roof.</h2>
+        <p class="mt-4 text-base sm:text-lg text-ink/70 leading-relaxed">From a desk for the afternoon to a six-seater office, a boardroom for the pitch, or just an address your clients trust. Pick the plan that fits this season of your business and change it as you grow. Looking for <a href="/coworking-stellenbosch" class="font-semibold text-bark underline underline-offset-4">coworking Stellenbosch</a>? The desks, day passes and monthly plans are collected on that page.</p>
+      </div>
+
+      <ul class="hd-offer mt-8 reveal">
+        <li>
+          <a class="hd-offer__row" href="/hot-desk-stellenbosch">
+            <span class="hd-offer__name">Hot Desks</span>
+            <span class="hd-offer__price">from R60/hr</span>
+            <span class="hd-offer__go" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="hd-offer__row" href="/private-offices-stellenbosch">
+            <span class="hd-offer__name">Private Offices</span>
+            <span class="hd-offer__price">from R7,500/mo</span>
+            <span class="hd-offer__go" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="hd-offer__row" href="/boardroom-hire-stellenbosch">
+            <span class="hd-offer__name">Boardrooms &amp; Meetings</span>
+            <span class="hd-offer__price">from R350/hr</span>
+            <span class="hd-offer__go" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="hd-offer__row" href="/virtual-office-stellenbosch">
+            <span class="hd-offer__name">Virtual Office</span>
+            <span class="hd-offer__price">from R595/mo</span>
+            <span class="hd-offer__go" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="hd-offer__row" href="/student-study-space-stellenbosch">
+            <span class="hd-offer__name">Student Study Space</span>
+            <span class="hd-offer__price">from R350/mo</span>
+            <span class="hd-offer__go" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+        <li>
+          <a class="hd-offer__row" href="/event-space-stellenbosch">
+            <span class="hd-offer__name">Events &amp; Workshops</span>
+            <span class="hd-offer__price">on quote</span>
+            <span class="hd-offer__go" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+      </ul>
+      </div>
+
+      <details class="hd-collapse mt-4">
+        <summary>More about each option</summary>
+        <div class="hd-collapse__body grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="hd-offer__desc">
+            <h3>Hot Desks <span>from R60/hr</span></h3>
+            <p>Drop in for an hour, a day or a month. Any seat, fast fibre, bottomless filter coffee and 36 desks of quiet, productive people. Staying over? Stay and work from R1,680 a day, with 20% off the desk.</p>
+          </div>
+          <div class="hd-offer__desc">
+            <h3>Private Offices <span>from R7,500/mo</span></h3>
+            <p>2&ndash;6 seater furnished suites with 24/7 access, dedicated Wi-Fi and printing. Move in Monday, no fit-out. 3-month minimum, then month-to-month.</p>
+          </div>
+          <div class="hd-offer__desc">
+            <h3>Boardrooms &amp; Meetings <span>from R350/hr</span></h3>
+            <p>The 12-seat Village Boardroom and 10-seat Village Chamber, both with screens, whiteboards and video-call-ready setups. By the hour or the day. Meet &amp; Stay adds a suite and 20% off the boardroom.</p>
+          </div>
+          <div class="hd-offer__desc">
+            <h3>Virtual Office <span>from R595/mo</span></h3>
+            <p>A Nooitgedacht Village business address, mail photographed to your WhatsApp the day it lands, a local number and desk days when you come to town.</p>
+          </div>
+          <div class="hd-offer__desc">
+            <h3>Student Study Space <span>from R350/mo</span></h3>
+            <p>Study all day for less than the price of a coffee, coffee included. 24/7 desks for students living at Nooitgedacht and around Stellenbosch.</p>
+          </div>
+          <div class="hd-offer__desc">
+            <h3>Events &amp; Workshops <span>on quote</span></h3>
+            <p>Training days, evening events and conference packages with full A/V, catering from The Village Table and parking for everyone.</p>
           </div>
         </div>
-        <div class="lg:col-span-6 reveal">
-          <p class="eyebrow text-sage">Why The Village Hub</p>
-          <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Your space. However you work.</h2>
-          <p class="mt-5 text-lg text-ink/70 leading-relaxed">A thoughtfully designed workspace on the first floor of The Foundry at <strong class="text-ink">Nooitgedacht Village</strong>: natural materials, warm tones, abundant light and serious infrastructure. Built for founders, consultants, hybrid teams and remote workers who need more than a coffee shop and less than a lease.</p>
-          <dl class="mt-10 grid gap-6 sm:grid-cols-2 reveal-stagger">
-            <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><div><dt class="font-semibold text-ink">Ten minutes from town</dt><dd class="mt-1 text-sm text-ink/70">Just off the R304. 15 min from Somerset West, 35 from Cape Town CBD, with free parking at the door.</dd></div></div>
-            <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold text-charcoal"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.9M9 20H4v-2a4 4 0 014-4h2a4 4 0 014 4v2zM9 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6z"/></svg></div><div><dt class="font-semibold text-ink">A real community</dt><dd class="mt-1 text-sm text-ink/70">180+ members: founders, advisors, designers and hybrid execs. Monthly Branch Out networking and skill-sharing.</dd></div></div>
-            <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bark text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.1 15.9a5.5 5.5 0 017.8 0M5.3 13a9.5 9.5 0 0113.4 0M2.5 10.2a13.5 13.5 0 0119 0M12 19h.01"/></svg></div><div><dt class="font-semibold text-ink">Serious infrastructure</dt><dd class="mt-1 text-sm text-ink/70">Fibre Wi-Fi, power at every seat, ergonomic chairs, printing, lockers and secure electronic access.</dd></div></div>
-            <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sagedeep text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg></div><div><dt class="font-semibold text-ink">The Village Table downstairs</dt><dd class="mt-1 text-sm text-ink/70">Breakfast meetings, lunch and member discounts at the restaurant on the ground floor. Gym and walking trails on the estate.</dd></div></div>
-          </dl>
-          <div class="mt-10 flex flex-wrap gap-3">
-            <a href="/coworking-vs-traditional-2" class="btn btn-outline btn-sm">Coworking vs a traditional office: the maths</a>
-            <a href="/nooitgedacht-village-stellenbosch" class="btn btn-outline-sage btn-sm">About Nooitgedacht Village</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+      </details>
 
-  <!-- ===================== EXPLORE THE FLOOR ===================== -->
-  <section id="floor" class="py-20 sm:py-28 bg-cream">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between reveal">
-        <div class="max-w-2xl">
-          <p class="eyebrow text-sage">Explore the floor</p>
-          <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Walk the first floor before you visit.</h2>
-          <p class="mt-4 text-ink/70">Tap any room on the plan. Two boardrooms, thirteen private offices, thirty-six desks, the coffee bar and the lounges, all on one level above The Village Table.</p>
-        </div>
-        <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20book%20a%20tour%20of%20the%20coworking%20space" class="btn btn-outline btn-sm shrink-0">Then see it for real</a>
-      </div>
-      <div class="mt-10 reveal" data-floor></div>
-    </div>
-  </section>
-
-  <!-- ===================== VIRTUAL OFFICE ===================== -->
-  <section id="virtual-office" class="py-20 sm:py-28 bg-white">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="hd-teasers mt-6 grid gap-4 lg:grid-cols-2">
+        <div id="virtual-office" class="hd-teaser">
+          <p class="hd-teaser__kicker">Virtual office &middot; New</p>
+          <h3 class="hd-teaser__title">Your business address at Nooitgedacht Village.</h3>
+          <p class="hd-teaser__meta">From R595/mo excl. VAT</p>
+          <a class="hd-teaser__link" href="/virtual-office-stellenbosch">See the 3 plans &rarr;</a>
+        <details class="hd-collapse hd-teaser__more">
+          <summary>Plan details</summary>
+          <div class="hd-collapse__body">
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="grid gap-10 lg:grid-cols-12 lg:items-end">
         <div class="lg:col-span-7 reveal">
           <p class="eyebrow text-sage">Virtual office &middot; New</p>
@@ -601,11 +677,19 @@
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- ===================== STUDENTS ===================== -->
-  <section id="students" class="relative overflow-hidden bg-charcoal py-20 text-cream sm:py-28">
-    <div class="pointer-events-none absolute -right-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-gold/10 blur-3xl"></div>
+          </div>
+        </details>
+        </div>
+        <div id="students" class="hd-teaser hd-teaser--dark">
+          <p class="hd-teaser__kicker">Students &middot; Nooitgedacht &amp; Stellenbosch</p>
+          <h3 class="hd-teaser__title">Study all day for less than the price of a coffee. Coffee included.</h3>
+          <p class="hd-teaser__meta">Student plans from R350/mo &middot; Exam Pass R795</p>
+          <a class="hd-teaser__link" href="/student-study-space-stellenbosch">Student plans &rarr;</a>
+        <details class="hd-collapse hd-teaser__more">
+          <summary>Plan details</summary>
+          <div class="hd-collapse__body">
+<div class="pointer-events-none absolute -right-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-gold/10 blur-3xl"></div>
     <div class="pointer-events-none absolute -left-40 bottom-0 h-[28rem] w-[28rem] rounded-full bg-sage/10 blur-3xl"></div>
     <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="grid gap-8 lg:grid-cols-12 lg:items-end reveal">
@@ -681,34 +765,10 @@
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- ===================== GALLERY ===================== -->
-  <section id="gallery" class="py-20 sm:py-28 bg-white overflow-hidden">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between reveal">
-        <div class="max-w-2xl">
-          <p class="eyebrow text-sage">The space</p>
-          <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Timber trusses, natural light and a lot of good coffee.</h2>
-          <p class="mt-3 text-ink/60 text-sm">Drag to browse. Tap a photo to open it.</p>
+          </div>
+        </details>
         </div>
-        <div class="flex gap-2 shrink-0">
-          <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-prev="gal" aria-label="Previous">&larr;</button>
-          <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-next="gal" aria-label="Next">&rarr;</button>
-        </div>
-      </div>
-    </div>
-    <div class="mt-10 pl-4 sm:pl-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
-      <div id="gal" class="vh-drag pr-6">
-        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room, 10 seats" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="901"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/office-2.jpg" alt="Private office with arched window at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/foundry-front.jpg" alt="The Foundry lawn and restaurant terrace at Nooitgedacht Village" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/open-area.jpg" alt="Open plan coworking lounge at The Village Hub Nooitgedacht" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
       </div>
     </div>
   </section>
@@ -744,6 +804,71 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ===================== THE SPACE (about + gallery + floor) ===================== -->
+  <section class="hd-space py-12 sm:py-20 bg-white overflow-hidden">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div id="about" class="reveal">
+        <p class="eyebrow text-sage">The space</p>
+        <h2 class="mt-3 font-display text-3xl sm:text-5xl font-medium text-ink">Your space. However you work.</h2>
+        <p class="mt-4 text-base sm:text-lg text-ink/70 leading-relaxed">A thoughtfully designed workspace on the first floor of The Foundry at <strong class="text-ink">Nooitgedacht Village</strong>: natural materials, warm tones, abundant light and serious infrastructure. Built for founders, consultants, hybrid teams and remote workers who need more than a coffee shop and less than a lease.</p>
+      </div>
+
+      <dl id="about-features" class="hd-space__features mt-8 grid gap-5 sm:grid-cols-2 reveal-stagger">
+        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><div><dt class="font-semibold text-ink">Ten minutes from town</dt><dd class="mt-1 text-sm text-ink/70">Just off the R304. 15 min from Somerset West, 35 from Cape Town CBD, with free parking at the door.</dd></div></div>
+        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold text-charcoal"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.9M9 20H4v-2a4 4 0 014-4h2a4 4 0 014 4v2zM9 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6z"/></svg></div><div><dt class="font-semibold text-ink">A real community</dt><dd class="mt-1 text-sm text-ink/70">180+ members: founders, advisors, designers and hybrid execs. Monthly Branch Out networking and skill-sharing.</dd></div></div>
+        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bark text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.1 15.9a5.5 5.5 0 017.8 0M5.3 13a9.5 9.5 0 0113.4 0M2.5 10.2a13.5 13.5 0 0119 0M12 19h.01"/></svg></div><div><dt class="font-semibold text-ink">Serious infrastructure</dt><dd class="mt-1 text-sm text-ink/70">Fibre Wi-Fi, power at every seat, ergonomic chairs, printing, lockers and secure electronic access.</dd></div></div>
+        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sagedeep text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg></div><div><dt class="font-semibold text-ink">The Village Table downstairs</dt><dd class="mt-1 text-sm text-ink/70">Breakfast meetings, lunch and member discounts at the restaurant on the ground floor. Gym and walking trails on the estate.</dd></div></div>
+      </dl>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="/coworking-vs-traditional-2" class="btn btn-outline btn-sm">Coworking vs a traditional office: the maths</a>
+        <a href="/nooitgedacht-village-stellenbosch" class="btn btn-outline-sage btn-sm">About Nooitgedacht Village</a>
+      </div>
+    </div>
+
+    <div id="gallery" class="mt-8">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow text-sage">Gallery</p>
+            <h3 class="mt-2 font-display text-2xl sm:text-3xl font-medium text-ink">Timber trusses, natural light and a lot of good coffee.</h3>
+            <p class="mt-1 text-ink/60 text-sm">Drag to browse. Tap a photo to open it.</p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-prev="gal" aria-label="Previous">&larr;</button>
+            <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-next="gal" aria-label="Next">&rarr;</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 pl-4 sm:pl-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+      <div id="gal" class="vh-drag pr-6" data-autoslide-ms="3500">
+        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room, 10 seats" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="901"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/office-2.jpg" alt="Private office with arched window at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/foundry-front.jpg" alt="The Foundry lawn and restaurant terrace at Nooitgedacht Village" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/open-area.jpg" alt="Open plan coworking lounge at The Village Hub Nooitgedacht" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+      </div>
+    </div>
+    </div>
+
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
+      <details id="floor" class="hd-collapse hd-floor">
+        <summary>
+          <span class="hd-floor__title">Walk the first floor before you visit.</span>
+          <span class="hd-floor__hint">Tap to explore the plan</span>
+        </summary>
+        <div class="hd-collapse__body">
+          <p class="text-ink/70">Tap any room on the plan. Two boardrooms, thirteen private offices, thirty-six desks, the coffee bar and the lounges, all on one level above The Village Table.</p>
+          <p class="mt-3"><a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20book%20a%20tour%20of%20the%20coworking%20space" class="btn btn-outline btn-sm">Then see it for real</a></p>
+          <div class="mt-6" data-floor></div>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -804,14 +929,14 @@
     </div>
   </section>
 
-  <!-- ===================== ENQUIRY FORM ===================== -->
-  <section id="interest" class="py-20 sm:py-28 bg-white">
+  <!-- ===================== ENQUIRY + CONTACT ===================== -->
+  <section id="interest" class="py-12 sm:py-20 bg-white">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="grid gap-12 lg:grid-cols-12">
+      <div class="grid gap-8 lg:grid-cols-12 lg:gap-12">
         <div class="lg:col-span-5 reveal">
           <p class="eyebrow text-sage">Enquire</p>
-          <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Tell us what you need. We&rsquo;ll come back today.</h2>
-          <p class="mt-5 text-lg text-ink/70 leading-relaxed">A desk, an office for the team, the boardroom for Thursday, a business address or a study pass. Fill in the form or skip it and message Christel directly.</p>
+          <h2 class="mt-3 font-display text-3xl sm:text-5xl font-medium text-ink">Tell us what you need. We&rsquo;ll come back today.</h2>
+          <p class="mt-4 text-base sm:text-lg text-ink/70 leading-relaxed">A desk, an office for the team, the boardroom for Thursday, a business address or a study pass. Fill in the form or skip it and message Christel directly.</p>
           <div class="mt-8 space-y-4">
             <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20enquire" class="flex items-center gap-4 rounded-2xl bg-linen p-5 transition hover:bg-cream">
               <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-wa text-white"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.371-.025-.52-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg></span>
@@ -830,8 +955,6 @@
             <div><label for="lastname" class="label">Last name *</label><input type="text" id="lastname" name="lastname" required autocomplete="family-name" class="field"></div>
             <div><label for="email" class="label">Email *</label><input type="email" id="email" name="email" required autocomplete="email" class="field"></div>
             <div><label for="phone" class="label">Phone / WhatsApp</label><input type="tel" id="phone" name="phone" autocomplete="tel" class="field"></div>
-            <div><label for="company" class="label">Company</label><input type="text" id="company" name="company" autocomplete="organization" class="field"></div>
-            <div><label for="role" class="label">Role</label><input type="text" id="role" name="role" class="field"></div>
             <div class="sm:col-span-2">
               <label for="interest-type" class="label">I&rsquo;m interested in *</label>
               <select id="interest-type" name="interest" required class="field">
@@ -852,11 +975,18 @@
             </div>
             <div id="office-type-container" class="hidden sm:col-span-2"><label for="office-type" class="label">Office type</label><select id="office-type" name="office-type" class="field"><option value="Furnished">Furnished</option><option value="Unfurnished">Unfurnished</option></select></div>
             <div id="event-details-container" class="hidden sm:col-span-2"><label for="event-details" class="label">Event details (date, numbers, format)</label><textarea id="event-details" name="event-details" rows="3" class="field"></textarea></div>
+            <details class="hd-collapse hd-more-fields sm:col-span-2">
+              <summary>Add more details (optional)</summary>
+              <div class="hd-collapse__body grid gap-5 sm:grid-cols-2">
+            <div><label for="company" class="label">Company</label><input type="text" id="company" name="company" autocomplete="organization" class="field"></div>
+            <div><label for="role" class="label">Role</label><input type="text" id="role" name="role" class="field"></div>
             <div><label for="team-size" class="label">Team size</label><input type="number" id="team-size" name="team-size" min="1" value="1" class="field"></div>
             <div><label for="start-date" class="label">Ideal start date</label><input type="date" id="start-date" name="start-date" class="field"></div>
             <div><label for="days-per-week" class="label">Days per week</label><select id="days-per-week" name="days-per-week" class="field"><option value="Flexible">Flexible</option><option value="1-2 days">1&ndash;2 days</option><option value="3 days">3 days</option><option value="4-5 days">4&ndash;5 days</option></select></div>
             <div><label for="hear-about" class="label">How did you hear about us?</label><input type="text" id="hear-about" name="hear-about" class="field"></div>
             <div class="sm:col-span-2"><label for="message" class="label">Anything else?</label><textarea id="message" name="message" rows="3" class="field"></textarea></div>
+              </div>
+            </details>
           </div>
           <label for="consent" class="mt-5 flex items-start gap-3 text-sm text-ink/75"><input id="consent" name="consent" type="checkbox" required class="mt-1 h-4 w-4 rounded border-sand text-sage focus:ring-sage"><span>I agree to be contacted about The Village Hub. See our <a href="/privacy" class="underline underline-offset-2">privacy policy</a>.</span></label>
           <button type="submit" id="submit-btn" class="btn btn-bark mt-6 w-full text-base">Send my enquiry</button>
@@ -864,19 +994,15 @@
           <p id="form-error" class="hidden mt-4 text-center font-medium text-red-700">Something went wrong. Please <a href="https://wa.me/27632603513" class="underline">WhatsApp us</a> directly.</p>
         </form>
       </div>
-    </div>
-  </section>
 
-  <!-- ===================== CONTACT / MAP ===================== -->
-  <section id="contact" class="py-20 sm:py-28 bg-linen">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl reveal">
+      <div id="contact" class="hd-contact mt-10">
+        <div class="max-w-2xl reveal">
         <p class="eyebrow text-sage">Find us</p>
         <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Nooitgedacht Village, just off the R304.</h2>
       </div>
       <div class="mt-12 grid gap-6 lg:grid-cols-12">
         <div class="lg:col-span-7 overflow-hidden rounded-3xl shadow-soft reveal">
-          <iframe src="https://www.google.com/maps?q=The+Village+Hub+Co+Working+%26+Accommodation,+Nooitgedacht+Village,+Stellenbosch&output=embed" width="100%" height="100%" style="border:0; min-height:420px;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="The Village Hub location at Nooitgedacht Village, Stellenbosch"></iframe>
+          <iframe src="https://www.google.com/maps?q=The+Village+Hub+Co+Working+%26+Accommodation,+Nooitgedacht+Village,+Stellenbosch&output=embed" width="100%" height="100%" class="hd-map" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="The Village Hub location at Nooitgedacht Village, Stellenbosch"></iframe>
         </div>
         <div class="lg:col-span-5 rounded-3xl bg-white p-8 shadow-soft reveal">
           <div class="space-y-6 text-ink/85">
@@ -892,11 +1018,13 @@
         </div>
       </div>
     </div>
+  
+      </div>
   </section>
 
   <div data-vh-footer></div>
 
-  <script src="/assets/vh.js?v=12" defer></script>
+  <script src="/assets/vh.js?v=13" defer></script>
   <script>
     (function () {
       var sel = document.getElementById('interest-type');

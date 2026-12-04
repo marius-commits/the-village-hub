@@ -319,6 +319,18 @@ html[data-vh-flow] body { scroll-padding-bottom: 5.5rem; }
 .vh-footer__social a { color: rgba(248,241,229,.6); }
 .vh-footer__social svg { width: 20px; height: 20px; }
 .vh-footer__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+
+.vh-footer__col { min-width: 0; }
+.vh-footer__col > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.vh-footer__col > summary::-webkit-details-marker { display: none; }
+.vh-footer__col > summary h3 { margin: 0; }
+.vh-footer__col > summary::after { content: ""; width: .5rem; height: .5rem; border-right: 2px solid rgba(248,241,229,.55); border-bottom: 2px solid rgba(248,241,229,.55); transform: rotate(45deg); transition: transform .2s; }
+.vh-footer__col[open] > summary::after { transform: rotate(-135deg); }
+.vh-footer__col > ul { margin-top: .8rem; }
+@media (min-width: 768px) {
+  .vh-footer__col > summary { cursor: default; pointer-events: none; }
+  .vh-footer__col > summary::after { display: none; }
+}
 @media (min-width: 768px) { .vh-footer__cols { grid-template-columns: repeat(4, 1fr); } }
 .vh-footer h3 { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; color: rgba(248,241,229,.5); margin: 0 0 1rem; }
 .vh-footer h3 + h3 { margin-top: 2rem; }
@@ -422,6 +434,8 @@ body.vh-notice-on .jumpwrap { top: calc(76px + var(--vh-notice-h, 0px)); }
 .vh-promo__x:hover { background: rgba(248,241,229,.22); }
 body.vh-promo-on .vh-wa { bottom: 5.5rem; }
 body.vh-promo-on #top { padding-bottom: 5.25rem; }
+/* Keep the fixed offer bar from covering the footer or the end of the page. */
+body.vh-promo-on { padding-bottom: var(--vh-promo-h, 5.5rem); }
 @media (max-width: 640px) {
   .vh-promo__in { padding: .75rem 2.6rem .75rem 1rem; gap: .6rem; justify-content: flex-start; }
   .vh-promo__txt { font-size: .85rem; flex: 1 1 100%; order: 2; }

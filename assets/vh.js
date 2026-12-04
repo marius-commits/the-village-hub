@@ -155,10 +155,10 @@
       '<div class="vh-footer__social"><a href="https://www.facebook.com/profile.php?id=61559197625598" target="_blank" rel="noopener" aria-label="Facebook"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0022 12z"/></svg></a>' +
       '<a href="https://www.instagram.com/thevillagehub_/" target="_blank" rel="noopener" aria-label="Instagram"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>' +
       '<a href="https://www.linkedin.com/company/villagehub-co-working" target="_blank" rel="noopener" aria-label="LinkedIn"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M20.4 2H3.6A1.6 1.6 0 002 3.6v16.8A1.6 1.6 0 003.6 22h16.8a1.6 1.6 0 001.6-1.6V3.6A1.6 1.6 0 0020.4 2zM8 19H5V9h3v10zM6.5 7.7a1.7 1.7 0 110-3.4 1.7 1.7 0 010 3.4zM19 19h-3v-4.9c0-1.2 0-2.7-1.6-2.7s-1.9 1.3-1.9 2.6V19h-3V9h2.9v1.4h.1a3.2 3.2 0 012.8-1.6c3 0 3.6 2 3.6 4.6V19z"/></svg></a></div></div>' +
-      '<div class="vh-footer__cols"><div><h3>Workspaces</h3><ul><li><a href="/coworking-stellenbosch">Coworking Stellenbosch</a></li><li><a href="/hot-desk-stellenbosch">Hot desks</a></li><li><a href="/private-offices-stellenbosch">Private offices</a></li><li><a href="/boardroom-hire-stellenbosch">Boardroom hire</a></li><li><a href="/meeting-rooms-stellenbosch">Meeting rooms</a></li><li><a href="/event-space-stellenbosch">Event space</a></li><li><a href="/boardroom-hire-stellenbosch#saturday-events">Saturday corporate events</a></li><li><a href="/workshop-training-venue-stellenbosch">Workshop venue</a></li><li><a href="/pricing">All pricing</a></li></ul></div>' +
-      '<div><h3>New</h3><ul><li><a href="/hot-desk-stellenbosch">50% off coworking</a></li><li><a href="/virtual-office-stellenbosch">Virtual office</a></li><li><a href="/registered-business-address-stellenbosch">Registered business address</a></li><li><a href="/change-registered-address-cipc">Change a CIPC address</a></li><li><a href="/virtual-office-vs-home-address-stellenbosch">Virtual office vs home address</a></li><li><a href="/student-study-space-stellenbosch">Student study space</a></li><li><a href="/student-study-space-stellenbosch#exam-pass">Exam Pass 2026</a></li><li><a href="/accommodation">The Village Stay</a></li><li><a href="/work-and-stay-stellenbosch">Work and stay</a></li></ul></div>' +
-      '<div><h3>Guides</h3><ul><li><a href="/coworking-stellenbosch-guide">Coworking in Stellenbosch</a></li><li><a href="/stellenbosch-coworking-compared">Coworking compared</a></li><li><a href="/coworking-vs-traditional-2">Coworking vs traditional office</a></li><li><a href="/office-space-to-rent-stellenbosch">Office space to rent</a></li><li><a href="/hot-desk-cost-stellenbosch">What a hot desk costs</a></li><li><a href="/boardroom-hire-stellenbosch-guide">Boardroom hire guide</a></li><li><a href="/coworking-with-parking-stellenbosch">Coworking with parking</a></li><li><a href="/nooitgedacht-village-stellenbosch">Nooitgedacht Village</a></li><li><a href="/stellenbosch-tech-hub-2026">Stellenbosch tech hub 2026</a></li></ul></div>' +
-      '<div><h3>Visit</h3><ul><li><a href="/#about">About</a></li><li><a href="/#floor">Explore the floor</a></li><li><a href="/#gallery">Gallery</a></li><li><a href="/#reviews">Reviews (5.0 ★)</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/#contact">Contact</a></li><li><a href="https://members.villagehub.co.za/">Member app</a></li></ul><h3>Hours</h3><ul><li>Front desk: Mon – Fri 08:00 – 17:00</li><li>24/7 tag access for private offices, Village Resident dedicated desks, and student All-Access and Night Owl plans</li></ul></div></div></div>' +
+      '<div class="vh-footer__cols"><details class="vh-footer__col" open><summary><h3>Workspaces</h3></summary><ul><li><a href="/coworking-stellenbosch">Coworking Stellenbosch</a></li><li><a href="/hot-desk-stellenbosch">Hot desks</a></li><li><a href="/private-offices-stellenbosch">Private offices</a></li><li><a href="/boardroom-hire-stellenbosch">Boardroom hire</a></li><li><a href="/meeting-rooms-stellenbosch">Meeting rooms</a></li><li><a href="/event-space-stellenbosch">Event space</a></li><li><a href="/boardroom-hire-stellenbosch#saturday-events">Saturday corporate events</a></li><li><a href="/workshop-training-venue-stellenbosch">Workshop venue</a></li><li><a href="/pricing">All pricing</a></li></ul></details>' +
+      '<details class="vh-footer__col" open><summary><h3>New</h3></summary><ul><li><a href="/hot-desk-stellenbosch">50% off coworking</a></li><li><a href="/virtual-office-stellenbosch">Virtual office</a></li><li><a href="/registered-business-address-stellenbosch">Registered business address</a></li><li><a href="/change-registered-address-cipc">Change a CIPC address</a></li><li><a href="/virtual-office-vs-home-address-stellenbosch">Virtual office vs home address</a></li><li><a href="/student-study-space-stellenbosch">Student study space</a></li><li><a href="/student-study-space-stellenbosch#exam-pass">Exam Pass 2026</a></li><li><a href="/accommodation">The Village Stay</a></li><li><a href="/work-and-stay-stellenbosch">Work and stay</a></li></ul></details>' +
+      '<details class="vh-footer__col" open><summary><h3>Guides</h3></summary><ul><li><a href="/coworking-stellenbosch-guide">Coworking in Stellenbosch</a></li><li><a href="/stellenbosch-coworking-compared">Coworking compared</a></li><li><a href="/coworking-vs-traditional-2">Coworking vs traditional office</a></li><li><a href="/office-space-to-rent-stellenbosch">Office space to rent</a></li><li><a href="/hot-desk-cost-stellenbosch">What a hot desk costs</a></li><li><a href="/boardroom-hire-stellenbosch-guide">Boardroom hire guide</a></li><li><a href="/coworking-with-parking-stellenbosch">Coworking with parking</a></li><li><a href="/nooitgedacht-village-stellenbosch">Nooitgedacht Village</a></li><li><a href="/stellenbosch-tech-hub-2026">Stellenbosch tech hub 2026</a></li></ul></details>' +
+      '<details class="vh-footer__col" open><summary><h3>Visit</h3></summary><ul><li><a href="/#about">About</a></li><li><a href="/#floor">Explore the floor</a></li><li><a href="/#gallery">Gallery</a></li><li><a href="/#reviews">Reviews (5.0 ★)</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/#contact">Contact</a></li><li><a href="https://members.villagehub.co.za/">Member app</a></li></ul><h3>Hours</h3><ul><li>Front desk: Mon – Fri 08:00 – 17:00</li><li>24/7 tag access for private offices, Village Resident dedicated desks, and student All-Access and Night Owl plans</li></ul></details></div></div>' +
       '<div class="vh-footer__bottom"><p>© <span data-year>2026</span> The Village Hub · Brickfield Spaces (Pty) Ltd · Coworking in Stellenbosch. Hub prices exclude VAT; student prices include VAT.</p><p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p></div></div></footer>';
   }
   function mountChrome() {
@@ -184,6 +184,77 @@
     }
     mountHolidayNotice();
     mountPromo();
+    footerAccordion();
+    openHashDetails();
+  }
+
+  function footerAccordion() {
+    var cols = $$('.vh-footer__col');
+    if (!cols.length || !w.matchMedia) return;
+    var mq = w.matchMedia('(min-width: 768px)');
+    var apply = function () { cols.forEach(function (c) { c.open = mq.matches; }); };
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+    else if (mq.addListener) mq.addListener(apply);
+  }
+
+  function openHashDetails() {
+    var open = function () {
+      var id = (location.hash || '').slice(1);
+      if (!id) return;
+      var target = document.getElementById(id);
+      if (!target) return;
+      var node = target;
+      while (node) {
+        if (node.tagName === 'DETAILS') node.open = true;
+        node = node.parentElement;
+      }
+      /* If the anchor wraps a collapsed catalogue, open it so the linked content is visible. */
+      if (target.tagName !== 'DETAILS') {
+        var inner = target.querySelector(':scope > details.hd-collapse');
+        if (inner) inner.open = true;
+      }
+    };
+    var realign = function () {
+      var id = (location.hash || '').slice(1);
+      var target = id && document.getElementById(id);
+      if (!target) return;
+      var off = (d.body.getAttribute('data-anchor-offset') | 0) || 96;
+      if (d.body.classList.contains('vh-notice-on')) {
+        var noticeH = parseFloat(getComputedStyle(d.documentElement).getPropertyValue('--vh-notice-h'));
+        if (noticeH) off += noticeH;
+      }
+      var root = d.documentElement;
+      var prev = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      w.scrollTo(0, target.getBoundingClientRect().top + w.scrollY - off);
+      root.style.scrollBehavior = prev;
+    };
+    open();
+    var userMoved = false;
+    var mark = function () { userMoved = true; };
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (ev) { w.addEventListener(ev, mark, { passive: true }); });
+    var settle = function () {
+      var last = -1, stable = 0, tries = 0;
+      userMoved = false;
+      var tick = function () {
+        var y = Math.round(w.scrollY);
+        if (y === last) stable++; else { stable = 0; last = y; }
+        tries++;
+        if (userMoved) return;
+        if (stable >= 3 || tries > 40) { realign(); return; }
+        setTimeout(tick, 100);
+      };
+      setTimeout(tick, 100);
+    };
+    w.addEventListener('hashchange', function () { open(); if (location.hash) settle(); });
+    /* The browser's own hash scroll animates (html { scroll-behavior: smooth })
+       and stops short when collapsed catalogues open above the target. Once it
+       settles, realign instantly to the same 96px offset used by anchor clicks. */
+    if (location.hash) {
+      if (d.readyState === 'complete') settle();
+      else w.addEventListener('load', settle);
+    }
   }
 
 
@@ -261,6 +332,15 @@
       '<button class="vh-promo__x" aria-label="Dismiss this offer">&times;</button>';
     d.body.appendChild(bar);
     d.body.classList.add('vh-promo-on');
+    var syncPromoPad = function () {
+      if (!d.body.classList.contains('vh-promo-on') || !bar.isConnected) {
+        d.body.style.removeProperty('--vh-promo-h');
+        return;
+      }
+      d.body.style.setProperty('--vh-promo-h', Math.ceil(bar.getBoundingClientRect().height) + 'px');
+    };
+    syncPromoPad();
+    w.addEventListener('resize', syncPromoPad, { passive: true });
 
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { bar.classList.add('is-in'); });
@@ -269,6 +349,7 @@
     $('.vh-promo__x', bar).addEventListener('click', function () {
       bar.classList.remove('is-in');
       d.body.classList.remove('vh-promo-on');
+      d.body.style.removeProperty('--vh-promo-h');
       try { localStorage.setItem(PROMO_KEY, '1'); } catch (e) {}
       setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 500);
     });
@@ -316,6 +397,15 @@
       if (!hash || hash === '#') return;
       var t = $(hash); if (!t) return;
       e.preventDefault();
+      var node = t;
+      while (node) {
+        if (node.tagName === 'DETAILS') node.open = true;
+        node = node.parentElement;
+      }
+      if (t.tagName !== 'DETAILS') {
+        var inner = t.querySelector(':scope > details.hd-collapse');
+        if (inner) inner.open = true;
+      }
       var off = (d.body.getAttribute('data-anchor-offset') | 0) || 96;
       if (d.body.classList.contains('vh-notice-on')) {
         var noticeH = parseFloat(getComputedStyle(d.documentElement).getPropertyValue('--vh-notice-h'));
@@ -797,7 +887,7 @@
   }
 
   function autoSlide() {
-    var tickMs = 750, idleMs = 6000;
+    var defaultTickMs = 750, idleMs = 6000;
     var fineHover = w.matchMedia && w.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     function kids(rail) {
@@ -846,6 +936,7 @@
         return visible && !hovering && !focused && !d.hidden && overflowing(rail) && kids(rail).length > 1;
       }
       function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      var tickMs = parseInt(rail.getAttribute('data-autoslide-ms'), 10) || defaultTickMs;
       function start() {
         stop();
         if (!canPlay()) return;
