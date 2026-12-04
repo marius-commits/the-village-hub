@@ -140,7 +140,7 @@
       ['/accommodation', 'Village Stay'], ['/#reviews', 'Reviews'], ['/#faq', 'FAQ'], ['/#contact', 'Contact']
     ].map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('');
     return '<header class="vh-nav" id="vh-nav"><nav class="vh-nav__in" aria-label="Main">' +
-      '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/logo.png" alt="The Village Hub logo" width="46" height="46"><span>The Village Hub</span></a>' +
+      '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/perf/logo-mark.webp" alt="The Village Hub logo" width="46" height="46" decoding="async"><span>The Village Hub</span></a>' +
       '<div class="vh-nav__links">' + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
       '<button type="button" class="vh-nav__burger" aria-controls="vh-mobile" aria-expanded="false" aria-label="Menu">' +
       '<svg class="ic-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
@@ -149,7 +149,7 @@
   }
   function footerHTML() {
     return '<footer class="vh-footer"><div class="vh-footer__in"><div class="vh-footer__grid"><div>' +
-      '<a class="vh-footer__brand" href="/"><img src="/images/web/logo-white.png" alt="The Village Hub logo" width="46" height="46" onerror="this.src=\'/images/web/logo.png\'"><span>The Village Hub</span></a>' +
+      '<a class="vh-footer__brand" href="/"><img src="/images/web/perf/logo-mark-white.webp" alt="The Village Hub logo" width="46" height="46" decoding="async" onerror="this.src=\'/images/web/logo-white.png\'"><span>The Village Hub</span></a>' +
       '<p>Stellenbosch’s premium coworking space at Nooitgedacht Village. Hot desks, private offices, boardrooms, virtual office, student study passes, event space and boutique stays. A Brickfield Spaces location.</p>' +
       '<address>1st Floor, The Foundry, Sauvignon Street<br>Nooitgedacht Village, Stellenbosch 7600<br><a href="tel:+27632603513">+27 63 260 3513</a> · <a href="' + WA + '">WhatsApp</a><br><a href="mailto:hello@villagehub.co.za">hello@villagehub.co.za</a></address>' +
       '<div class="vh-footer__social"><a href="https://www.facebook.com/profile.php?id=61559197625598" target="_blank" rel="noopener" aria-label="Facebook"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0022 12z"/></svg></a>' +

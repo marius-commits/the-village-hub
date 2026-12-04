@@ -56,11 +56,13 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png?v=2" />
   <meta name="theme-color" content="#6B4423" />
 
-  <!-- Fonts -->
+  <!-- Fonts: swap, only the weights we use; preload the two latin files needed for first paint -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="/images/web/hotdesks-4.jpg" fetchpriority="high">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/fraunces/v38/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" type="image/webp" href="/images/web/perf/hotdesks-4-960.webp" imagesrcset="/images/web/perf/hotdesks-4-640.webp 640w, /images/web/perf/hotdesks-4-960.webp 960w, /images/web/perf/hotdesks-4-1280.webp 1280w, /images/web/perf/hotdesks-4-1672.webp 1672w" imagesizes="100vw" fetchpriority="high">
 
   <!-- Structured Data: LocalBusiness / CoworkingSpace -->
   <script type="application/ld+json">
@@ -302,17 +304,11 @@
 }
 </script>
 
-    <!-- Tailwind (layout utilities) + shared Village Hub layer -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: {
-      colors: { bark:'#6B4423', barkdeep:'#4A2E17', sage:'#8A9A5B', sagedeep:'#6F7A45', gold:'#C9A24B', cream:'#F8F1E5', sand:'#E8D9C5', linen:'#FAF8F6', ink:'#1F1D1A', charcoal:'#0E0F0C', wa:'#25D366' },
-      fontFamily: { display:['Fraunces','Georgia','serif'], sans:['Inter','system-ui','sans-serif'] },
-      boxShadow: { soft:'0 10px 30px -12px rgba(31,29,26,.18)', lift:'0 24px 48px -16px rgba(31,29,26,.28)' }
-    } } }
-  </script>
+    <!-- Tailwind (prebuilt, homepage-only) + shared Village Hub layer -->
+  <link rel="stylesheet" href="/assets/vh-tw.css?v=1">
   <link rel="stylesheet" href="/assets/vh.css?v=10">
-  <link rel="stylesheet" href="/assets/vh-fx.css?v=4">
+  <link rel="stylesheet" href="/assets/vh-fx.css?v=5" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/assets/vh-fx.css?v=5"></noscript>
   <style>
     .hero-overlay { background: linear-gradient(90deg, rgba(14,15,12,.74) 0%, rgba(14,15,12,.42) 50%, rgba(14,15,12,.12) 100%), linear-gradient(180deg, rgba(14,15,12,.3) 0%, rgba(14,15,12,.1) 45%, rgba(14,15,12,.85) 100%); }
     @media (max-width: 640px) { .hero-overlay { background: linear-gradient(180deg, rgba(14,15,12,.62) 0%, rgba(14,15,12,.5) 45%, rgba(14,15,12,.9) 100%); } }
@@ -423,6 +419,8 @@
     }
     .hd-campaign__banner { position: relative; overflow: hidden; }
     .hd-campaign__banner::before { content: ""; position: absolute; width: 18rem; height: 18rem; right: -6rem; top: -8rem; border-radius: 50%; background: radial-gradient(circle, rgba(201,162,75,.22), transparent 65%); pointer-events: none; }
+    .kenburns-pic, .img-zoom picture { display: block; width: 100%; height: 100%; }
+    .img-zoom picture img { display: block; width: 100%; height: 100%; }
     .hd-gallery .img-zoom img { will-change: transform; }
     .hd-gallery .img-zoom img.is-ken { animation: hdGalKen 18s ease-in-out infinite alternate; }
     @keyframes hdGalKen { from { transform: scale(1); } to { transform: scale(1.07); } }
@@ -459,7 +457,7 @@
   <!-- ===================== HERO ===================== -->
   <section id="top" class="relative min-h-[100svh] flex items-end text-white overflow-hidden">
     <div class="absolute inset-0 overflow-hidden">
-      <img class="kenburns absolute inset-0 h-full w-full object-cover" src="/images/web/hotdesks-4.jpg" alt="Members working at hot desks under the timber trusses of The Village Hub, Stellenbosch" width="1672" height="941" fetchpriority="high" style="object-position: 60% 40%">
+      <picture class="kenburns-pic absolute inset-0 h-full w-full"><source type="image/avif" srcset="/images/web/perf/hotdesks-4-640.avif 640w, /images/web/perf/hotdesks-4-960.avif 960w, /images/web/perf/hotdesks-4-1280.avif 1280w, /images/web/perf/hotdesks-4-1672.avif 1672w" sizes="100vw"><source type="image/webp" srcset="/images/web/perf/hotdesks-4-640.webp 640w, /images/web/perf/hotdesks-4-960.webp 960w, /images/web/perf/hotdesks-4-1280.webp 1280w, /images/web/perf/hotdesks-4-1672.webp 1672w" sizes="100vw"><img class="kenburns absolute inset-0 h-full w-full object-cover" decoding="async" src="/images/web/hotdesks-4.jpg" alt="Members working at hot desks under the timber trusses of The Village Hub, Stellenbosch" width="1672" height="941" fetchpriority="high" style="object-position: 60% 40%"></picture>
       <div class="hero-overlay absolute inset-0"></div>
     </div>
     <div class="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 hd-hero-pad pt-36 pb-16 sm:pb-20">
@@ -570,15 +568,15 @@
       </div>
       <div class="mt-4 pl-4 sm:pl-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
       <div id="gal" class="vh-drag pr-6" data-autoslide-ms="3500">
-        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room, 10 seats" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="901"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/office-2.jpg" alt="Private office with arched window at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/foundry-front.jpg" alt="The Foundry lawn and restaurant terrace at Nooitgedacht Village" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/open-area.jpg" alt="Open plan coworking lounge at The Village Hub Nooitgedacht" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/hotdesks-1-640.avif 640w, /images/web/perf/hotdesks-1-960.avif 960w, /images/web/perf/hotdesks-1-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 34rem"><source type="image/webp" srcset="/images/web/perf/hotdesks-1-640.webp 640w, /images/web/perf/hotdesks-1-960.webp 960w, /images/web/perf/hotdesks-1-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 34rem"><img decoding="async" src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></picture></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/village-boardroom-480.avif 480w, /images/web/perf/village-boardroom-800.avif 800w, /images/web/perf/village-boardroom-1200.avif 1200w" sizes="(max-width: 639px) 60vw, 22rem"><source type="image/webp" srcset="/images/web/perf/village-boardroom-480.webp 480w, /images/web/perf/village-boardroom-800.webp 800w, /images/web/perf/village-boardroom-1200.webp 1200w" sizes="(max-width: 639px) 60vw, 22rem"><img decoding="async" src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></picture></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/lobby-stair-640.avif 640w, /images/web/perf/lobby-stair-960.avif 960w, /images/web/perf/lobby-stair-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 30rem"><source type="image/webp" srcset="/images/web/perf/lobby-stair-640.webp 640w, /images/web/perf/lobby-stair-960.webp 960w, /images/web/perf/lobby-stair-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 30rem"><img decoding="async" src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></picture></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/kitchen-480.avif 480w, /images/web/perf/kitchen-800.avif 800w, /images/web/perf/kitchen-1200.avif 1200w" sizes="(max-width: 639px) 60vw, 22rem"><source type="image/webp" srcset="/images/web/perf/kitchen-480.webp 480w, /images/web/perf/kitchen-800.webp 800w, /images/web/perf/kitchen-1200.webp 1200w" sizes="(max-width: 639px) 60vw, 22rem"><img decoding="async" src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></picture></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/village-chamber-640.avif 640w, /images/web/perf/village-chamber-960.avif 960w, /images/web/perf/village-chamber-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 30rem"><source type="image/webp" srcset="/images/web/perf/village-chamber-640.webp 640w, /images/web/perf/village-chamber-960.webp 960w, /images/web/perf/village-chamber-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 30rem"><img decoding="async" src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room, 10 seats" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="901"></picture></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/reception-hub-640.avif 640w, /images/web/perf/reception-hub-960.avif 960w, /images/web/perf/reception-hub-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 34rem"><source type="image/webp" srcset="/images/web/perf/reception-hub-640.webp 640w, /images/web/perf/reception-hub-960.webp 960w, /images/web/perf/reception-hub-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 34rem"><img decoding="async" src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></picture></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/office-2-480.avif 480w, /images/web/perf/office-2-800.avif 800w, /images/web/perf/office-2-1200.avif 1200w" sizes="(max-width: 639px) 60vw, 22rem"><source type="image/webp" srcset="/images/web/perf/office-2-480.webp 480w, /images/web/perf/office-2-800.webp 800w, /images/web/perf/office-2-1200.webp 1200w" sizes="(max-width: 639px) 60vw, 22rem"><img decoding="async" src="/images/web/office-2.jpg" alt="Private office with arched window at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></picture></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/foundry-front-640.avif 640w, /images/web/perf/foundry-front-960.avif 960w, /images/web/perf/foundry-front-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 30rem"><source type="image/webp" srcset="/images/web/perf/foundry-front-640.webp 640w, /images/web/perf/foundry-front-960.webp 960w, /images/web/perf/foundry-front-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 30rem"><img decoding="async" src="/images/web/foundry-front.jpg" alt="The Foundry lawn and restaurant terrace at Nooitgedacht Village" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></picture></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/open-area-640.avif 640w, /images/web/perf/open-area-960.avif 960w, /images/web/perf/open-area-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 30rem"><source type="image/webp" srcset="/images/web/perf/open-area-640.webp 640w, /images/web/perf/open-area-960.webp 960w, /images/web/perf/open-area-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 30rem"><img decoding="async" src="/images/web/open-area.jpg" alt="Open plan coworking lounge at The Village Hub Nooitgedacht" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></picture></figure>
       </div>
     </div>
     </section>
@@ -877,10 +875,10 @@
         </div>
         <div class="lg:col-span-7 reveal">
           <div class="grid grid-cols-3 gap-3 sm:gap-4">
-            <a href="/accommodation" class="img-zoom col-span-2 overflow-hidden rounded-3xl"><img src="/images/web/village-stay-suite-1.jpg" alt="The Village Stay boutique suite with king bed and kitchenette" class="h-full w-full object-cover aspect-[4/3]" loading="lazy" width="1400" height="1050" data-parallax="0.06"></a>
+            <a href="/accommodation" class="img-zoom col-span-2 overflow-hidden rounded-3xl"><picture><source type="image/avif" srcset="/images/web/perf/village-stay-suite-1-640.avif 640w, /images/web/perf/village-stay-suite-1-960.avif 960w, /images/web/perf/village-stay-suite-1-1400.avif 1400w" sizes="(max-width: 639px) 100vw, 50vw"><source type="image/webp" srcset="/images/web/perf/village-stay-suite-1-640.webp 640w, /images/web/perf/village-stay-suite-1-960.webp 960w, /images/web/perf/village-stay-suite-1-1400.webp 1400w" sizes="(max-width: 639px) 100vw, 50vw"><img decoding="async" src="/images/web/village-stay-suite-1.jpg" alt="The Village Stay boutique suite with king bed and kitchenette" class="h-full w-full object-cover aspect-[4/3]" loading="lazy" width="1400" height="1050" data-parallax="0.06"></picture></a>
             <div class="grid gap-3 sm:gap-4">
-              <a href="/accommodation" class="img-zoom overflow-hidden rounded-3xl"><img src="/images/web/village-stay-suite-2.jpg" alt="Village Stay studio suite interior" class="h-full w-full object-cover aspect-square" loading="lazy" width="1400" height="1050" data-parallax="-0.05"></a>
-              <a href="/accommodation" class="img-zoom overflow-hidden rounded-3xl"><img src="/images/web/village-stay-bathroom.jpg" alt="Walk-in shower bathroom at The Village Stay" class="h-full w-full object-cover aspect-square" loading="lazy" width="1400" height="1050" data-parallax="0.1"></a>
+              <a href="/accommodation" class="img-zoom overflow-hidden rounded-3xl"><picture><source type="image/avif" srcset="/images/web/perf/village-stay-suite-2-480.avif 480w, /images/web/perf/village-stay-suite-2-800.avif 800w, /images/web/perf/village-stay-suite-2-1200.avif 1200w" sizes="(max-width: 639px) 50vw, 25vw"><source type="image/webp" srcset="/images/web/perf/village-stay-suite-2-480.webp 480w, /images/web/perf/village-stay-suite-2-800.webp 800w, /images/web/perf/village-stay-suite-2-1200.webp 1200w" sizes="(max-width: 639px) 50vw, 25vw"><img decoding="async" src="/images/web/village-stay-suite-2.jpg" alt="Village Stay studio suite interior" class="h-full w-full object-cover aspect-square" loading="lazy" width="1400" height="1050" data-parallax="-0.05"></picture></a>
+              <a href="/accommodation" class="img-zoom overflow-hidden rounded-3xl"><picture><source type="image/avif" srcset="/images/web/perf/village-stay-bathroom-480.avif 480w, /images/web/perf/village-stay-bathroom-800.avif 800w, /images/web/perf/village-stay-bathroom-1200.avif 1200w" sizes="(max-width: 639px) 50vw, 25vw"><source type="image/webp" srcset="/images/web/perf/village-stay-bathroom-480.webp 480w, /images/web/perf/village-stay-bathroom-800.webp 800w, /images/web/perf/village-stay-bathroom-1200.webp 1200w" sizes="(max-width: 639px) 50vw, 25vw"><img decoding="async" src="/images/web/village-stay-bathroom.jpg" alt="Walk-in shower bathroom at The Village Stay" class="h-full w-full object-cover aspect-square" loading="lazy" width="1400" height="1050" data-parallax="0.1"></picture></a>
             </div>
           </div>
         </div>
@@ -1068,8 +1066,21 @@
 
   <div data-vh-footer></div>
 
-  <script src="/assets/vh.js?v=14" defer></script>
-  <script src="/assets/vh-fx.js?v=4" defer></script>
+  <script src="/assets/vh.js?v=15" defer></script>
+  <script>
+    (function () {
+      function loadFx() {
+        if (loadFx.done) return;
+        loadFx.done = true;
+        var s = document.createElement('script');
+        s.src = '/assets/vh-fx.js?v=5';
+        s.defer = true;
+        document.head.appendChild(s);
+      }
+      if ('requestIdleCallback' in window) requestIdleCallback(loadFx, { timeout: 1800 });
+      else window.addEventListener('load', function () { setTimeout(loadFx, 1); });
+    })();
+  </script>
   <script>
     (function () {
       var sel = document.getElementById('interest-type');
