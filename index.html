@@ -311,7 +311,7 @@
       boxShadow: { soft:'0 10px 30px -12px rgba(31,29,26,.18)', lift:'0 24px 48px -16px rgba(31,29,26,.28)' }
     } } }
   </script>
-  <link rel="stylesheet" href="/assets/vh.css?v=9">
+  <link rel="stylesheet" href="/assets/vh.css?v=10">
   <style>
     .hero-overlay { background: linear-gradient(90deg, rgba(14,15,12,.74) 0%, rgba(14,15,12,.42) 50%, rgba(14,15,12,.12) 100%), linear-gradient(180deg, rgba(14,15,12,.3) 0%, rgba(14,15,12,.1) 45%, rgba(14,15,12,.85) 100%); }
     @media (max-width: 640px) { .hero-overlay { background: linear-gradient(180deg, rgba(14,15,12,.62) 0%, rgba(14,15,12,.5) 45%, rgba(14,15,12,.9) 100%); } }
@@ -411,6 +411,44 @@
       #top .hd-hero-stats .text-xs { font-size: .58rem; letter-spacing: .04em; line-height: 1.2; }
       #top .hd-hero-pad { padding-top: 5.6rem; }
     }
+
+    /* HD-54 follow-up: tighter mobile rhythm, compact finder, motion */
+    .hd-offer__row { transition: background .25s ease, transform .25s ease; min-height: 44px; }
+    .hd-offer__row:hover { background: #fff; }
+    .hd-offer__row:active { transform: scale(.99); }
+    .hd-teaser, .hd-campaign__banner, .hd-collapse { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease; }
+    @media (hover: hover) and (pointer: fine) {
+      .hd-teaser:hover, .hd-campaign__banner:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -24px rgba(31,29,26,.45); }
+    }
+    .hd-campaign__banner { position: relative; overflow: hidden; }
+    .hd-campaign__banner::before { content: ""; position: absolute; width: 18rem; height: 18rem; right: -6rem; top: -8rem; border-radius: 50%; background: radial-gradient(circle, rgba(201,162,75,.22), transparent 65%); pointer-events: none; }
+    .hd-gallery .img-zoom img { will-change: transform; }
+    .hd-gallery .img-zoom img.is-ken { animation: hdGalKen 18s ease-in-out infinite alternate; }
+    @keyframes hdGalKen { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+    @media (max-width: 767px) {
+      #finder, #spaces, #stay, #reviews, #faq, #interest, .hd-space, #gallery.hd-gallery { padding-top: 2.35rem; padding-bottom: 2.35rem; }
+      #your-desk-2027.hd-campaign { padding-top: 1.35rem; padding-bottom: 1.35rem; }
+      #finder h2, #spaces h2, #stay h2, #about h2, #interest h2, #reviews h2, #faq h2, #gallery h3, #contact h2 {
+        font-size: 1.85rem;
+        line-height: 1.15;
+      }
+      #finder .hd-finder-lead, #spaces .hd-offer-grid__intro p, #stay p.text-lg, #about p, #interest p {
+        font-size: 0.98rem;
+        line-height: 1.5;
+      }
+      #finder .mt-5 { margin-top: 0.7rem; }
+      #spaces .hd-offer { margin-top: 1.1rem; }
+      #spaces .hd-teasers { margin-top: 1rem; }
+      .hd-offer__name { font-size: 0.95rem; }
+      .hd-offer__price { font-size: 0.82rem; }
+      .btn { min-height: 44px; }
+      .btn-sm { min-height: 44px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hd-gallery .img-zoom img.is-ken, .hd-teaser, .hd-campaign__banner, .hd-offer__row { animation: none !important; transition: none !important; transform: none !important; }
+    }
   </style>
 </head>
 <body class="font-sans" data-anchor-offset="96">
@@ -428,7 +466,7 @@
         <p class="eyebrow text-gold mb-5 reveal in" data-open-status>Nooitgedacht Village &middot; Stellenbosch Winelands</p>
         <h1 class="vh-words font-display text-[2.8rem] leading-[1.02] sm:text-6xl lg:text-[4.8rem] font-medium">Stellenbosch&rsquo;s premium coworking space.</h1>
         <p class="hd-hero-lead mt-6 max-w-2xl text-lg sm:text-xl text-white/90 leading-relaxed reveal" style="text-shadow:0 1px 12px rgba(0,0,0,.45)">
-          Hot desks, private offices, boardrooms and event space under the timber trusses of The Foundry, plus a virtual office for your business address and study passes for students. A community of 180+ members, ten minutes from town.
+          Hot desks, private offices, boardrooms and workshops under the timber trusses of The Foundry, plus a virtual office for your business address and study passes for students. A community of 180+ members, ten minutes from town.
         </p>
         <div class="mt-9 flex flex-col sm:flex-row gap-3 sm:gap-4 reveal">
           <a href="#finder" class="btn btn-gold">Find my plan in 20 seconds</a>
@@ -496,14 +534,14 @@
   </section>
 
   <!-- ===================== PLAN FINDER ===================== -->
-  <section id="finder" class="py-20 sm:py-28 bg-linen">
+  <section id="finder" class="py-12 sm:py-20 bg-linen">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="grid gap-10 lg:grid-cols-12 lg:items-start">
         <div class="lg:col-span-4 reveal">
           <p class="eyebrow text-sage">Plan finder</p>
           <h2 class="mt-3 font-display text-4xl sm:text-5xl font-medium text-ink">Three taps. The right plan, with the maths.</h2>
-          <p class="mt-5 text-ink/70 leading-relaxed">Tell us who you are and how often you will be here. We work out the cheapest plan that fits and show you the one next to it, so you can see the trade-off instead of guessing.</p>
-          <ul class="ticks mt-6 space-y-2 text-sm text-ink/75" style="list-style:none;padding:0">
+          <p class="hd-finder-lead mt-5 text-ink/70 leading-relaxed">Tell us who you are and how often you will be here. We work out the cheapest plan that fits and show you the one next to it, so you can see the trade-off instead of guessing.</p>
+          <ul class="ticks mt-6 space-y-2 text-sm text-ink/75 hidden sm:block" style="list-style:none;padding:0">
             <li class="flex gap-2"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Desks, offices, virtual office, student plans, rooms and stays</li>
             <li class="flex gap-2"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Honest comparison against day-pass stacking</li>
             <li class="flex gap-2"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Book straight away, or send the result to Christel</li>
@@ -513,6 +551,36 @@
       </div>
     </div>
   </section>
+
+  <section id="gallery" class="hd-gallery py-10 sm:py-16 bg-cream overflow-hidden reveal">
+
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow text-sage">Gallery</p>
+            <h3 class="mt-2 font-display text-2xl sm:text-3xl font-medium text-ink">Timber trusses, natural light and a lot of good coffee.</h3>
+            <p class="mt-1 text-ink/60 text-sm">Drag to browse. Tap a photo to open it.</p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-prev="gal" aria-label="Previous">&larr;</button>
+            <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-next="gal" aria-label="Next">&rarr;</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 pl-4 sm:pl-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+      <div id="gal" class="vh-drag pr-6" data-autoslide-ms="3500">
+        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room, 10 seats" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="901"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
+        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/office-2.jpg" alt="Private office with arched window at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/foundry-front.jpg" alt="The Foundry lawn and restaurant terrace at Nooitgedacht Village" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/open-area.jpg" alt="Open plan coworking lounge at The Village Hub Nooitgedacht" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
+      </div>
+    </div>
+    </section>
 
   <!-- ===================== SPACES / OFFERINGS MENU ===================== -->
   <section id="spaces" class="py-12 sm:py-20 bg-white">
@@ -658,7 +726,7 @@
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><strong>Everything in Village Virtual</strong></li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>3 hot desk days and 2 boardroom hours a month</li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Registered CIPC / SARS address included</li>
-            <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>10% off private office and event space hire</li>
+            <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>10% off private office and boardroom hire</li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Priority on Hub-hosted business events</li>
           </ul>
           <a href="/virtual-office-stellenbosch#apply" class="btn btn-outline mt-8 w-full">Apply for Virtual Pro</a>
@@ -807,7 +875,7 @@
     </div>
   </section>
 
-  <!-- ===================== THE SPACE (about + gallery + floor) ===================== -->
+  <!-- ===================== THE SPACE (about + floor; photos are just above, under the plan finder) ===================== -->
   <section class="hd-space py-12 sm:py-20 bg-white overflow-hidden">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div id="about" class="reveal">
@@ -823,38 +891,10 @@
         <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sagedeep text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg></div><div><dt class="font-semibold text-ink">The Village Table downstairs</dt><dd class="mt-1 text-sm text-ink/70">Breakfast meetings, lunch and member discounts at the restaurant on the ground floor. Gym and walking trails on the estate.</dd></div></div>
       </dl>
       <div class="mt-6 flex flex-wrap gap-3">
+        <a href="#gallery" class="btn btn-outline-sage btn-sm">See the photos</a>
         <a href="/coworking-vs-traditional-2" class="btn btn-outline btn-sm">Coworking vs a traditional office: the maths</a>
         <a href="/nooitgedacht-village-stellenbosch" class="btn btn-outline-sage btn-sm">About Nooitgedacht Village</a>
       </div>
-    </div>
-
-    <div id="gallery" class="mt-8">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex items-end justify-between gap-4">
-          <div>
-            <p class="eyebrow text-sage">Gallery</p>
-            <h3 class="mt-2 font-display text-2xl sm:text-3xl font-medium text-ink">Timber trusses, natural light and a lot of good coffee.</h3>
-            <p class="mt-1 text-ink/60 text-sm">Drag to browse. Tap a photo to open it.</p>
-          </div>
-          <div class="flex gap-2 shrink-0">
-            <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-prev="gal" aria-label="Previous">&larr;</button>
-            <button type="button" class="btn btn-outline btn-sm !px-4" data-drag-next="gal" aria-label="Next">&rarr;</button>
-          </div>
-        </div>
-      </div>
-      <div class="mt-4 pl-4 sm:pl-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
-      <div id="gal" class="vh-drag pr-6" data-autoslide-ms="3500">
-        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/village-chamber.jpg" alt="The Village Chamber meeting room, 10 seats" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="901"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></figure>
-        <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/office-2.jpg" alt="Private office with arched window at The Village Hub" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1800" height="1012"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/foundry-front.jpg" alt="The Foundry lawn and restaurant terrace at Nooitgedacht Village" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-        <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><img src="/images/web/open-area.jpg" alt="Open plan coworking lounge at The Village Hub Nooitgedacht" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="900"></figure>
-      </div>
-    </div>
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
@@ -922,7 +962,7 @@
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Is there a student membership?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. The <strong>Exam Pass</strong> is R795 once-off for unlimited 24/7 study access over the whole November exam season (26 October to 5 December 2026, 20 passes only). Month-to-month student plans run from R350 (Student 5-Day) to R495 (Night Owl, evenings and weekends) and R895 (Student All-Access). Student prices include VAT; bring a valid student card and proof of registration. <a href="/student-study-space-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Student plans</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Can I hire a boardroom or meeting room?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. The <strong>Village Boardroom</strong> seats 12 at R390 an hour and the <strong>Village Chamber</strong> seats 10 at R350 an hour. Screens, whiteboards and fast Wi-Fi included; half-day, full-day and conference packages available. <a href="/boardroom-hire-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Book a room</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Do you have private offices for small teams?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. Furnished 2, 4 and 6-seater offices from R7,500 a month, excluding VAT, all move-in ready with 24/7 secure access, dedicated Wi-Fi and printing credits. There is no 3-seater. Private offices are a 3-month minimum, then month-to-month. <a href="/private-offices-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">See the offices</a>.</p></details>
-          <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Can I host an event or workshop here?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. A workshop, training day or strategy session uses the <strong>12-seat Village Boardroom</strong> or the 10-seat Village Chamber, with a screen, Wi-Fi, catering from The Village Table and free parking. It is a working boardroom and training space, not a large venue. <a href="/workshop-training-venue-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Workshop and training venue</a> · <a href="/event-space-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Event space</a>.</p></details>
+          <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Can I host an event or workshop here?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. A workshop, training day or strategy session uses the <strong>12-seat Village Boardroom</strong> or the 10-seat Village Chamber, with a screen, Wi-Fi, catering from The Village Table and free parking. It is a working boardroom and training space, not a large venue. <a href="/workshop-training-venue-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Workshop and training venue</a> · <a href="/event-space-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Workshop packages</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Can I try the space before I commit?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. Free tours run during business hours, just <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20book%20a%20tour" class="font-semibold text-sagedeep underline underline-offset-4">WhatsApp us</a>. Or buy a day pass from R250 and spend a full working day with us first.</p></details>
         </div>
       </div>
@@ -936,17 +976,8 @@
         <div class="lg:col-span-5 reveal">
           <p class="eyebrow text-sage">Enquire</p>
           <h2 class="mt-3 font-display text-3xl sm:text-5xl font-medium text-ink">Tell us what you need. We&rsquo;ll come back today.</h2>
-          <p class="mt-4 text-base sm:text-lg text-ink/70 leading-relaxed">A desk, an office for the team, the boardroom for Thursday, a business address or a study pass. Fill in the form or skip it and message Christel directly.</p>
-          <div class="mt-8 space-y-4">
-            <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20enquire" class="flex items-center gap-4 rounded-2xl bg-linen p-5 transition hover:bg-cream">
-              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-wa text-white"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.371-.025-.52-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg></span>
-              <span><span class="block font-semibold text-ink">WhatsApp +27 63 260 3513</span><span class="text-sm text-ink/60">Fastest. Usually answered within the hour on weekdays.</span></span>
-            </a>
-            <a href="mailto:hello@villagehub.co.za" class="flex items-center gap-4 rounded-2xl bg-linen p-5 transition hover:bg-cream">
-              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bark text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M4 6h16a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1z"/></svg></span>
-              <span><span class="block font-semibold text-ink">hello@villagehub.co.za</span><span class="text-sm text-ink/60">For proposals, invoices and anything with attachments.</span></span>
-            </a>
-          </div>
+          <p class="mt-4 text-base sm:text-lg text-ink/70 leading-relaxed">A desk, an office for the team, the boardroom for Thursday, a business address or a study pass. Fill in the form, or WhatsApp Christel directly.</p>
+          <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20enquire" class="btn btn-wa mt-6">WhatsApp +27 63 260 3513</a>
         </div>
 
         <form id="interest-form" class="lg:col-span-7 rounded-3xl border border-sand bg-linen p-6 sm:p-8 shadow-soft reveal" novalidate>
@@ -965,7 +996,7 @@
                 <option value="Private Office">Private office</option>
                 <option value="Meeting Room">Boardroom / meeting room</option>
                 <option value="Day Pass">Day passes</option>
-                <option value="Event Space">Event or workshop</option>
+                <option value="Event Space">Workshop or training</option>
                 <option value="Virtual Office - Not sure">Virtual office / business address</option>
                 <option value="Student - Not sure">Student study space</option>
                 <option value="Village Stay">Village Stay accommodation</option>
@@ -1024,7 +1055,7 @@
 
   <div data-vh-footer></div>
 
-  <script src="/assets/vh.js?v=13" defer></script>
+  <script src="/assets/vh.js?v=14" defer></script>
   <script>
     (function () {
       var sel = document.getElementById('interest-type');

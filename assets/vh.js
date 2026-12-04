@@ -586,9 +586,20 @@
     sall: { n: 'Student All-Access', p: 'R895', u: '/ month incl. VAT', f: ['Unlimited 24/7 access incl. weekends', 'Business directory, monthly Branch Out invite', 'Work next to 180+ businesses'], cta: ['Apply for All-Access', '/student-study-space-stellenbosch#plans'] },
     chamber: { n: 'Village Chamber', p: 'R350', u: '/ hour · 10 seats', f: ['Presentation screen, whiteboard, fast Wi-Fi', 'Catering from The Village Table on request', 'Half-day and full-day rates available'], cta: ['Book the Chamber', SB + '/rooms'] },
     board: { n: 'Village Boardroom', p: 'R390', u: '/ hour · 12 seats', f: ['Executive seating, acoustic treatment', 'Large screen, video-call ready', 'Catering from The Village Table on request'], cta: ['Book the Boardroom', SB + '/rooms'] },
-    event: { n: 'Event space', p: 'On quote', u: 'workshops, conferences, evenings', f: ['Classroom, U-shape or pods', 'Full A/V, catering, free parking', 'Village Gathering (2h min) or Assembly (4h min)'], cta: ['Request a quote', wa('Event space enquiry')] },
+    event: { n: 'Workshop or training day', p: 'On quote', u: 'workshops, training, evenings', f: ['Classroom, U-shape or pods', 'Full A/V, catering, free parking', 'Village Gathering (2h min) or Assembly (4h min)'], cta: ['Request a quote', wa('Workshop or training enquiry')] },
     stay: { n: 'The Village Stay', p: 'Nightly', u: 'boutique studio suites', f: ['Two singles convertible to a king, kitchenette', 'Walk-in shower, Smart TV, fibre', '20% off Village Hub coworking while you stay'], cta: ['See suites and rates', '/accommodation'] }
   };
+
+  function kenInView() {
+    if (reduced || !('IntersectionObserver' in w)) return;
+    var els = $$('#gallery .img-zoom img, .hd-gallery .img-zoom img');
+    if (!els.length) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { en.target.classList.toggle('is-ken', en.isIntersecting); });
+    }, { threshold: 0.45, rootMargin: '0px' });
+    els.forEach(function (el) { io.observe(el); });
+  }
+
   function planFinder() {
     $$('[data-plan-finder]').forEach(function (root) {
       root.className += ' pf';
@@ -599,7 +610,7 @@
         var html = '<div class="pf__steps">' + Array.apply(null, Array(Math.max(steps, 2))).map(function (_, i) { return '<span class="' + (i <= state.step ? 'on' : '') + '"></span>'; }).join('') + '</div>';
         if (state.step === 0) {
           html += '<p class="eyebrow" style="color:var(--vh-gold)">Plan finder · 20 seconds</p><h3 class="pf__q">What brings you to the Hub?</h3><div class="pf__opts">' +
-            [['solo', 'A desk for me', 'Freelancer, remote worker, founder'], ['team', 'An office for my team', '1 to 8 people'], ['vo', 'A business address', 'Virtual office, mail, phone'], ['stu', "I'm a student", 'Exam Pass and student plans'], ['room', 'A boardroom or event', 'Meetings, workshops, conferences'], ['stay', 'A place to stay', 'Village Stay suites']]
+            [['solo', 'A desk for me', 'Freelancer, remote worker, founder'], ['team', 'An office for my team', '1 to 8 people'], ['vo', 'A business address', 'Virtual office, mail, phone'], ['stu', "I'm a student", 'Exam Pass and student plans'], ['room', 'A boardroom or meeting room', 'Meetings, workshops, training'], ['stay', 'A place to stay', 'Village Stay suites']]
               .map(function (o) { return '<button class="pf__opt' + (state.who === o[0] ? ' on' : '') + '" data-who="' + o[0] + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div>';
         } else if (!done) {
           if (state.who === 'solo' && state.step === 1) html += '<h3 class="pf__q">How many days a month will you come in?</h3><p class="pf__val">' + state.days + ' <span style="font-size:1rem;color:rgba(248,241,229,.6)">days</span></p><input class="pf__range" type="range" min="1" max="22" value="' + state.days + '" data-days aria-label="Days per month">';
@@ -616,7 +627,7 @@
             '<div><div class="pf__alt"><h5>Why this one</h5><p>' + rec[2] + '</p></div>' + (a ? '<div class="pf__alt" style="margin-top:.75rem"><h5>Also consider</h5><p><b style="color:#fff">' + a.n + '</b> · ' + a.p + ' ' + a.u + '. <a href="' + a.cta[1] + '" style="color:var(--vh-gold);text-decoration:underline">' + a.cta[0] + '</a></p></div>' : '') +
             '<div class="pf__nav"><button class="pf__back" data-restart>↺ Start again</button><a class="btn btn-ghost btn-sm" href="' + wa('Hi Christel, the plan finder suggested ' + p.n + ' for me. Can we chat?') + '">Ask Christel</a></div></div></div>';
         }
-        root.innerHTML = html;
+        var bind = function () {
         $$('[data-who]', root).forEach(function (b) { b.addEventListener('click', function () { state.who = b.getAttribute('data-who'); state.step = 1; render(); }); });
         $$('[data-own]', root).forEach(function (b) { b.addEventListener('click', function () { state.own = b.getAttribute('data-own'); state.step = 3; render(); }); });
         $$('[data-vo]', root).forEach(function (b) { b.addEventListener('click', function () { state.vo = b.getAttribute('data-vo'); state.step = 2; render(); }); });
@@ -626,6 +637,20 @@
         var bk = $('[data-back]', root); if (bk) bk.addEventListener('click', function () { state.step = Math.max(0, state.step - 1); render(); });
         var rs = $('[data-restart]', root); if (rs) rs.addEventListener('click', function () { state.step = 0; state.who = null; render(); });
         if (fine && !reduced) magnetic();
+        };
+        var first = !root.getAttribute('data-ready');
+        var paint = function () {
+          root.innerHTML = html;
+          root.setAttribute('data-ready', '1');
+          root.classList.remove('pf--out');
+          if (!reduced && !first) root.classList.add('pf--in');
+          bind();
+        };
+        if (!first && !reduced) {
+          root.classList.remove('pf--in');
+          root.classList.add('pf--out');
+          setTimeout(paint, 150);
+        } else paint();
       }
       function recommend() {
         if (state.who === 'solo') {
@@ -658,7 +683,7 @@
           var n = state.ppl;
           if (n <= 10) return ['chamber', 'board', n + ' people fit the 10-seat Village Chamber at R350 an hour. Members get discounted rates.'];
           if (n <= 12) return ['board', 'event', 'Twelve seats, acoustic treatment and a large screen: the Village Boardroom at R390 an hour.'];
-          return ['event', 'board', 'Above 12 you are into event space: classroom, U-shape or pods with full A/V and catering. Quoted per session.'];
+          return ['event', 'board', 'Above 12 people, a workshop or training day in classroom, U-shape or pods with full A/V and catering is the better fit. Quoted per session.'];
         }
         return ['stay', null, 'Five boutique suites steps from your desk, with 20% off coworking while you stay.'];
       }
@@ -1006,7 +1031,7 @@
   }
 
   function boot() {
-    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide();
+    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
   w.VH = { wa: wa, plans: PLANS, scrollRail: scrollRail };
