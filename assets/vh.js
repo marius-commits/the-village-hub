@@ -104,7 +104,8 @@
 (function () {
   'use strict';
   var d = document, w = window;
-  var reduced = w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fxForced = d.documentElement.classList.contains('fx-forced');   /* ?fx=1: preview motion even when the OS asks for reduced motion */
+  var reduced = !fxForced && !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var fine = w.matchMedia && w.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var WA = 'https://wa.me/27632603513';
   var SB = 'https://members.villagehub.co.za/suite/organizations/e54f9f0c-df10-4943-aadc-fd378c74bd11';
@@ -140,7 +141,7 @@
       ['/accommodation', 'Village Stay'], ['/#reviews', 'Reviews'], ['/#faq', 'FAQ'], ['/#contact', 'Contact']
     ].map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('');
     return '<header class="vh-nav" id="vh-nav"><nav class="vh-nav__in" aria-label="Main">' +
-      '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/logo.png" alt="The Village Hub logo" width="46" height="46"><span>The Village Hub</span></a>' +
+      '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/perf/logo-mark.webp" alt="The Village Hub logo" width="46" height="46" decoding="async"><span>The Village Hub</span></a>' +
       '<div class="vh-nav__links">' + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
       '<button type="button" class="vh-nav__burger" aria-controls="vh-mobile" aria-expanded="false" aria-label="Menu">' +
       '<svg class="ic-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
@@ -149,7 +150,7 @@
   }
   function footerHTML() {
     return '<footer class="vh-footer"><div class="vh-footer__in"><div class="vh-footer__grid"><div>' +
-      '<a class="vh-footer__brand" href="/"><img src="/images/web/logo-white.png" alt="The Village Hub logo" width="46" height="46" onerror="this.src=\'/images/web/logo.png\'"><span>The Village Hub</span></a>' +
+      '<a class="vh-footer__brand" href="/"><img src="/images/web/perf/logo-mark-white.webp" alt="The Village Hub logo" width="46" height="46" decoding="async" onerror="this.src=\'/images/web/logo-white.png\'"><span>The Village Hub</span></a>' +
       '<p>Stellenbosch’s premium coworking space at Nooitgedacht Village. Hot desks, private offices, boardrooms, virtual office, student study passes, event space and boutique stays. A Brickfield Spaces location.</p>' +
       '<address>1st Floor, The Foundry, Sauvignon Street<br>Nooitgedacht Village, Stellenbosch 7600<br><a href="tel:+27632603513">+27 63 260 3513</a> · <a href="' + WA + '">WhatsApp</a><br><a href="mailto:hello@villagehub.co.za">hello@villagehub.co.za</a></address>' +
       '<div class="vh-footer__social"><a href="https://www.facebook.com/profile.php?id=61559197625598" target="_blank" rel="noopener" aria-label="Facebook"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0022 12z"/></svg></a>' +
@@ -162,7 +163,7 @@
       '<div class="vh-footer__bottom"><p>© <span data-year>2026</span> The Village Hub · Brickfield Spaces (Pty) Ltd · Coworking in Stellenbosch. Hub prices exclude VAT; student prices include VAT.</p><p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p></div></div></footer>';
   }
   function mountChrome() {
-    var n = $('[data-vh-nav]'); if (n) { n.outerHTML = navHTML(); }
+    var n = $('[data-vh-nav]'); if (n && !document.getElementById('vh-nav')) { n.outerHTML = navHTML(); }
     var f = $('[data-vh-footer]'); if (f) { f.outerHTML = footerHTML(); }
     var nav = $('#vh-nav');
     if (nav) {
@@ -360,24 +361,32 @@
     d.body.classList.add('vh-page');
     requestAnimationFrame(function () { requestAnimationFrame(function () { d.body.classList.add('vh-ready'); }); });
     w.addEventListener('pageshow', function (e) { if (e.persisted) d.body.classList.remove('vh-leaving'); });
-    if (reduced) return;
-    d.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
-      var href = a.getAttribute('href');
-      if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      var u; try { u = new URL(a.href, location.href); } catch (err) { return; }
-      if (u.origin !== location.origin) return;
-      if (u.pathname === location.pathname && u.hash) return;
-      e.preventDefault(); d.body.classList.add('vh-leaving');
-      setTimeout(function () { location.href = a.href; }, 240);
-    });
+    /* Cross-document view transitions handle the fade (@view-transition). No click delay. */
   }
 
   /* ---------- scroll progress + glow ---------- */
   function progress() {
-    var bar = el('div', 'vh-progress'); d.body.appendChild(bar);
-    var upd = function () { var h = d.documentElement.scrollHeight - w.innerHeight; bar.style.width = (h > 0 ? (w.scrollY / h) * 100 : 0) + '%'; };
-    w.addEventListener('scroll', upd, { passive: true }); upd();
+    /* Replaced by the scroll-driven gold vine line (CSS animation-timeline: scroll(root)).
+       Do not attach a scroll listener that writes width. */
+    if (d.querySelector('.vh-vine-line')) return;
+    // Only where the homepage effects stylesheet is loaded: elsewhere the vine and its leaf
+    // markers would render unstyled (large black leaf shapes on pricing/accommodation).
+    if (!d.querySelector('link[href*="vh-fx.css"]')) return;
+    var line = el('div', 'vh-vine-line');
+    line.setAttribute('aria-hidden', 'true');
+    line.innerHTML = '<span class="vh-vine-line__fill"></span>';
+    d.body.appendChild(line);
+    // Leaf nodes: anchored to page sections so each pops as its section scrolls into view (CSS view()).
+    var leaf = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1 C13 4 14 10 8 15 C2 10 3 4 8 1Z"/></svg>';
+    ['#finder', '#gallery', '#spaces', '#stay', '#reviews', '#interest'].forEach(function (sel, i) {
+      var s = d.querySelector(sel);
+      if (!s) return;
+      var n = d.createElement('span');
+      n.className = 'vh-vine-node' + (i % 2 ? ' vh-vine-node--alt' : '');
+      n.setAttribute('aria-hidden', 'true');
+      n.innerHTML = leaf;
+      s.appendChild(n);
+    });
   }
   function glow() {
     if (!fine || reduced) return;
@@ -425,9 +434,27 @@
     var els = $$('.reveal, .reveal-stagger, .mask-reveal, .vh-words');
     var cnt = $$('[data-count]');
     if (!('IntersectionObserver' in w) || reduced) { els.forEach(function (e) { e.classList.add('in'); }); cnt.forEach(function (c) { c.textContent = countLabel(c); }); return; }
+    // Decode images inside an element before its entrance runs, so the animation never waits on a decode.
+    function decoded(elm) {
+      var imgs = elm.matches('img') ? [elm] : [].slice.call(elm.querySelectorAll('img'));
+      var jobs = imgs.filter(function (im) { return im.decode && !im.complete; }).map(function (im) { return im.decode().catch(function () {}); });
+      if (!jobs.length) return Promise.resolve();
+      return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 400); })]);
+    }
+    // Start entrances only once the element is inside the visible band: the fixed 50%-off promo bar
+    // covers the bottom ~140px on phones, and a +20% margin started (and finished) reveals below it.
+    var promoH = 0;
+    try { promoH = parseFloat(getComputedStyle(d.body).getPropertyValue('--vh-promo-h')) || 0; } catch (e) {}
+    if (!promoH && $('.vh-promo') && d.body.classList.contains('vh-promo-on')) promoH = $('.vh-promo').getBoundingClientRect().height;
+    var inset = Math.round((promoH ? promoH + 16 : 24) + (w.innerWidth < 1024 ? w.innerHeight * .2 : 40));
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0 });
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        var elm = en.target;
+        decoded(elm).then(function () { elm.classList.add('in'); });
+      });
+    }, { rootMargin: '0px 0px -' + inset + 'px 0px', threshold: 0 });
     els.forEach(function (e) { io.observe(e); });
     setTimeout(function () { els.forEach(function (e) { e.classList.add('in'); }); }, 8000);
     var io2 = new IntersectionObserver(function (entries) {
@@ -484,6 +511,7 @@
   }
   function parallax() {
     var items = $$('[data-parallax]'); if (!items.length || reduced) return;
+    if (w.matchMedia && w.matchMedia('(max-width: 1023px), (pointer: coarse)').matches) return;
     var tick = false;
     function upd() {
       tick = false; var vh = w.innerHeight;
@@ -533,9 +561,26 @@
   function countdown() {
     $$('[data-countdown]').forEach(function (c) {
       var t = new Date(c.getAttribute('data-countdown')).getTime(); if (isNaN(t)) return;
+      // Expired countdown (e.g. student "Exam season starts in" 26 Oct): hide it and its label instead of showing zeros.
+      if (t <= Date.now() && c.hasAttribute('data-countdown-hide-expired')) {
+        var wrap = c.parentElement;
+        if (wrap && wrap.querySelectorAll('[data-countdown]').length === 1 && wrap.children.length <= 2) wrap.hidden = true;
+        else c.hidden = true;
+        return;
+      }
+      if (c.hasAttribute('data-countdown-hide-expired') && c.parentElement) c.parentElement.hidden = false;
       c.innerHTML = '<div><b data-d>0</b><small>days</small></div><div><b data-h>0</b><small>hrs</small></div><div><b data-m>0</b><small>min</small></div><div><b data-s>0</b><small>sec</small></div>';
-      function tick() { var diff = Math.max(0, t - Date.now()); var s = Math.floor(diff / 1000); $('[data-d]', c).textContent = Math.floor(s / 86400); $('[data-h]', c).textContent = Math.floor(s % 86400 / 3600); $('[data-m]', c).textContent = Math.floor(s % 3600 / 60); $('[data-s]', c).textContent = s % 60; }
-      tick(); setInterval(tick, 1000);
+      var nodes = { d: $('[data-d]', c), h: $('[data-h]', c), m: $('[data-m]', c), s: $('[data-s]', c) };
+      var timer = null;
+      // Only touch the DOM when a value actually changes (text-node replacement forced layout every second).
+      function set(n, v) { v = String(v); if (n && n.textContent !== v) n.textContent = v; }
+      function tick() {
+        var diff = Math.max(0, t - Date.now()); var s = Math.floor(diff / 1000);
+        set(nodes.d, Math.floor(s / 86400)); set(nodes.h, Math.floor(s % 86400 / 3600)); set(nodes.m, Math.floor(s % 3600 / 60)); set(nodes.s, s % 60);
+        if (diff === 0 && timer) { clearInterval(timer); timer = null; }
+      }
+      tick();
+      if (t > Date.now()) timer = setInterval(tick, 1000);
     });
   }
 
@@ -838,23 +883,22 @@
     d.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
 
-    var scheduled = false;
-    function schedule() {
-      if (scheduled) return;
-      scheduled = true;
-      w.requestAnimationFrame(function () { scheduled = false; refresh(); place(); });
-    }
-    w.addEventListener('scroll', schedule, { passive: true });
-    w.addEventListener('resize', schedule);
-    d.addEventListener('change', schedule, true);
-    if (w.MutationObserver) {
-      new MutationObserver(schedule).observe(d.body, { attributes: true, attributeFilter: ['class'] });
-      var promo = $('.vh-promo');
-      if (promo) new MutationObserver(schedule).observe(promo, { attributes: true, attributeFilter: ['class'] });
-    }
     refresh();
-    place();
-    setTimeout(schedule, 700);
+    // Lift the help chip with a transform when the enquiry form or plan finder is on screen.
+    // No scroll listener and no per-frame layout reads.
+    if ('IntersectionObserver' in w) {
+      var targets = $$('#interest form, #finder .pf, #app, #bk, #desk-enquiry, #stay-work-form');
+      if (targets.length) {
+        var ioHelp = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            en.target.setAttribute('data-vh-help-hit', en.isIntersecting ? '1' : '0');
+          });
+          lift = targets.some(function (node) { return node.getAttribute('data-vh-help-hit') === '1'; });
+          box.classList.toggle('vh-help--lift', lift);
+        }, { rootMargin: '0px 0px -55% 0px' });
+        targets.forEach(function (node) { ioHelp.observe(node); });
+      }
+    }
 
     function placeIn(target) {
       if (!target) return;
@@ -954,6 +998,8 @@
 
     function bind(rail) {
       if (!rail || rail.getAttribute('data-autoslide-bound')) return;
+      // Mobile gallery is swipe-only ("cellar door"); no auto-advance timer.
+      if (rail.id === 'gal' && w.matchMedia && w.matchMedia('(max-width: 1023px)').matches) return;
       rail.setAttribute('data-autoslide-bound', '1');
       var timer = null, idle = null, visible = false, hovering = false, focused = false;
 

@@ -555,3 +555,10 @@
   for = "/uploads/web-trailer-720.mp4"
   [headers.values]
     Cache-Control = "public, max-age=2592000"
+
+# Versioned CSS/JS (query-string cache bust: vh.css?v=10) and the vineyard pattern
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
