@@ -220,86 +220,125 @@
     }
   }
 
-  /* ---------- offerings: fan out, settle on scroll ---------- */
-  function fan() {
-    var ul = d.querySelector('#spaces .hd-offer');
-    if (!ul || reduced) return;
-    ul.classList.add('vh-fan');
-    var lis = [].slice.call(ul.children);
-    // deck pose: every row gathers at the list's centre, alternating sides and tilts (layout offsets only)
-    function deck() {
-      var midX = ul.clientWidth / 2, midY = ul.clientHeight / 2;
-      lis.forEach(function (li, i) {
-        var k = i - (lis.length - 1) / 2;
-        var cx = li.offsetLeft + li.offsetWidth / 2 - midX;
-        var cy = li.offsetTop + li.offsetHeight / 2 - midY;
-        li.style.setProperty('--fx', Math.round(-cx * 0.55) + 'px');
-        li.style.setProperty('--fy', Math.round(-cy * 0.7 - 24) + 'px');
-        li.style.setProperty('--fr', (k * 3.2).toFixed(1) + 'deg');
-        li.style.zIndex = String(lis.length - i);
-      });
+  /* ---------- shared: random-direction, scroll-scrubbed card entrances ---------- */
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
-    deck();
-    w.addEventListener('resize', deck, { passive: true });
-    // the parent .reveal already fades the list in; keep that, and drive the fan from scroll
-    var ticking = false, visible = false;
+    return arr;
+  }
+
+  function poseRandom(els, spread) {
+    spread = spread == null ? 1 : spread;
+    // one of each direction, then shuffled, so a load never piles every card on the same side
+    var dirs = [
+      { x: -1,    y: 0,    r: -1 },   // left
+      { x: 1,     y: 0,    r: 1 },    // right
+      { x: 0,     y: -1,   r: -0.35 },// top
+      { x: 0,     y: 1,    r: 0.45 }, // bottom
+      { x: -0.85, y: -0.75, r: -1 },  // top-left
+      { x: 0.85,  y: -0.75, r: 1 },   // top-right
+      { x: -0.85, y: 0.8,  r: -0.9 }, // bottom-left
+      { x: 0.85,  y: 0.8,  r: 0.9 }   // bottom-right
+    ];
+    shuffle(dirs);
+    els.forEach(function (el, i) {
+      var d = dirs[i % dirs.length];
+      var distX = (52 + Math.random() * 22) * spread; // 52–74px
+      var distY = (44 + Math.random() * 22) * spread; // 44–66px
+      var rot = (6 + Math.random() * 6) * (d.r || (Math.random() < 0.5 ? -1 : 1));
+      var fs = 0.05 + Math.random() * 0.06;           // start scale 0.89–0.95
+      el.style.setProperty('--fx', Math.round(d.x * distX) + 'px');
+      el.style.setProperty('--fy', Math.round(d.y * distY) + 'px');
+      el.style.setProperty('--fr', rot.toFixed(1) + 'deg');
+      el.style.setProperty('--fs', fs.toFixed(3));
+      el.style.setProperty('--fan', '0');
+    });
+  }
+
+  function visBottom() {
+    var vh = w.innerHeight;
+    var promo = d.querySelector('.vh-promo.is-in');
+    if (promo) {
+      var pr = promo.getBoundingClientRect();
+      if (pr.height > 0 && pr.top < vh) vh = pr.top;
+    }
+    return vh;
+  }
+
+  function scrubItem(el) {
+    var r = el.getBoundingClientRect();
+    var vis = visBottom();
+    // 0 = just arriving at the visible bottom; 1 = the card is fully visible above the promo
+    var start = vis * 0.98;
+    var end = vis - Math.max(r.height, 80) - 16;
+    if (end < vis * 0.40) end = vis * 0.40;
+    var p = (start - r.top) / (start - end);
+    p = Math.max(0, Math.min(1, p));
+    p = p * p * (3 - 2 * p);
+    el.style.setProperty('--fan', p.toFixed(3));
+  }
+
+  function scrubber(rootEl, items) {
+    var ticking = false, visible = false, io;
     function upd() {
       ticking = false;
-      var r = ul.getBoundingClientRect();
-      var vh = w.innerHeight;
-      // 0 = list just entering from the bottom, 1 = list centre around 45% of the viewport
-      // the sticky promo covers the bottom of the screen: treat its top as the bottom edge
-      var promo = d.querySelector('.vh-promo.is-in');
-      var cover = 0;
-      if (promo) { var pr = promo.getBoundingClientRect(); if (pr.height > 0 && pr.top < vh) cover = vh - pr.top; }
-      var vis = vh - cover;
-      var start = vis * 0.98, end = vis * 0.40;
-      var centre = r.top; // list top: the deck gathers near the top of the list
-      var p = (start - centre) / (start - end);
-      p = Math.max(0, Math.min(1, p));
-      // smoothstep
-      p = p * p * (3 - 2 * p);
-      ul.style.setProperty('--fan', p.toFixed(3));
+      if (!visible) return;
+      for (var i = 0; i < items.length; i++) scrubItem(items[i]);
     }
-    function onScroll() { if (!ticking && visible) { ticking = true; requestAnimationFrame(upd); } }
+    function onScroll() {
+      if (!ticking && visible) { ticking = true; requestAnimationFrame(upd); }
+    }
     if ('IntersectionObserver' in w) {
-      new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) upd(); }, { rootMargin: '200px 0px' }).observe(ul);
-    } else visible = true;
+      io = new IntersectionObserver(function (en) {
+        visible = en[0].isIntersecting;
+        if (visible) upd();
+      }, { rootMargin: '220px 0px' });
+      io.observe(rootEl);
+    } else {
+      visible = true;
+    }
     w.addEventListener('scroll', onScroll, { passive: true });
     w.addEventListener('resize', onScroll, { passive: true });
     upd();
+    return function () {
+      w.removeEventListener('scroll', onScroll);
+      w.removeEventListener('resize', onScroll);
+      if (io) io.disconnect();
+    };
+  }
+
+  /* ---------- offerings: fly in from random directions, scrubbed to scroll ---------- */
+  function fan() {
+    var ul = d.querySelector('#spaces .hd-offer');
+    if (!ul || reduced) return;
+    var lis = [].slice.call(ul.children);
+    poseRandom(lis, 1);
+    ul.classList.add('vh-fan');
+    scrubber(ul, lis);
   }
 
 
-  /* ---------- plan finder: option cards fly in / fan in on scroll ---------- */
+  /* ---------- plan finder: same scroll-scrubbed random entrance on step-one options ---------- */
   function planFly() {
-    if (reduced || !('IntersectionObserver' in w)) return;
+    if (reduced) return;
     var root = d.querySelector('#finder [data-plan-finder]') || d.querySelector('[data-plan-finder]');
     if (!root) return;
-    var played = false;
+    var stop = null;
     function arm() {
-      if (played) return;
       var opts = root.querySelector('.pf__opts');
-      if (!opts || !opts.querySelector('[data-who]')) return; // only the first step
+      if (!opts || !opts.querySelector('[data-who]')) return;
       var btns = [].slice.call(opts.children);
-      btns.forEach(function (b, i) { b.style.setProperty('--i', i); });
+      if (opts.classList.contains('vh-fly') && btns[0] && btns[0].style.getPropertyValue('--fx')) return;
+      if (stop) { stop(); stop = null; }
+      poseRandom(btns, 0.9);
       opts.classList.add('vh-fly');
-      var io = new IntersectionObserver(function (en) {
-        if (!en[0].isIntersecting || played) return;
-        played = true;
-        io.disconnect();
-        opts.classList.add('is-in');
-        setTimeout(function () {
-          opts.classList.remove('vh-fly', 'is-in');
-          btns.forEach(function (b) { b.style.removeProperty('--i'); });
-        }, 700 + btns.length * 90 + 200);
-      }, { threshold: 0.35, rootMargin: '0px 0px -12% 0px' });
-      io.observe(opts);
+      stop = scrubber(opts, btns);
     }
     arm();
-    // re-arm if the finder re-renders step 0 before the entrance has played
     if ('MutationObserver' in w) {
-      new MutationObserver(function () { if (!played) arm(); }).observe(root, { childList: true });
+      new MutationObserver(function () { arm(); }).observe(root, { childList: true });
     }
   }
 

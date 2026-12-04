@@ -31,19 +31,24 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
 }
 
 /* ---------- 3. Offerings: cards fly in and fan, then settle into the menu ---------- */
+/* clip sideways fly-ins so they never create horizontal page scroll */
+#spaces, #finder { overflow-x: clip; }
+
 #spaces .hd-offer.vh-fan { overflow: visible; --fan: 1; }
 #spaces .hd-offer.vh-fan > li {
   position: relative;
   background: #FAF8F6;
-  transform-origin: 50% 100%;
+  --fan: 1;
+  transform-origin: 50% 50%;
+  opacity: calc(0.45 + 0.55 * var(--fan));
   transform:
     translate3d(calc((1 - var(--fan)) * var(--fx, 0px)), calc((1 - var(--fan)) * var(--fy, 0px)), 0)
     rotate(calc((1 - var(--fan)) * var(--fr, 0deg)))
-    scale(calc(1 - (1 - var(--fan)) * .04));
+    scale(calc(1 - (1 - var(--fan)) * var(--fs, .08)));
   box-shadow:
     0 0 0 1px rgba(214, 196, 168, calc((1 - var(--fan)) * .9)),
     0 calc((1 - var(--fan)) * 18px) calc((1 - var(--fan)) * 36px) calc((1 - var(--fan)) * -14px) rgba(74, 46, 23, .5);
-  will-change: transform;
+  will-change: transform, opacity;
 }
 #spaces .hd-offer.vh-fan > li:first-child { border-radius: 1.1rem 1.1rem calc((1 - var(--fan)) * 1rem) calc((1 - var(--fan)) * 1rem); }
 #spaces .hd-offer.vh-fan > li:last-child { border-radius: calc((1 - var(--fan)) * 1rem) calc((1 - var(--fan)) * 1rem) 1.1rem 1.1rem; }
@@ -120,27 +125,17 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
   100% { transform: rotate(0); }
 }
 
-/* ---------- 5. Plan finder: option cards fly in / fan in ---------- */
-#finder .pf__opts.vh-fly:not(.is-in) > .pf__opt {
-  opacity: 0;
-  transform: translate3d(var(--dx, 0px), 110px, 0) rotate(var(--rot, 0deg)) scale(.86);
-}
-#finder .pf__opts.vh-fly.is-in > .pf__opt {
-  animation: vhPfFly .9s cubic-bezier(.2, .85, .25, 1.08) backwards;
-  animation-delay: calc(var(--i, 0) * 90ms);
-}
-/* fan: left column swings in from the left, right column from the right (mobile 2-col) */
-#finder .pf__opts.vh-fly > .pf__opt:nth-child(odd)  { --dx: -60px; --rot: -10deg; }
-#finder .pf__opts.vh-fly > .pf__opt:nth-child(even) { --dx: 60px;  --rot: 10deg; }
-@media (min-width: 640px) {
-  #finder .pf__opts.vh-fly > .pf__opt:nth-child(3n+1) { --dx: -60px; --rot: -8deg; }
-  #finder .pf__opts.vh-fly > .pf__opt:nth-child(3n+2) { --dx: 0px;   --rot: 0deg; }
-  #finder .pf__opts.vh-fly > .pf__opt:nth-child(3n)   { --dx: 60px;  --rot: 8deg; }
-}
-@keyframes vhPfFly {
-  0%   { opacity: 0; transform: translate3d(var(--dx, 0px), 110px, 0) rotate(var(--rot, 0deg)) scale(.86); }
-  60%  { opacity: 1; }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+/* ---------- 5. Plan finder: option cards fly in from random directions, scrubbed to scroll ---------- */
+/* let step-one options fly in from outside the charcoal panel without clipping */
+#finder .pf:has(.pf__opts.vh-fly) { overflow: visible; }
+#finder .pf__opts.vh-fly > .pf__opt {
+  --fan: 1;
+  opacity: calc(0.45 + 0.55 * var(--fan));
+  transform:
+    translate3d(calc((1 - var(--fan)) * var(--fx, 0px)), calc((1 - var(--fan)) * var(--fy, 0px)), 0)
+    rotate(calc((1 - var(--fan)) * var(--fr, 0deg)))
+    scale(calc(1 - (1 - var(--fan)) * var(--fs, .08)));
+  will-change: transform, opacity;
 }
 
 /* ---------- 6. Mobile header: solid white in every scroll state ---------- */
@@ -276,7 +271,7 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
   .vh-tree .vh-tree__ring { stroke-dashoffset: 0; }
   .vh-tree .vh-tree__grow { transform: none; }
   .vh-hero-tree { opacity: .9; }
-  #spaces .hd-offer.vh-fan > li { transform: none !important; box-shadow: none !important; }
-  #finder .pf__opts.vh-fly:not(.is-in) > .pf__opt { opacity: 1 !important; transform: none !important; animation: none !important; }
+  #spaces .hd-offer.vh-fan > li { transform: none !important; box-shadow: none !important; opacity: 1 !important; }
+  #finder .pf__opts.vh-fly > .pf__opt { opacity: 1 !important; transform: none !important; animation: none !important; }
   #spaces .hd-offer--cards .hd-offer__pic img { transition: none !important; }
 }
