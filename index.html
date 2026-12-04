@@ -430,10 +430,11 @@
 
     /* ---- 5. Cards fly in from different directions (one-shot, per card, as you scroll) ---- */
     html.fx #spaces .hd-offer--cards > li { animation: none; }
-    html.fx #spaces .hd-offer--cards > li.fly-i { animation: vhFly 1.3s var(--vh-out) backwards; animation-delay: var(--d, 0ms); animation-play-state: paused; }
-    html.fx #spaces .hd-offer--cards > li.fly-i.is-in { animation-play-state: running; }
-    .fx .fly-i { animation: vhFly 1.3s var(--vh-out) backwards; animation-delay: var(--d, 0ms); animation-play-state: paused; }
-    .fx .fly-i.is-in { animation-play-state: running; }
+    /* waiting cards are invisible but NOT moved: the start offset only applies once triggered, so the
+       on-screen check sees the card's real position (a pre-offset card could sit mostly off screen and never fire) */
+    .fx .fly-i { opacity: 0; }
+    .fx .fly-i.is-in { opacity: 1; animation: vhFly 1.3s var(--vh-out) backwards; animation-delay: var(--d, 0ms); }
+    html.fx #spaces .hd-offer--cards > li.fly-i.is-in { animation: vhFly 1.3s var(--vh-out) backwards; animation-delay: var(--d, 0ms); }
     @keyframes vhFly {
       0% { opacity: 0; transform: translate3d(var(--fx, 0px), var(--fy, 40px), 0) rotate(var(--fr, 0deg)) scale(var(--fs, .9)); }
       35% { opacity: 1; }
@@ -492,10 +493,8 @@
     @media (prefers-reduced-motion: reduce) {
       html.fx-forced .vh-words .w > span { transform: translateY(110%) !important; transition: transform 1.05s var(--vh-ease) !important; }
       html.fx-forced .vh-words.in .w > span { transform: none !important; }
-      html.fx-forced #spaces .hd-offer--cards > li.fly-i { animation: vhFly 1.3s var(--vh-out) backwards !important; animation-delay: var(--d, 0ms) !important; animation-play-state: paused !important; }
-      html.fx-forced #spaces .hd-offer--cards > li.fly-i.is-in { animation-play-state: running !important; }
-      html.fx-forced .fly-i { animation: vhFly 1.3s var(--vh-out) backwards !important; animation-delay: var(--d, 0ms) !important; animation-play-state: paused !important; }
-      html.fx-forced .fly-i.is-in { animation-play-state: running !important; }
+      html.fx-forced .fly-i { opacity: 0 !important; }
+      html.fx-forced .fly-i.is-in { opacity: 1 !important; animation: vhFly 1.3s var(--vh-out) backwards !important; animation-delay: var(--d, 0ms) !important; }
       html.fx-forced #finder .pf__opts > * { animation: vhFly 1.1s var(--vh-out) backwards paused !important; }
       html.fx-forced #finder.pf-in .pf__opts > * { animation-play-state: running !important; }
       html.fx-forced #top .hd-sun::before { animation: hdSunSweep 2.6s cubic-bezier(.3, .6, .3, 1) .4s 1 both !important; }
@@ -769,7 +768,7 @@
         </div>
       </div>
       <div class="mt-4 pl-4 sm:pl-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
-      <div id="gal" class="vh-drag pr-6" data-autoslide-ms="700">
+      <div id="gal" class="vh-drag pr-6" data-autoslide-ms="1300" data-autoslide-bound="1">
         <figure class="img-zoom w-[82vw] sm:w-[34rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/hotdesks-1-640.avif 640w, /images/web/perf/hotdesks-1-960.avif 960w, /images/web/perf/hotdesks-1-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 34rem"><source type="image/webp" srcset="/images/web/perf/hotdesks-1-640.webp 640w, /images/web/perf/hotdesks-1-960.webp 960w, /images/web/perf/hotdesks-1-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 34rem"><img decoding="async" src="/images/web/hotdesks-1.jpg" alt="Hot desk coworking area under timber trusses at The Village Hub" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1672" height="941"></picture></figure>
         <figure class="img-zoom w-[60vw] sm:w-[22rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/village-boardroom-480.avif 480w, /images/web/perf/village-boardroom-800.avif 800w, /images/web/perf/village-boardroom-1200.avif 1200w" sizes="(max-width: 639px) 60vw, 22rem"><source type="image/webp" srcset="/images/web/perf/village-boardroom-480.webp 480w, /images/web/perf/village-boardroom-800.webp 800w, /images/web/perf/village-boardroom-1200.webp 1200w" sizes="(max-width: 639px) 60vw, 22rem"><img decoding="async" src="/images/web/village-boardroom.jpg" alt="The Village Boardroom, 12 seats" class="aspect-[4/5] w-full object-cover" loading="lazy" width="1600" height="900"></picture></figure>
         <figure class="img-zoom w-[82vw] sm:w-[30rem] overflow-hidden rounded-3xl" data-lightbox><picture><source type="image/avif" srcset="/images/web/perf/lobby-stair-640.avif 640w, /images/web/perf/lobby-stair-960.avif 960w, /images/web/perf/lobby-stair-1280.avif 1280w" sizes="(max-width: 639px) 82vw, 30rem"><source type="image/webp" srcset="/images/web/perf/lobby-stair-640.webp 640w, /images/web/perf/lobby-stair-960.webp 960w, /images/web/perf/lobby-stair-1280.webp 1280w" sizes="(max-width: 639px) 82vw, 30rem"><img decoding="async" src="/images/web/lobby-stair.jpg" alt="Lobby staircase up to The Village Hub on the first floor of The Foundry" class="aspect-[16/10] w-full object-cover" loading="lazy" width="1600" height="899"></picture></figure>
@@ -1417,15 +1416,27 @@
     prep($$('#interest .grid > *').slice(0, 2));
     prep($$('section:not(#top) .eyebrow').filter(function (e) { return !e.closest('.fly-i'); }), 'soft');
 
-    /* gallery: auto-advance every 0.7s on phones (vh.js only runs it on desktop). Native smooth
-       scroll does the movement, so no animation loop runs on the main thread. Pauses off screen,
-       when the tab is hidden, and for 6s after the visitor touches the rail. */
+    /* gallery: glides to the next photo every 1.3s on every screen size (vh.js auto-slide is
+       switched off for #gal with data-autoslide-bound, so only this runs). Eased ~0.95s glide,
+       snap paused while it moves. Pauses off screen, when the tab is hidden, and for 6s after a touch. */
     var gal = $('#gal');
-    if (gal && small) {
-      var gTick = parseInt(gal.getAttribute('data-autoslide-ms'), 10) || 700, gTimer = null, gSeen = false, gHeld = 0;
+    if (gal) {
+      var gTick = parseInt(gal.getAttribute('data-autoslide-ms'), 10) || 1300, gTimer = null, gSeen = false, gHeld = 0, gAnim = 0;
       var figs = function () { return $$(':scope > figure', gal); };
+      function gStop() { if (gAnim) { cancelAnimationFrame(gAnim); gAnim = 0; gal.style.scrollSnapType = ''; } }
+      function glide(to) {
+        gStop();
+        var from = gal.scrollLeft, dist = to - from; if (Math.abs(dist) < 2) return;
+        var dur = 950, t0 = performance.now();
+        gal.style.scrollSnapType = 'none';
+        gAnim = requestAnimationFrame(function step(now) {
+          var t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          gal.scrollLeft = from + dist * e;
+          if (t < 1) gAnim = requestAnimationFrame(step); else { gAnim = 0; gal.style.scrollSnapType = ''; }
+        });
+      }
       function gNext() {
-        if (!gSeen || d.hidden || Date.now() < gHeld) return;
+        if (!gSeen || d.hidden || gAnim || Date.now() < gHeld) return;
         var items = figs(); if (items.length < 2 || gal.scrollWidth - gal.clientWidth < 8) return;
         var base = gal.getBoundingClientRect().left, x = gal.scrollLeft, next = null;
         for (var i = 0; i < items.length; i++) {
@@ -1434,18 +1445,18 @@
         }
         var max = gal.scrollWidth - gal.clientWidth;
         if (next === null || x >= max - 4) next = 0;
-        gal.scrollTo({ left: Math.min(next, max), behavior: 'smooth' });
+        glide(Math.min(next, max));
       }
-      var hold = function () { gHeld = Date.now() + 6000; };
+      var hold = function () { gHeld = Date.now() + 6000; gStop(); };
       gal.addEventListener('pointerdown', hold, { passive: true });
       gal.addEventListener('touchstart', hold, { passive: true });
+      gal.addEventListener('wheel', hold, { passive: true });
       new IntersectionObserver(function (es) {
         gSeen = es[0].isIntersecting;
         if (gSeen && !gTimer) gTimer = setInterval(gNext, gTick);
-        if (!gSeen && gTimer) { clearInterval(gTimer); gTimer = null; }
+        if (!gSeen && gTimer) { clearInterval(gTimer); gTimer = null; gStop(); }
       }, { threshold: 0.3 }).observe(gal);
     }
-
 
     /* plan finder: options are rendered by vh.js; CSS animates each render once the finder is on screen */
     var finder = $('#finder');
