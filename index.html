@@ -61,7 +61,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <title>Coworking Space &amp; Offices in Stellenbosch | The Village Hub</title>
-  <meta name="description" content="The Village Hub is Stellenbosch's premium coworking space at Nooitgedacht Village. Hot desks from R60/hr, private offices, boardroom hire, virtual office from R595, student study passes from R350, plus boutique accommodation and stay packages. Book a free tour." />
+  <meta name="description" content="Premium coworking at Nooitgedacht Village, Stellenbosch. Hot desks from R60/hr, private offices, boardrooms, virtual office from R595 and student passes." />
   <meta name="author" content="The Village Hub" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="geo.region" content="ZA-WC" />
@@ -367,8 +367,8 @@
     body, body.vh-page { background-color: #F8F1E5 !important; }
     body.vh-page:not(.vh-leaving) { opacity: 1 !important; transition: none; }
   </style>
-  <link rel="stylesheet" href="/assets/vh-fx.css?v=8" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="/assets/vh-fx.css?v=8"></noscript>
+  <link rel="stylesheet" href="/assets/vh-fx.css?v=9" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/assets/vh-fx.css?v=9"></noscript>
   <style id="vh-motion">
     /* ============================================================
        Village Hub motion layer v2 (replaces the old effects stylesheet and script)
@@ -383,7 +383,7 @@
 
     /* ---- 1. Faint logo-tree + leaves background with a slow drift (Marius likes the tree pattern) ---- */
     .vhb { position: relative; isolation: isolate; overflow: clip; }
-    .vhb::before { content: ""; position: absolute; top: -640px; left: -640px; right: 0; bottom: 0; z-index: -1; pointer-events: none; background: url("/assets/vh-tree-tile.webp") 0 0 / 640px 640px repeat; }
+    .vhb::before { content: ""; position: absolute; top: -640px; left: -640px; right: 0; bottom: 0; z-index: -1; pointer-events: none; background: url("/assets/vh-tree-tile.webp?v=1") 0 0 / 640px 640px repeat; }
     .fx .vhb::before { animation: vhbDrift 140s linear infinite; }
     .fx .vhb.is-off::before { animation-play-state: paused; }
     @keyframes vhbDrift { to { transform: translate3d(640px, 640px, 0); } }
@@ -392,7 +392,7 @@
       html #finder { background-image: linear-gradient(180deg, #F8F1E5 0%, #F5EEDF 100%); }
       html #reviews { background-image: linear-gradient(180deg, #F8F2E6 0%, #F1E5D2 100%); }
       html #interest { background-image: linear-gradient(180deg, #EFE3D0 0%, #E8D8C0 100%); }
-      .vhb::before { top: -320px; left: -320px; background: url("/assets/vh-tree-tile.webp") 0 0 / 320px 320px repeat; }
+      .vhb::before { top: -320px; left: -320px; background: url("/assets/vh-tree-tile.webp?v=1") 0 0 / 320px 320px repeat; }
       .fx .vhb::before { animation: vhbDriftM 70s linear infinite; }
       @keyframes vhbDriftM { to { transform: translate3d(320px, 320px, 0); } }
     }
@@ -1096,12 +1096,12 @@
         <p class="mt-4 text-base sm:text-lg text-ink/70 leading-relaxed">A thoughtfully designed workspace on the first floor of The Foundry at <strong class="text-ink">Nooitgedacht Village</strong>: natural materials, warm tones, abundant light and serious infrastructure. Built for founders, consultants, hybrid teams and remote workers who need more than a coffee shop and less than a lease.</p>
       </div>
 
-      <dl id="about-features" class="hd-space__features mt-8 grid gap-5 sm:grid-cols-2 reveal-stagger">
-        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><div><dt class="font-semibold text-ink">Ten minutes from town</dt><dd class="mt-1 text-sm text-ink/70">Just off the R304. 15 min from Somerset West, 35 from Cape Town CBD, with free parking at the door.</dd></div></div>
-        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold text-charcoal"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.9M9 20H4v-2a4 4 0 014-4h2a4 4 0 014 4v2zM9 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6z"/></svg></div><div><dt class="font-semibold text-ink">A real community</dt><dd class="mt-1 text-sm text-ink/70">180+ members: founders, advisors, designers and hybrid execs. Monthly Branch Out networking and skill-sharing.</dd></div></div>
-        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bark text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.1 15.9a5.5 5.5 0 017.8 0M5.3 13a9.5 9.5 0 0113.4 0M2.5 10.2a13.5 13.5 0 0119 0M12 19h.01"/></svg></div><div><dt class="font-semibold text-ink">Serious infrastructure</dt><dd class="mt-1 text-sm text-ink/70">Fibre Wi-Fi, power at every seat, ergonomic chairs, printing, lockers and secure electronic access.</dd></div></div>
-        <div class="flex gap-4"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sagedeep text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg></div><div><dt class="font-semibold text-ink">The Village Table downstairs</dt><dd class="mt-1 text-sm text-ink/70">Breakfast meetings, lunch and member discounts at the restaurant on the ground floor. Gym and walking trails on the estate.</dd></div></div>
-      </dl>
+      <div id="about-features" role="list" class="hd-space__features mt-8 grid gap-5 sm:grid-cols-2 reveal-stagger">
+        <div class="flex gap-4" role="listitem"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sage text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><div><p class="font-semibold text-ink">Ten minutes from town</p><p class="mt-1 text-sm text-ink/70">Just off the R304. 15 min from Somerset West, 35 from Cape Town CBD, with free parking at the door.</p></div></div>
+        <div class="flex gap-4" role="listitem"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold text-charcoal"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.9M9 20H4v-2a4 4 0 014-4h2a4 4 0 014 4v2zM9 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6z"/></svg></div><div><p class="font-semibold text-ink">A real community</p><p class="mt-1 text-sm text-ink/70">180+ members: founders, advisors, designers and hybrid execs. Monthly Branch Out networking and skill-sharing.</p></div></div>
+        <div class="flex gap-4" role="listitem"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bark text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.1 15.9a5.5 5.5 0 017.8 0M5.3 13a9.5 9.5 0 0113.4 0M2.5 10.2a13.5 13.5 0 0119 0M12 19h.01"/></svg></div><div><p class="font-semibold text-ink">Serious infrastructure</p><p class="mt-1 text-sm text-ink/70">Fibre Wi-Fi, power at every seat, ergonomic chairs, printing, lockers and secure electronic access.</p></div></div>
+        <div class="flex gap-4" role="listitem"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sagedeep text-white"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg></div><div><p class="font-semibold text-ink">The Village Table downstairs</p><p class="mt-1 text-sm text-ink/70">Breakfast meetings, lunch and member discounts at the restaurant on the ground floor. Gym and walking trails on the estate.</p></div></div>
+      </div>
       <div class="mt-6 flex flex-wrap gap-3">
         <a href="#gallery" class="btn btn-outline-sage btn-sm">See the photos</a>
         <a href="/coworking-vs-traditional-2" class="btn btn-outline btn-sm">Coworking vs a traditional office: the maths</a>
