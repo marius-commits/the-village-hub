@@ -290,3 +290,49 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
   #finder .pf__opts.vh-fly > .pf__opt { opacity: 1 !important; transform: none !important; animation: none !important; }
   #spaces .hd-offer--cards .hd-offer__pic img { transition: none !important; }
 }
+
+/* HD-58 follow-up: cheaper mobile scroll — static vineyard, one-shot card fly-in, no animated shadows */
+@media (max-width: 1023px) {
+  .vh-fx-bg::before {
+    inset: 0;
+    animation: none;
+    will-change: auto;
+    translate: none;
+  }
+  .vh-tree.is-grown .vh-tree__sway { animation: none; }
+
+  #spaces .hd-offer.vh-fan > li,
+  #finder .pf__opts.vh-fly > .pf__opt {
+    will-change: auto;
+    box-shadow: none;
+    opacity: .35;
+    transform:
+      translate3d(var(--fx, 0px), var(--fy, 0px), 0)
+      rotate(var(--fr, 0deg))
+      scale(calc(1 - var(--fs, .08)));
+    transition: transform .75s cubic-bezier(.2, .8, .2, 1), opacity .75s ease;
+  }
+  #spaces .hd-offer.vh-fan.vh-fly-in > li,
+  #finder .pf__opts.vh-fly.vh-fly-in > .pf__opt {
+    opacity: 1;
+    transform: none;
+  }
+  #top .hd-hero-stats,
+  #top .hd-hero-stats.reveal-stagger {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(14, 15, 12, .58);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #spaces .hd-offer.vh-fan > li,
+  #finder .pf__opts.vh-fly > .pf__opt {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .kenburns { animation: none !important; }
+}

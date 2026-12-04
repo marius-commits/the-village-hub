@@ -162,7 +162,7 @@
       '<div class="vh-footer__bottom"><p>© <span data-year>2026</span> The Village Hub · Brickfield Spaces (Pty) Ltd · Coworking in Stellenbosch. Hub prices exclude VAT; student prices include VAT.</p><p class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p></div></div></footer>';
   }
   function mountChrome() {
-    var n = $('[data-vh-nav]'); if (n) { n.outerHTML = navHTML(); }
+    var n = $('[data-vh-nav]'); if (n && !document.getElementById('vh-nav')) { n.outerHTML = navHTML(); }
     var f = $('[data-vh-footer]'); if (f) { f.outerHTML = footerHTML(); }
     var nav = $('#vh-nav');
     if (nav) {
@@ -376,8 +376,13 @@
   /* ---------- scroll progress + glow ---------- */
   function progress() {
     var bar = el('div', 'vh-progress'); d.body.appendChild(bar);
-    var upd = function () { var h = d.documentElement.scrollHeight - w.innerHeight; bar.style.width = (h > 0 ? (w.scrollY / h) * 100 : 0) + '%'; };
-    w.addEventListener('scroll', upd, { passive: true }); upd();
+    var max = 1;
+    function measure() { max = d.documentElement.scrollHeight - w.innerHeight; }
+    var upd = function () { bar.style.width = (max > 0 ? (w.scrollY / max) * 100 : 0) + '%'; };
+    measure();
+    w.addEventListener('scroll', upd, { passive: true });
+    w.addEventListener('resize', function () { measure(); upd(); }, { passive: true });
+    upd();
   }
   function glow() {
     if (!fine || reduced) return;
@@ -484,6 +489,7 @@
   }
   function parallax() {
     var items = $$('[data-parallax]'); if (!items.length || reduced) return;
+    if (w.matchMedia && w.matchMedia('(max-width: 1023px), (pointer: coarse)').matches) return;
     var tick = false;
     function upd() {
       tick = false; var vh = w.innerHeight;

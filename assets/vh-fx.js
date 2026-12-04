@@ -28,16 +28,16 @@
       trees.push(svg);
     }
     var hero = d.getElementById('top');
-    var emblem = null;
-    if (hero) {
+    var emblem = hero ? hero.querySelector('.vh-hero-tree') : null;
+    if (hero && !emblem) {
       emblem = d.createElement('div');
       emblem.className = 'vh-hero-tree';
       emblem.setAttribute('aria-hidden', 'true');
       emblem.innerHTML = logoSVG('vh-tree--hero');
       // sit above the photo + overlay, below the copy block (copy is z-index: 2)
       hero.appendChild(emblem);
-      trees.push(emblem.querySelector('svg'));
     }
+    if (emblem) trees.push(emblem.querySelector('svg'));
     function grow(svg, host) {
       if (reduced) { svg.classList.add('is-grown'); if (host) host.classList.add('is-grown'); return; }
       svg.classList.add('is-growing'); if (host) host.classList.add('is-growing');
@@ -93,8 +93,8 @@
     d.addEventListener('visibilitychange', function () {
       d.documentElement.classList.toggle('vh-fx-hidden', d.hidden);
     });
-    // pointer / touch nudges the pattern gently
-    if (!reduced) {
+    // pointer nudges the pattern gently — desktop only (touch scroll fires pointermove)
+    if (!reduced && fine) {
       var px = 0, py = 0, raf = 0;
       var apply = function () {
         raf = 0;
@@ -112,19 +112,27 @@
   /* ---------- leaf blooms + ripple rings on tap / cursor ---------- */
   function leaves() {
     if (reduced) return;
-    var c = d.createElement('canvas');
-    c.className = 'vh-fx-leaves'; c.setAttribute('aria-hidden', 'true');
-    d.body.appendChild(c);
-    var ctx = c.getContext('2d');
-    var dpr = Math.min(w.devicePixelRatio || 1, 1.5);
+    var mobile = !fine;
+    var c = null, ctx = null;
+    var dpr = mobile ? 1 : Math.min(w.devicePixelRatio || 1, 1.5);
     var W = 0, H = 0;
+    var scrolling = false, scrollTimer = 0;
+    function ensureCanvas() {
+      if (c) return;
+      c = d.createElement('canvas');
+      c.className = 'vh-fx-leaves'; c.setAttribute('aria-hidden', 'true');
+      d.body.appendChild(c);
+      ctx = c.getContext('2d');
+      size();
+      w.addEventListener('resize', size, { passive: true });
+    }
     function size() {
+      if (!c) return;
       W = w.innerWidth; H = w.innerHeight;
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    size();
-    w.addEventListener('resize', size, { passive: true });
+    if (!mobile) ensureCanvas();
 
     var parts = [], rings = [], running = false, last = 0;
     var COLORS = ['#8A9A5B', '#6F7A45', '#C9A24B', '#E3C878', '#A3B37A', '#6B4423'];
@@ -167,6 +175,7 @@
     }
     function frame(t) {
       if (!running) return;
+      if (scrolling || d.hidden) { running = false; return; }
       var dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
       ctx.clearRect(0, 0, W, H);
       for (var i = rings.length - 1; i >= 0; i--) {
@@ -200,13 +209,28 @@
       if (!parts.length && !rings.length) { running = false; ctx.clearRect(0, 0, W, H); return; }
       requestAnimationFrame(frame);
     }
-    function start() { if (running || d.hidden) return; running = true; last = performance.now(); requestAnimationFrame(frame); }
+    function start() {
+      if (running || d.hidden || scrolling) return;
+      ensureCanvas();
+      running = true; last = performance.now(); requestAnimationFrame(frame);
+    }
     d.addEventListener('visibilitychange', function () { if (d.hidden) running = false; else if (parts.length || rings.length) start(); });
+    w.addEventListener('scroll', function () {
+      scrolling = true;
+      if (running) running = false;
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(function () {
+        scrolling = false;
+        if (parts.length || rings.length) start();
+      }, 160);
+    }, { passive: true });
 
-    // taps / clicks
+    // taps / clicks: short burst only, then the loop stops itself
     d.addEventListener('pointerdown', function (e) {
       if (e.target.closest && e.target.closest('input, textarea, select, .vh-lightbox')) return;
-      bloom(e.clientX, e.clientY, e.pointerType === 'touch' ? 10 : 8);
+      var n = e.pointerType === 'touch' ? 6 : 8;
+      if (mobile && parts.length > 8) return;
+      bloom(e.clientX, e.clientY, n);
     }, { passive: true });
 
     // desktop cursor trail: a leaf now and then
@@ -314,13 +338,28 @@
   }
 
   /* ---------- offerings: fly in from random directions, scrubbed to scroll ---------- */
+  var mobileMotion = w.matchMedia && w.matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
+
+  function oneShot(rootEl) {
+    function play() { rootEl.classList.add('vh-fly-in'); }
+    if (!('IntersectionObserver' in w)) { play(); return function () {}; }
+    var io = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      play();
+      io.disconnect();
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    io.observe(rootEl);
+    return function () { io.disconnect(); };
+  }
+
   function fan() {
     var ul = d.querySelector('#spaces .hd-offer');
     if (!ul || reduced) return;
     var lis = [].slice.call(ul.children);
     poseRandom(lis, 1);
     ul.classList.add('vh-fan');
-    scrubber(ul, lis);
+    if (mobileMotion) oneShot(ul);
+    else scrubber(ul, lis);
   }
 
 
@@ -338,7 +377,7 @@
       if (stop) { stop(); stop = null; }
       poseRandom(btns, 0.9);
       opts.classList.add('vh-fly');
-      stop = scrubber(opts, btns);
+      stop = mobileMotion ? oneShot(opts) : scrubber(opts, btns);
     }
     arm();
     if ('MutationObserver' in w) {
