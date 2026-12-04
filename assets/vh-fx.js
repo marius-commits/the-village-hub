@@ -249,8 +249,13 @@
       var r = ul.getBoundingClientRect();
       var vh = w.innerHeight;
       // 0 = list just entering from the bottom, 1 = list centre around 45% of the viewport
-      var start = vh * 1.0, end = vh * 0.42;
-      var centre = r.top + r.height * 0.5;
+      // the sticky promo covers the bottom of the screen: treat its top as the bottom edge
+      var promo = d.querySelector('.vh-promo.is-in');
+      var cover = 0;
+      if (promo) { var pr = promo.getBoundingClientRect(); if (pr.height > 0 && pr.top < vh) cover = vh - pr.top; }
+      var vis = vh - cover;
+      var start = vis * 0.98, end = vis * 0.40;
+      var centre = r.top; // list top: the deck gathers near the top of the list
       var p = (start - centre) / (start - end);
       p = Math.max(0, Math.min(1, p));
       // smoothstep
@@ -266,6 +271,39 @@
     upd();
   }
 
-  function init() { logos(); background(); leaves(); fan(); }
+
+  /* ---------- plan finder: option cards fly in / fan in on scroll ---------- */
+  function planFly() {
+    if (reduced || !('IntersectionObserver' in w)) return;
+    var root = d.querySelector('#finder [data-plan-finder]') || d.querySelector('[data-plan-finder]');
+    if (!root) return;
+    var played = false;
+    function arm() {
+      if (played) return;
+      var opts = root.querySelector('.pf__opts');
+      if (!opts || !opts.querySelector('[data-who]')) return; // only the first step
+      var btns = [].slice.call(opts.children);
+      btns.forEach(function (b, i) { b.style.setProperty('--i', i); });
+      opts.classList.add('vh-fly');
+      var io = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting || played) return;
+        played = true;
+        io.disconnect();
+        opts.classList.add('is-in');
+        setTimeout(function () {
+          opts.classList.remove('vh-fly', 'is-in');
+          btns.forEach(function (b) { b.style.removeProperty('--i'); });
+        }, 700 + btns.length * 90 + 200);
+      }, { threshold: 0.35, rootMargin: '0px 0px -12% 0px' });
+      io.observe(opts);
+    }
+    arm();
+    // re-arm if the finder re-renders step 0 before the entrance has played
+    if ('MutationObserver' in w) {
+      new MutationObserver(function () { if (!played) arm(); }).observe(root, { childList: true });
+    }
+  }
+
+  function init() { logos(); background(); leaves(); fan(); planFly(); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
 })();

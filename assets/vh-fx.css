@@ -120,6 +120,29 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
   100% { transform: rotate(0); }
 }
 
+/* ---------- 5. Plan finder: option cards fly in / fan in ---------- */
+#finder .pf__opts.vh-fly:not(.is-in) > .pf__opt {
+  opacity: 0;
+  transform: translate3d(var(--dx, 0px), 110px, 0) rotate(var(--rot, 0deg)) scale(.86);
+}
+#finder .pf__opts.vh-fly.is-in > .pf__opt {
+  animation: vhPfFly .9s cubic-bezier(.2, .85, .25, 1.08) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+/* fan: left column swings in from the left, right column from the right (mobile 2-col) */
+#finder .pf__opts.vh-fly > .pf__opt:nth-child(odd)  { --dx: -60px; --rot: -10deg; }
+#finder .pf__opts.vh-fly > .pf__opt:nth-child(even) { --dx: 60px;  --rot: 10deg; }
+@media (min-width: 640px) {
+  #finder .pf__opts.vh-fly > .pf__opt:nth-child(3n+1) { --dx: -60px; --rot: -8deg; }
+  #finder .pf__opts.vh-fly > .pf__opt:nth-child(3n+2) { --dx: 0px;   --rot: 0deg; }
+  #finder .pf__opts.vh-fly > .pf__opt:nth-child(3n)   { --dx: 60px;  --rot: 8deg; }
+}
+@keyframes vhPfFly {
+  0%   { opacity: 0; transform: translate3d(var(--dx, 0px), 110px, 0) rotate(var(--rot, 0deg)) scale(.86); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vh-fx-bg::before, #top .vh-fx-hero-bg::before { animation: none !important; translate: none !important; }
   .vh-tree *, .vh-hero-tree, .vh-hero-tree::after { animation: none !important; }
@@ -127,4 +150,5 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
   .vh-tree .vh-tree__grow { transform: none; }
   .vh-hero-tree { opacity: .9; }
   #spaces .hd-offer.vh-fan > li { transform: none !important; box-shadow: none !important; }
+  #finder .pf__opts.vh-fly:not(.is-in) > .pf__opt { opacity: 1 !important; transform: none !important; animation: none !important; }
 }
