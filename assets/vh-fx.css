@@ -264,7 +264,24 @@ html.vh-fx-hidden .vh-fx-bg::before { animation-play-state: paused; }
   }
   #spaces .hd-offer--cards .hd-offer__row:hover img { transform: scale(1.07); }
 }
-#spaces .hd-offer--cards .hd-offer__row:active { transform: scale(.985); }
+@media (hover: hover) and (pointer: fine) {
+  #spaces .hd-offer--cards .hd-offer__row:active { transform: scale(.985); }
+}
+@media (hover: none), (pointer: coarse) {
+  /* Scroll-driven transforms on the card also miss the finger. Keep the one-shot fade. */
+  #spaces .hd-offer--cards > li:not(.fly-i),
+  #spaces .hd-offer--cards > li:not(.fly-i) .hd-offer__pic img,
+  #spaces .hd-offer--cards > li:not(.fly-i)::after {
+    animation: none;
+    transform: none;
+  }
+  #spaces .hd-offer--cards .hd-offer__row {
+    touch-action: manipulation;
+    position: relative;
+    z-index: 2;
+  }
+  #spaces .hd-offer--cards .hd-offer__row:active { transform: none; }
+}
 @media (min-width: 1024px) {
   #spaces .hd-offer--cards { gap: .85rem; }
   #spaces .hd-offer--cards .hd-offer__row { min-height: 12.5rem; }

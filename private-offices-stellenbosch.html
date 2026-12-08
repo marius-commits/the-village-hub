@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-ZA">
 <head>
+  <script>/* motion gate: .fx only when motion is allowed; ?fx=1 forces it for testing */(function(r){var f=/[?&]fx=1\b/.test(location.search),m=f;try{m=m||!matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}r.className+=" js"+(m?" fx":"")+(f?" fx-forced":"")})(document.documentElement)</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
@@ -24,19 +25,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48.png?v=2" />
   <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png?v=2" />
   <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192.png?v=2" />
-  <meta name="theme-color" content="#8A9A5B" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
-  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-  <script src="https://unpkg.com/feather-icons"></script>
-
-  <style>
-    html, body { overflow-x: hidden; max-width: 100vw; }
-    .hero-gradient { background: linear-gradient(135deg,#F8F1E5 0%,#E8D9C5 100%); }
-    .btn-sage { background: linear-gradient(135deg,#9FB78E 0%,#7F9368 100%); color:#fff; transition: all .2s ease; }
-    .btn-sage:hover { transform: translateY(-2px); box-shadow: 0 12px 20px rgba(138,154,91,.25); }
-    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0,0,0,.1); }
-  </style>
+  <meta name="theme-color" content="#6B4423" />
 
   <script type="application/ld+json">
   {
@@ -72,128 +61,234 @@
   ]}
   </script>
 
-  <!-- Village Hub shared design layer -->
+  <link rel="preload" as="image" href="/images/web/perf/office-800.webp" imagesrcset="/images/web/perf/office-800.webp 800w, /images/web/perf/office-1200.webp 1200w" imagesizes="100vw" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=10">
-  <style>.vh-page h1,.vh-page h2{font-family:var(--vh-display);font-weight:600;letter-spacing:-.015em}.vh-page h3{font-family:var(--vh-display);font-weight:600}.vh-page{font-family:var(--vh-sans)}</style>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/vh.css?v=11">
+  <link rel="stylesheet" href="/assets/vh-fx.css?v=10">
+  <style>
+    body { background: var(--vh-cream); color: var(--vh-ink); font-family: var(--vh-sans); }
+    .po-wrap { width: min(1120px, calc(100% - 2rem)); margin: 0 auto; }
+    .po-hero { position: relative; min-height: 78svh; display: flex; align-items: flex-end; color: #fff; overflow: hidden; background: #141612; }
+    .po-hero picture, .po-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+    .po-hero__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,15,12,.35) 0%, rgba(14,15,12,.55) 42%, rgba(14,15,12,.88) 100%); }
+    .po-hero__copy { position: relative; z-index: 1; width: min(1120px, calc(100% - 2rem)); margin: 0 auto; padding: 7.5rem 0 2.4rem; }
+    .po-hero h1 { margin: .55rem 0 0; font-size: clamp(2.3rem, 8vw, 4.4rem); font-weight: 500; line-height: 1.02; letter-spacing: -.02em; max-width: 14ch; }
+    .po-hero .hd-accent { font-style: italic; color: #E8CF86; }
+    .po-hero p.lead { margin: 1rem 0 0; max-width: 38rem; color: rgba(255,255,255,.86); font-size: 1.05rem; line-height: 1.5; }
+    .po-hero__cta { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.4rem; }
+    .po-hero__note { margin: .85rem 0 0; font-size: .85rem; color: rgba(255,255,255,.72); }
+    .ticker-item { font-family: var(--vh-display); font-size: clamp(1.25rem, 3vw, 2rem); font-weight: 500; font-style: italic; color: var(--vh-bark); padding: 0 1.35rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 1.35rem; }
+    .ticker-item::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--vh-gold); }
+    .po-section { padding: 3.2rem 0; }
+    .po-section h2 { margin: .4rem 0 0; font-size: clamp(1.9rem, 5vw, 3.1rem); font-weight: 500; line-height: 1.08; letter-spacing: -.02em; }
+    .po-kicker { color: var(--vh-sage-deep); }
+    .hd-accent { font-style: italic; color: #B08A2E; }
+    .po-lead { margin: .8rem 0 0; max-width: 40rem; color: rgba(31,29,26,.72); line-height: 1.55; }
+    .po-cards { display: grid; gap: .85rem; margin-top: 1.6rem; }
+    @media (min-width: 800px) { .po-cards { grid-template-columns: repeat(3, 1fr); } }
+    .po-card { display: flex; flex-direction: column; background: #fff; border-radius: 1.2rem; overflow: hidden; box-shadow: var(--vh-shadow-soft); }
+    .po-card figure { margin: 0; aspect-ratio: 4/3; overflow: hidden; background: #3A3A32; }
+    .po-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .po-card__body { padding: 1.05rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+    .po-card__tag { align-self: flex-start; background: #FAF0DC; color: var(--vh-bark); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-radius: 999px; padding: .2rem .55rem; }
+    .po-card h3 { margin: .15rem 0 0; font-size: 1.55rem; font-weight: 500; }
+    .po-card .quote { margin: 0; color: rgba(31,29,26,.62); font-size: .95rem; }
+    .po-card .price { font-size: 2.1rem; line-height: 1; margin-top: .35rem; }
+    .po-card .price small { font-family: var(--vh-sans); font-size: .82rem; font-weight: 600; color: rgba(31,29,26,.6); margin-left: .25rem; }
+    .po-card ul { margin: .45rem 0 .8rem; padding: 0; list-style: none; }
+    .po-card li { position: relative; padding: .22rem 0 .22rem 1.4rem; font-size: .92rem; color: rgba(31,29,26,.8); }
+    .po-card li::before { content: ""; position: absolute; left: 0; top: .45rem; width: .85rem; height: .85rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A9A5B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .po-card .btn { margin-top: auto; width: 100%; }
+    .po-card--featured { outline: 2px solid var(--vh-sage); }
+    .po-card--featured .po-card__tag { background: var(--vh-sage); color: #fff; }
+    .po-fine { margin: 1rem 0 0; font-size: .82rem; color: rgba(31,29,26,.55); }
+    .po-rail { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 1.1rem 0 1.3rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .po-rail::-webkit-scrollbar { display: none; }
+    .po-shot { flex: none; width: min(78vw, 22rem); scroll-snap-align: start; margin: 0; border-radius: 1.1rem; overflow: hidden; background: #ddd; box-shadow: var(--vh-shadow-soft); }
+    .po-shot img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+    .po-shot figcaption { padding: .55rem .75rem .7rem; font-size: .82rem; color: rgba(31,29,26,.7); background: #fff; }
+    .po-why { display: grid; gap: .9rem; margin-top: 1.4rem; }
+    @media (min-width: 800px) { .po-why { grid-template-columns: 1fr 1fr; } }
+    .po-why article { background: #fff; border-radius: 1.1rem; padding: 1.15rem 1.2rem; box-shadow: var(--vh-shadow-soft); }
+    .po-why h3 { margin: 0 0 .35rem; font-size: 1.25rem; font-weight: 500; color: var(--vh-bark); }
+    .po-why p { margin: 0; color: rgba(31,29,26,.75); line-height: 1.5; }
+    .po-faq { display: grid; gap: .7rem; margin-top: 1.3rem; }
+    .po-faq details { background: #fff; border-radius: 1rem; padding: 1rem 1.1rem; box-shadow: var(--vh-shadow-soft); }
+    .po-faq summary { font-weight: 600; color: var(--vh-bark); display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .po-faq summary::-webkit-details-marker { display: none; }
+    .po-faq summary::after { content: "+"; color: var(--vh-sage-deep); font-size: 1.3rem; line-height: 1; }
+    .po-faq details[open] summary::after { content: "–"; }
+    .po-faq p { margin: .7rem 0 0; color: rgba(31,29,26,.78); line-height: 1.55; }
+    .po-cta { background: var(--vh-charcoal); color: var(--vh-cream); text-align: center; padding: 3.4rem 1rem; }
+    .po-cta h2 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 500; }
+    .po-cta p { margin: .7rem auto 0; max-width: 34rem; color: rgba(248,241,229,.78); }
+    .po-cta__row { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; margin-top: 1.3rem; }
+    @media (prefers-reduced-motion: reduce) {
+      .po-hero img { transform: none; }
+    }
+  </style>
 </head>
-<body class="font-sans antialiased text-gray-800">
+<body>
   <div data-vh-nav></div>
 
-  <section class="hero-gradient pt-24 pb-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="lg:grid lg:grid-cols-2 lg:gap-12 items-center">
-        <div data-aos="fade-right">
-          <p class="text-sm font-semibold text-[#8A9A5B] uppercase tracking-wider">Stellenbosch &middot; Furnished Private Offices</p>
-          <h1 class="mt-3 text-4xl md:text-5xl font-extrabold text-gray-900">Private Offices for Rent in Stellenbosch &mdash; Furnished &amp; Ready</h1>
-          <p class="mt-5 text-lg text-gray-700">Move-in ready private offices at The Village Hub. From the <strong>Village Personal Office</strong> (2 seater) up to the <strong>Village Executive Office</strong> (6 seater). No setup costs. Furniture, fibre Wi-Fi, printing, cleaning and 24/7 access all included. Prices exclude VAT. 3-month minimum, then month-to-month.</p>
-          <div class="mt-8 flex flex-col sm:flex-row gap-3">
-            <a href="https://wa.me/27632603513?text=I%27d%20like%20to%20tour%20a%20private%20office%20in%20Stellenbosch" class="btn-sage px-6 py-3 rounded-md text-base font-medium text-center">Book a Tour</a>
-            <a href="/pricing" class="px-6 py-3 rounded-md text-base font-medium text-center text-[#8B5A2B] border border-[#8B5A2B] hover:bg-white">See Full Pricing</a>
+  <section class="po-hero">
+    <picture>
+      <source type="image/webp" srcset="/images/web/perf/office-800.webp 800w, /images/web/perf/office-1200.webp 1200w" sizes="100vw">
+      <img src="/images/web/office.jpg" alt="Furnished private office with an arched window onto the lawn at The Village Hub" width="1800" height="1012" fetchpriority="high" decoding="async">
+    </picture>
+    <div class="po-hero__shade"></div>
+    <div class="po-hero__copy">
+      <p class="eyebrow" style="color:#E3C878">Stellenbosch · Furnished private offices</p>
+      <h1>Private offices for rent. <span class="hd-accent">Furnished and ready.</span></h1>
+      <p class="lead">Move-in ready private offices at The Village Hub. From the <strong>Village Personal Office</strong> (2 seater) up to the <strong>Village Executive Office</strong> (6 seater). No setup costs. Furniture, fibre Wi-Fi, printing, cleaning and 24/7 access all included. Prices exclude VAT. 3-month minimum, then month-to-month.</p>
+      <div class="po-hero__cta">
+        <a class="btn btn-gold" href="https://wa.me/27632603513?text=I%27d%20like%20to%20tour%20a%20private%20office%20in%20Stellenbosch">Book a tour</a>
+        <a class="btn btn-ghost" href="/pricing">See full pricing</a>
+      </div>
+      <p class="po-hero__note">3-month minimum, then month-to-month · No setup fees · 24/7 access · On-site parking</p>
+    </div>
+  </section>
+
+  <div class="vh-ticker" style="background:var(--vh-cream);padding:1.15rem 0;border-bottom:1px solid rgba(232,217,197,.9)" aria-hidden="true">
+    <div class="vh-ticker__track" style="--dur:42s">
+      <span class="ticker-item">Private offices from R8 100 excl VAT</span><span class="ticker-item">2, 4 and 6 seats</span><span class="ticker-item">24/7 tag access</span><span class="ticker-item">No fit-out</span><span class="ticker-item">Fibre and printing</span><span class="ticker-item">Free parking</span><span class="ticker-item">The Foundry, Nooitgedacht</span>
+      <span class="ticker-item">Private offices from R8 100 excl VAT</span><span class="ticker-item">2, 4 and 6 seats</span><span class="ticker-item">24/7 tag access</span><span class="ticker-item">No fit-out</span><span class="ticker-item">Fibre and printing</span><span class="ticker-item">Free parking</span><span class="ticker-item">The Foundry, Nooitgedacht</span>
+    </div>
+  </div>
+
+  <section class="po-section" id="offices">
+    <div class="po-wrap">
+      <p class="eyebrow po-kicker">Choose your office</p>
+      <h2>A door of your own. <span class="hd-accent">Move in Monday.</span></h2>
+      <p class="po-lead">Sized for solo founders, small teams and scaling businesses. There is no 3-seater.</p>
+      <div class="po-cards reveal-stagger">
+        <article class="po-card">
+          <figure>
+            <picture>
+              <source type="image/webp" srcset="/images/web/perf/office-2-480.webp 480w, /images/web/perf/office-2-800.webp 800w, /images/web/perf/office-2-1200.webp 1200w" sizes="(min-width: 800px) 30vw, 100vw">
+              <img src="/images/web/office-2.jpg" alt="Private office with desks facing an arched window" width="1800" height="1012" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <div class="po-card__body">
+            <span class="po-card__tag">Village Personal Office</span>
+            <h3>2 seater</h3>
+            <p class="quote">“Your quiet corner in the Village.”</p>
+            <p class="price">R8,100<small>/month, excl VAT</small></p>
+            <ul>
+              <li>Noise-reducing design</li>
+              <li>Ergonomic workspace</li>
+              <li>High-speed Wi-Fi</li>
+              <li>Complimentary coffee</li>
+            </ul>
+            <a class="btn btn-bark" href="https://wa.me/27632603513?text=I%27m%20interested%20in%20the%20Village%20Personal%20Office">Book Personal Office</a>
           </div>
-          <p class="mt-3 text-sm text-gray-500">3-month minimum, then month-to-month &middot; No setup fees &middot; 24/7 access &middot; On-site parking</p>
-        </div>
-        <div class="mt-10 lg:mt-0" data-aos="fade-left">
-          <img src="/images/web/office.jpg" alt="Private office for rent in Stellenbosch at The Village Hub" class="rounded-lg shadow-2xl w-full">
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="py-16 bg-white">
-    <div class="max-w-6xl mx-auto px-4">
-      <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-3" data-aos="fade-up">Choose Your Private Office</h2>
-      <p class="text-center text-gray-600 mb-10" data-aos="fade-up" data-aos-delay="100">Sized for solo founders, small teams and scaling businesses.</p>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <article class="bg-[#FAF8F6] p-6 rounded-lg shadow-md card-hover transition-all" data-aos="fade-up" data-aos-delay="100">
-          <span class="inline-block bg-[#FAF0DC] text-[#8B5A2B] text-xs px-2 py-1 rounded">Village Personal Office</span>
-          <h3 class="text-lg font-bold text-[#6B4423] mt-2">2 Seater</h3>
-          <p class="text-sm text-gray-500 mt-1 italic">&ldquo;Your quiet corner in the Village.&rdquo;</p>
-          <p class="text-2xl font-extrabold text-[#8A9A5B] mt-3">R8,100<span class="text-sm font-normal text-gray-500">/month, excl VAT</span></p>
-          <ul class="mt-4 text-sm text-gray-600 space-y-1">
-            <li>Noise-reducing design</li>
-            <li>Ergonomic workspace</li>
-            <li>High-speed Wi-Fi</li>
-            <li>Complimentary coffee</li>
-          </ul>
-          <a href="https://wa.me/27632603513?text=I%27m%20interested%20in%20the%20Village%20Personal%20Office" class="mt-4 block text-center btn-sage px-4 py-2 rounded-md text-sm font-medium">Book Personal Office</a>
         </article>
-        <article class="bg-[#FAF8F6] p-6 rounded-lg shadow-md card-hover transition-all" data-aos="fade-up" data-aos-delay="200">
-          <span class="inline-block bg-[#FAF0DC] text-[#8B5A2B] text-xs px-2 py-1 rounded">Village Team Office</span>
-          <h3 class="text-lg font-bold text-[#6B4423] mt-2">4 Seater</h3>
-          <p class="text-sm text-gray-500 mt-1 italic">&ldquo;Comfort, creativity &amp; collaboration under one roof.&rdquo;</p>
-          <p class="text-2xl font-extrabold text-[#8A9A5B] mt-3">R15,070<span class="text-sm font-normal text-gray-500">/month, excl VAT</span></p>
-          <ul class="mt-4 text-sm text-gray-600 space-y-1">
-            <li>Dedicated high-speed Wi-Fi</li>
-            <li>Lounge access included</li>
-            <li>Meeting room credits</li>
-            <li>Premium coffee service</li>
-          </ul>
-          <a href="https://wa.me/27632603513?text=I%27m%20interested%20in%20the%20Village%20Team%20Office" class="mt-4 block text-center btn-sage px-4 py-2 rounded-md text-sm font-medium">Book Team Office</a>
+        <article class="po-card">
+          <figure>
+            <picture>
+              <source type="image/webp" srcset="/images/web/perf/offices-800.webp 800w, /images/web/perf/offices-1400.webp 1400w" sizes="(min-width: 800px) 30vw, 100vw">
+              <img src="/images/web/offices.jpg" alt="Glass-fronted private offices along the arched windows" width="1800" height="1012" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <div class="po-card__body">
+            <span class="po-card__tag">Village Team Office</span>
+            <h3>4 seater</h3>
+            <p class="quote">“Comfort, creativity and collaboration under one roof.”</p>
+            <p class="price">R15,070<small>/month, excl VAT</small></p>
+            <ul>
+              <li>Dedicated high-speed Wi-Fi</li>
+              <li>Lounge access included</li>
+              <li>Meeting room credits</li>
+              <li>Premium coffee service</li>
+            </ul>
+            <a class="btn btn-bark" href="https://wa.me/27632603513?text=I%27m%20interested%20in%20the%20Village%20Team%20Office">Book Team Office</a>
+          </div>
         </article>
-        <article class="bg-[#FAF8F6] p-6 rounded-lg shadow-md card-hover transition-all border-2 border-[#8A9A5B]" data-aos="fade-up" data-aos-delay="400">
-          <span class="inline-block bg-[#8A9A5B] text-white text-xs px-2 py-1 rounded">Village Executive Office</span>
-          <h3 class="text-lg font-bold text-[#6B4423] mt-2">6 Seater</h3>
-          <p class="text-sm text-gray-500 mt-1 italic">&ldquo;Where leadership meets community.&rdquo;</p>
-          <p class="text-2xl font-extrabold text-[#8A9A5B] mt-3">R22,630<span class="text-sm font-normal text-gray-500">/month, excl VAT</span></p>
-          <ul class="mt-4 text-sm text-gray-600 space-y-1">
-            <li>Spacious private workspace</li>
-            <li>All utilities &amp; amenities</li>
-            <li>Dedicated team concierge</li>
-            <li>Premium Village location</li>
-          </ul>
-          <a href="https://wa.me/27632603513?text=I%27m%20interested%20in%20the%20Village%20Executive%20Office" class="mt-4 block text-center btn-sage px-4 py-2 rounded-md text-sm font-medium">Book Executive Office</a>
+        <article class="po-card po-card--featured">
+          <figure>
+            <picture>
+              <source type="image/webp" srcset="/images/web/perf/office-800.webp 800w, /images/web/perf/office-1200.webp 1200w" sizes="(min-width: 800px) 30vw, 100vw">
+              <img src="/images/web/office.jpg" alt="Larger private office looking onto the lawn at Nooitgedacht Village" width="1800" height="1012" loading="lazy" decoding="async">
+            </picture>
+          </figure>
+          <div class="po-card__body">
+            <span class="po-card__tag">Village Executive Office</span>
+            <h3>6 seater</h3>
+            <p class="quote">“Where leadership meets community.”</p>
+            <p class="price">R22,630<small>/month, excl VAT</small></p>
+            <ul>
+              <li>Spacious private workspace</li>
+              <li>All utilities and amenities</li>
+              <li>Dedicated team concierge</li>
+              <li>Premium Village location</li>
+            </ul>
+            <a class="btn btn-sage" href="https://wa.me/27632603513?text=I%27m%20interested%20in%20the%20Village%20Executive%20Office">Book Executive Office</a>
+          </div>
         </article>
       </div>
-      <p class="text-xs text-gray-500 text-center mt-6">All prices subject to availability &amp; confirmation. Multi-month commitments unlock preferential rates.</p>
+      <p class="po-fine">All prices subject to availability and confirmation. Multi-month commitments unlock preferential rates. There is no 3-seater.</p>
     </div>
   </section>
 
-  <section class="py-16 bg-gray-50">
-    <div class="max-w-5xl mx-auto px-4">
-      <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-12" data-aos="fade-up">Why Choose a Private Office Here?</h2>
-      <div class="grid md:grid-cols-2 gap-8 text-gray-700">
-        <div data-aos="fade-up" data-aos-delay="100"><h3 class="text-lg font-bold text-[#6B4423] mb-2">No fit-out costs</h3><p>Walk in with a laptop. Furniture, internet, cleaning, security and amenities are already in place.</p></div>
-        <div data-aos="fade-up" data-aos-delay="200"><h3 class="text-lg font-bold text-[#6B4423] mb-2">3-month minimum, then month-to-month</h3><p>After the first three months the office runs month-to-month, so you can scale as the team changes. No multi-year lease.</p></div>
-        <div data-aos="fade-up" data-aos-delay="300"><h3 class="text-lg font-bold text-[#6B4423] mb-2">Premium business address</h3><p>A Stellenbosch address at Nooitgedacht Village &mdash; great for client meetings, founder credibility and team pride.</p></div>
-        <div data-aos="fade-up" data-aos-delay="400"><h3 class="text-lg font-bold text-[#6B4423] mb-2">Community when you want it</h3><p>Privacy for deep work, community when you need a sounding board. Best of both.</p></div>
+  <section class="po-section" style="padding-top:0">
+    <div class="po-wrap">
+      <p class="eyebrow po-kicker">The rooms</p>
+      <h2>Offices on the first floor of <span class="hd-accent">The Foundry.</span></h2>
+      <p class="po-lead">Tap a photo to see it larger. These are the offices, the floor and the building at Nooitgedacht Village.</p>
+    </div>
+    <div class="po-rail vh-drag" id="po-rail">
+      <figure class="po-shot" data-lightbox><picture><source type="image/webp" srcset="/images/web/perf/foundry-front-640.webp 640w, /images/web/perf/foundry-front-960.webp 960w, /images/web/perf/foundry-front-1280.webp 1280w" sizes="78vw"><img src="/images/web/foundry-front.jpg" alt="The Foundry at Nooitgedacht Village, home of The Village Hub" width="1600" height="900" loading="lazy" decoding="async"></picture><figcaption>The Foundry, from the lawn</figcaption></figure>
+      <figure class="po-shot" data-lightbox><picture><source type="image/webp" srcset="/images/web/perf/foundry-800.webp 800w, /images/web/perf/foundry-1400.webp 1400w" sizes="78vw"><img src="/images/web/foundry.jpg" alt="The Foundry atrium, with timber beams and the stair up to the offices" width="1800" height="1012" loading="lazy" decoding="async"></picture><figcaption>The Foundry atrium</figcaption></figure>
+      <figure class="po-shot" data-lightbox><picture><source type="image/webp" srcset="/images/web/perf/reception-hub-640.webp 640w, /images/web/perf/reception-hub-960.webp 960w, /images/web/perf/reception-hub-1280.webp 1280w" sizes="78vw"><img src="/images/web/reception-hub.jpg" alt="Reception and living wall at The Village Hub" width="1600" height="900" loading="lazy" decoding="async"></picture><figcaption>Reception</figcaption></figure>
+      <figure class="po-shot" data-lightbox><picture><source type="image/webp" srcset="/images/web/perf/open-area-640.webp 640w, /images/web/perf/open-area-960.webp 960w, /images/web/perf/open-area-1280.webp 1280w" sizes="78vw"><img src="/images/web/open-area.jpg" alt="The coworking floor under the timber trusses" width="1600" height="900" loading="lazy" decoding="async"></picture><figcaption>The coworking floor</figcaption></figure>
+      <figure class="po-shot" data-lightbox><picture><source type="image/webp" srcset="/images/web/perf/lobby-stair-640.webp 640w, /images/web/perf/lobby-stair-960.webp 960w, /images/web/perf/lobby-stair-1280.webp 1280w" sizes="78vw"><img src="/images/web/lobby-stair.jpg" alt="Stair up to the first-floor offices" width="1600" height="900" loading="lazy" decoding="async"></picture><figcaption>Up to the offices</figcaption></figure>
+      <figure class="po-shot" data-lightbox><picture><source type="image/webp" srcset="/images/web/perf/kitchen-480.webp 480w, /images/web/perf/kitchen-800.webp 800w, /images/web/perf/kitchen-1200.webp 1200w" sizes="78vw"><img src="/images/web/kitchen.jpg" alt="Coffee bar and kitchen on the coworking floor" width="1600" height="900" loading="lazy" decoding="async"></picture><figcaption>Coffee bar</figcaption></figure>
+      <figure class="po-shot" data-lightbox><img src="/images/stay/foundry-corridor-1600.webp" alt="Ground-floor corridor of The Foundry at Nooitgedacht Village" width="1600" height="1066" loading="lazy" decoding="async"><figcaption>The Foundry corridor</figcaption></figure>
+      <figure class="po-shot" data-lightbox><img src="/images/stay/hub-atrium-1600.webp" alt="Another view across the coworking floor and the stair" width="1600" height="1066" loading="lazy" decoding="async"><figcaption>Across the floor</figcaption></figure>
+      <figure class="po-shot" data-lightbox><img src="/images/stay/foundry-stairs-table-1600.webp" alt="Stairs and The Village Table at The Foundry" width="1600" height="1066" loading="lazy" decoding="async"><figcaption>Stairs and The Village Table</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="po-section" style="background:#fff">
+    <div class="po-wrap">
+      <p class="eyebrow po-kicker">Why a private office here</p>
+      <h2>No fit-out. <span class="hd-accent">No multi-year lease.</span></h2>
+      <div class="po-why reveal-stagger">
+        <article><h3>No fit-out costs</h3><p>Walk in with a laptop. Furniture, internet, cleaning, security and amenities are already in place.</p></article>
+        <article><h3>3-month minimum, then month-to-month</h3><p>After the first three months the office runs month-to-month, so you can scale as the team changes. No multi-year lease.</p></article>
+        <article><h3>Premium business address</h3><p>A Stellenbosch address at Nooitgedacht Village — great for client meetings, founder credibility and team pride.</p></article>
+        <article><h3>Community when you want it</h3><p>Privacy for deep work, community when you need a sounding board. Best of both.</p></article>
       </div>
-      <div class="mt-10 text-center">
-        <a href="/coworking-vs-traditional-2" class="inline-block bg-[#D79922] hover:bg-[#B5811D] text-white px-6 py-3 rounded-md font-medium">See Full Cost Comparison vs Traditional Office &rarr;</a>
+      <p style="margin-top:1.3rem"><a class="btn btn-gold" href="/coworking-vs-traditional-2">See the cost comparison vs a traditional office</a></p>
+    </div>
+  </section>
+
+  <section class="po-section" id="faq">
+    <div class="po-wrap">
+      <p class="eyebrow po-kicker">Questions</p>
+      <h2>Private office FAQs</h2>
+      <div class="po-faq">
+        <details class="reveal"><summary>How much does a private office cost in Stellenbosch?</summary><p>The Village Personal Office (2 seater) is R8,100/month, the Village Team Office (4 seater) is R15,070/month, and the Village Executive Office (6 seater) is R22,630/month, excluding VAT. There is no 3-seater. All furnished with 24/7 secure access and no setup fees. 3-month minimum, then month-to-month.</p></details>
+        <details class="reveal"><summary>Are offices furnished?</summary><p>Yes — desks, ergonomic chairs, storage. Move in with a laptop and you’re productive the same day.</p></details>
+        <details class="reveal"><summary>What’s included?</summary><p>Furniture, fibre Wi-Fi, electricity, cleaning, printing credits, kitchen access, coffee and tea, mail handling, community events, member rates on meeting rooms, 24/7 secure access.</p></details>
+        <details class="reveal"><summary>Is there a long-term contract?</summary><p>Private offices are a 3-month minimum, then month-to-month. We can also accommodate longer commitments at preferential rates.</p></details>
+        <details class="reveal"><summary>Can my office be branded?</summary><p>For longer-term tenants — yes. Light branding, custom furniture and additional fit-out can be arranged.</p></details>
       </div>
     </div>
   </section>
 
-  <section class="py-16 bg-white">
-    <div class="max-w-4xl mx-auto px-4">
-      <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-10" data-aos="fade-up">Private Office FAQs</h2>
-      <div class="space-y-4">
-        <details class="bg-[#FAF8F6] rounded-lg shadow-sm p-5"><summary class="font-semibold text-lg text-[#6B4423] cursor-pointer">How much does a private office cost in Stellenbosch?</summary><p class="mt-3 text-gray-700">The Village Personal Office (2 seater) is R8,100/month, the Village Team Office (4 seater) is R15,070/month, and the Village Executive Office (6 seater) is R22,630/month, excluding VAT. There is no 3-seater. All furnished with 24/7 secure access and no setup fees. 3-month minimum, then month-to-month.</p></details>
-        <details class="bg-[#FAF8F6] rounded-lg shadow-sm p-5"><summary class="font-semibold text-lg text-[#6B4423] cursor-pointer">Are offices furnished?</summary><p class="mt-3 text-gray-700">Yes &mdash; desks, ergonomic chairs, storage. Move in with a laptop and you&rsquo;re productive the same day.</p></details>
-        <details class="bg-[#FAF8F6] rounded-lg shadow-sm p-5"><summary class="font-semibold text-lg text-[#6B4423] cursor-pointer">What&rsquo;s included?</summary><p class="mt-3 text-gray-700">Furniture, fibre Wi-Fi, electricity, cleaning, printing credits, kitchen access, coffee &amp; tea, mail handling, community events, member rates on meeting rooms, 24/7 secure access.</p></details>
-        <details class="bg-[#FAF8F6] rounded-lg shadow-sm p-5"><summary class="font-semibold text-lg text-[#6B4423] cursor-pointer">Is there a long-term contract?</summary><p class="mt-3 text-gray-700">Private offices are a 3-month minimum, then month-to-month. We can also accommodate longer commitments at preferential rates.</p></details>
-        <details class="bg-[#FAF8F6] rounded-lg shadow-sm p-5"><summary class="font-semibold text-lg text-[#6B4423] cursor-pointer">Can my office be branded?</summary><p class="mt-3 text-gray-700">For longer-term tenants &mdash; yes. Light branding, custom furniture and additional fit-out can be arranged.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <section class="py-16 hero-gradient">
-    <div class="max-w-4xl mx-auto text-center px-4">
-      <h2 class="text-3xl font-extrabold text-gray-900">See the offices in person</h2>
-      <p class="mt-3 text-lg text-gray-700">Free tours during business hours. Bring the team. Walk through each office, see what fits, decide later.</p>
-      <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
-        <a href="https://wa.me/27632603513?text=I%27d%20like%20to%20tour%20a%20private%20office%20in%20Stellenbosch" class="bg-[#25D366] hover:bg-[#1FB855] text-white px-6 py-3 rounded-md font-medium">WhatsApp to Book Tour</a>
-        <a href="mailto:hello@villagehub.co.za?subject=Private%20Office%20Enquiry" class="btn-sage px-6 py-3 rounded-md font-medium">Email Us</a>
-      </div>
+  <section class="po-cta">
+    <h2>See the offices in person</h2>
+    <p>Free tours during business hours. Bring the team. Walk through each office, see what fits, decide later.</p>
+    <div class="po-cta__row">
+      <a class="btn btn-gold" href="https://wa.me/27632603513?text=I%27d%20like%20to%20tour%20a%20private%20office%20in%20Stellenbosch">WhatsApp to book a tour</a>
+      <a class="btn btn-ghost" href="mailto:hello@villagehub.co.za?subject=Private%20Office%20Enquiry">Email us</a>
     </div>
   </section>
 
   <div data-vh-footer></div>
-
-  
-  <script>AOS.init(); feather.replace(); (function(){var y=document.getElementById('yr'); if(y) y.textContent=new Date().getFullYear();})();</script>
   <script src="/assets/vh.js?v=19" defer></script>
 </body>
 </html>
