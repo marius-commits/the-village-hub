@@ -51,6 +51,8 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
     body: JSON.stringify({ channel: 'web', external_ref: 't-evil', message: 'Hi' }),
   }), { ip: '203.0.113.25' });
   assert.equal(foreign.status, 403);
+  assert.equal(mod.replyHasStrayLink('Book at https://members.villagehub.co.za/', 'https://www.villagehub.co.za/pricing'), true);
+  assert.equal(mod.replyHasStrayLink('Book at https://www.villagehub.co.za/pricing', 'https://www.villagehub.co.za/pricing'), false);
   assert.equal(mod.originAllowed('https://deploy-preview-57--starlit-entremet-8f4ab1.netlify.app'), true);
   assert.equal(mod.originAllowed('https://not-the-site.netlify.app'), false);
 

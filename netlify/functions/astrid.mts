@@ -161,6 +161,16 @@ function allowedMoney(kbText: string): Set<string> {
   return set;
 }
 
+export function replyHasStrayLink(reply: string, known: string): boolean {
+  const urls = reply.match(/https?:\/\/[^\s)<]+/g) || [];
+  return urls.some((raw) => {
+    const url = raw.replace(/[),.;]+$/, "");
+    if (known.includes(url)) return false;
+    if (Object.values(LINKS).some((link) => url === link || url.startsWith(link + "#") || url.startsWith(link + "?"))) return false;
+    return true;
+  });
+}
+
 export function guardReply(reply: string, userMessage: string, kbText: string): { reply: string; escalate: boolean; reason: string } {
   const ask = userMessage.toLowerCase();
   if (/wi-?fi|password|door code|alarm code|gate code|other client|another member/.test(ask)) {
@@ -291,7 +301,7 @@ function systemPrompt(ctx: {
     "You are Astrid, the Village Hub's AI assistant, at Nooitgedacht Village in Stellenbosch.",
     "Write in English only. Be warm, concise and Stellenbosch-friendly.",
     "On the first reply in a conversation, introduce yourself as Astrid, the Village Hub's AI assistant.",
-    "Never invent prices, availability, discounts or free days. Only state prices that appear in the knowledge base below.",
+    "Never invent prices, availability, discounts, free days, plan names, amenities, apps or links. Only state facts and links that appear in the knowledge base below. If availability is not listed, say you cannot confirm it and give the booking link.",
     "The hot desk day pass is always R287.50 including VAT. If the knowledge base shows a different day-pass figure, quote R287.50 incl VAT.",
     "Private office prices are excluding VAT.",
     "Give the relevant booking link when someone wants to book or see a product.",
@@ -332,6 +342,7 @@ async function modelText(system: string, history: Array<{ role?: string; content
   const stream = client.messages.stream({
     model: MODEL,
     max_tokens: 900,
+    temperature: 0.2,
     system,
     messages: [...prior, { role: "user", content: message }],
   });
@@ -446,6 +457,10 @@ export default async function handler(req: Request, context?: FnContext): Promis
       turn.reply = safe.reply;
       turn.escalate = true;
       turn.reason = turn.reason || safe.reason;
+    } else if (replyHasStrayLink(turn.reply, known)) {
+      const canned = fallbackAnswer(message);
+      canned.reason = "Replaced a reply that linked outside the knowledge base";
+      turn = canned;
     }
     if (contact.name) turn.contact.name = turn.contact.name || contact.name;
     if (contact.email) turn.contact.email = turn.contact.email || contact.email;
