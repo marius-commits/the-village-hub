@@ -342,7 +342,6 @@ async function modelText(system: string, history: Array<{ role?: string; content
   const stream = client.messages.stream({
     model: MODEL,
     max_tokens: 900,
-    temperature: 0.2,
     system,
     messages: [...prior, { role: "user", content: message }],
   });
@@ -448,7 +447,8 @@ export default async function handler(req: Request, context?: FnContext): Promis
         turn = parseModelText(result.text);
         turn.model = result.model;
       } catch (err) {
-        console.error("astrid model failed");
+        const detail = err instanceof Error ? err.message : "unknown";
+        console.error("astrid model failed", detail.slice(0, 240).replace(/sk-[A-Za-z0-9_-]+/g, "[redacted]"));
         turn = fallbackAnswer(message);
       }
     }
