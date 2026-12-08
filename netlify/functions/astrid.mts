@@ -189,7 +189,7 @@ function normalize(raw: Record<string, unknown>, fallbackReply: string): Turn {
   if (!Number.isFinite(confidence)) confidence = 0.4;
   confidence = Math.max(0, Math.min(1, confidence));
   let escalate = Boolean(raw.escalate) || confidence < 0.55;
-  let reply = clip(raw.reply || fallbackReply, 1800);
+  let reply = clip(raw.reply || fallbackReply, 1800).replace(/\*\*/g, "").replace(/`/g, "");
   let reason = clip(raw.reason, 300);
   if (escalate && !/team will reply|within business hours/i.test(reply)) {
     reply = reply.replace(/\s+$/, "") + " The team will reply within business hours.";
