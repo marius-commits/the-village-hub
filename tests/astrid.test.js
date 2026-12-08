@@ -27,12 +27,18 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
   assert.match(office.reply, /Astrid/);
   assert.match(office.reply, /R8,100/);
   assert.match(office.reply, /private-offices-stellenbosch/);
+  assert.match(office.reply, /\n- 2-seater/);
+  assert.equal(office.lead.product, 'private_office');
+  assert.equal(office.reply.toLowerCase().includes('mobile number'), false);
+  assert.ok(office.reply.indexOf('R8,100') < office.reply.indexOf('Kind regards'));
 
   const day = await (await post({
     channel: 'web', external_ref: 't-day', message: 'How much is a hot desk day pass?',
   }, {}, '203.0.113.22')).json();
   assert.match(day.reply, /R287\.50/);
   assert.match(day.reply, /incl/);
+  assert.equal(day.lead.product, 'hot_desk');
+  assert.equal(day.reply.toLowerCase().includes('mobile number'), false);
 
   const wifi = await (await post({
     channel: 'web', external_ref: 't-wifi', message: 'What is the Wi-Fi password?',
@@ -78,6 +84,15 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
   }, { 'x-astrid-secret': 'test-secret-not-real' }, '203.0.113.29')).json();
   assert.equal(quote.escalate, true);
   assert.match(quote.reply, /business hours/);
+  const quoteMobile = quote.reply.toLowerCase().indexOf('mobile number');
+  const quoteHours = quote.reply.toLowerCase().indexOf('business hours');
+  const quoteSign = quote.reply.toLowerCase().indexOf('kind regards');
+  assert.ok(quoteMobile >= 0 && quoteMobile < quoteSign);
+  assert.ok(quoteHours >= 0 && quoteHours < quoteSign);
+  assert.equal(mod.productEnum('Private office 2-seater'), 'private_office');
+  assert.equal(mod.productEnum('day pass'), 'hot_desk');
+  assert.equal(mod.productEnum('hot_desk'), 'hot_desk');
+  assert.equal(mod.productEnum(''), '');
 
   assert.equal(mod.rateLimited('unit-key', 1000), false);
   for (let i = 0; i < 19; i++) assert.equal(mod.rateLimited('unit-key', 1000), false);

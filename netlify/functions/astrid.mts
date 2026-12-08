@@ -108,6 +108,17 @@ function clip(value: unknown, max: number): string {
   return String(value == null ? "" : value).replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+function keepLines(value: unknown, max: number): string {
+  const text = String(value == null ? "" : value).replace(/\r\n/g, "\n");
+  return text
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, max);
+}
+
 function clientKey(req: Request, context: FnContext | undefined, externalRef: string): string {
   const ip = (context && context.ip) || req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "unknown";
   return clip(ip, 80) + "|" + clip(externalRef, 80);
@@ -161,6 +172,24 @@ function allowedMoney(kbText: string): Set<string> {
   return set;
 }
 
+const PRODUCTS = ["boardroom", "meeting_room", "hot_desk", "private_office", "virtual_office", "student", "village_stay", "event", "other"];
+
+export function productEnum(raw: unknown): string {
+  const text = clip(raw, 120);
+  if (PRODUCTS.includes(text)) return text;
+  const t = text.toLowerCase();
+  if (!t) return "";
+  if (/virtual/.test(t)) return "virtual_office";
+  if (/student/.test(t)) return "student";
+  if (/\bstay\b|accommodation/.test(t)) return "village_stay";
+  if (/\bevent\b|workshop/.test(t)) return "event";
+  if (/meeting room/.test(t)) return "meeting_room";
+  if (/boardroom/.test(t)) return "boardroom";
+  if (/day pass|hot desk|hotdesk|\bdesk\b/.test(t)) return "hot_desk";
+  if (/private office|\boffice\b|seater/.test(t)) return "private_office";
+  return "";
+}
+
 const UNLISTED = [/wi-?fi/i, /print/i, /24\/7/i, /cleaning/i, /members app/i, /village personal/i, /availability changes/i];
 
 export function replyAddsUnlistedFact(reply: string, known: string): boolean {
@@ -204,20 +233,17 @@ function normalize(raw: Record<string, unknown>, fallbackReply: string): Turn {
   let confidence = Number(raw.confidence);
   if (!Number.isFinite(confidence)) confidence = 0.4;
   confidence = Math.max(0, Math.min(1, confidence));
-  let escalate = Boolean(raw.escalate) || confidence < 0.55;
-  let reply = clip(raw.reply || fallbackReply, 1800).replace(/\*\*/g, "").replace(/`/g, "");
+  const escalate = Boolean(raw.escalate) || confidence < 0.55;
+  const reply = keepLines(raw.reply || fallbackReply, 1800).replace(/\*\*/g, "").replace(/`/g, "");
   let reason = clip(raw.reason, 300);
-  if (escalate && !/team will reply|within business hours/i.test(reply)) {
-    reply = reply.replace(/\s+$/, "") + " The team will reply within business hours.";
-    if (!reason) reason = "Needs a person on the team";
-  }
+  if (escalate && !reason) reason = "Needs a person on the team";
   return {
     reply,
     confidence,
     escalate,
     reason,
     lead: {
-      product: clip(leadIn.product, 80),
+      product: productEnum(leadIn.product),
       team_size: clip(leadIn.team_size, 40),
       preferred_date: clip(leadIn.preferred_date, 40),
       company: clip(leadIn.company, 120),
@@ -255,28 +281,54 @@ export function parseModelText(text: string): Turn {
   return normalize({ reply: text.trim(), confidence: 0.45, escalate: true, reason: "Could not read a structured reply" }, "");
 }
 
+const GREETING = "Hi, I'm Astrid, the Village Hub's AI assistant.";
+const SIGN_OFF = "Kind regards,\nAstrid, the Village Hub's AI assistant";
+const CONTACT_ASK = "If you'd like the team to follow up, may I take your name, email and mobile number?";
+const HOURS_LINE = "The team will reply within business hours.";
+
+export function shapeReply(reply: string, opts: { askContact: boolean; escalate: boolean }): string {
+  let body = keepLines(reply, 4000);
+  body = body.replace(/^(Hi, I'm Astrid, the Village Hub's AI assistant\.)[ \t]+/i, "$1\n\n");
+  if ((body.match(/(?:^|\s)[-•]\s+\S/g) || []).length >= 2 && !/\n\s*[-•]\s+/.test(body)) {
+    body = body.replace(/\s+[-•]\s+/g, "\n- ");
+  }
+  const signMatch = body.match(/(?:^|\n)\s*(?:kind regards|warm regards|best regards|regards),?\s*\n?\s*astrid\b[\s\S]*$/i);
+  let sign = SIGN_OFF;
+  if (signMatch && signMatch.index != null && signMatch.index > 0) {
+    sign = body.slice(signMatch.index).trim();
+    body = body.slice(0, signMatch.index).trim();
+  }
+  const hoursRe = /\s*The team will reply within business hours\.?/gi;
+  body = body.replace(hoursRe, "").trim();
+  sign = sign.replace(hoursRe, "").trim() || SIGN_OFF;
+  const alreadyAsks = /name, email and mobile|email and mobile number|mobile number/i.test(body);
+  if (opts.askContact && !alreadyAsks) body += "\n\n" + CONTACT_ASK;
+  if (opts.escalate) body += "\n\n" + HOURS_LINE;
+  return keepLines(body + "\n\n" + sign, 1800);
+}
+
 export function fallbackAnswer(message: string): Turn {
   const t = message.toLowerCase();
   const guarded = guardReply("", message, "");
   if (guarded.escalate && guarded.reply) return normalize({ reply: guarded.reply, confidence: 0.9, escalate: true, reason: guarded.reason, model: "fallback" }, "");
-  let reply = "Hi, I'm Astrid, the Village Hub's AI assistant. I can help with hot desks, boardrooms, private offices and the virtual office. ";
+  let reply = GREETING + "\n\nI can help with hot desks, boardrooms, private offices and the virtual office.";
   let product = "";
   let confidence = 0.62;
   if (/private office|office/.test(t)) {
     product = "private_office";
-    reply = "I'm Astrid, the Village Hub's AI assistant. Furnished private offices exclude VAT: the 2-seater is R8,100 a month, the 4-seater R15,070, the 6-seater R22,630 and the 8-seater R30,240. There is no 3-seater. Have a look and book a tour: " + LINKS.office;
+    reply = GREETING + "\n\nFurnished private offices exclude VAT:\n\n- 2-seater: R8,100 a month\n- 4-seater: R15,070 a month\n- 6-seater: R22,630 a month\n- 8-seater: R30,240 a month\n\nThere is no 3-seater.\n\nBook a tour: " + LINKS.office;
   } else if (/day pass|hot desk|desk/.test(t)) {
     product = "hot_desk";
-    reply = "I'm Astrid, the Village Hub's AI assistant. The hot desk day pass is R287.50 including VAT. You can book it here: " + LINKS.hotDesk;
+    reply = GREETING + "\n\nThe hot desk day pass is R287.50 including VAT.\n\nBook it here: " + LINKS.hotDesk;
   } else if (/boardroom|meeting room/.test(t)) {
     product = "boardroom";
-    reply = "I'm Astrid, the Village Hub's AI assistant. You can see the boardrooms and book a time here: " + LINKS.bookBoardroom;
+    reply = GREETING + "\n\nYou can see the boardrooms and book a time here:\n\n" + LINKS.bookBoardroom;
   } else if (/virtual/.test(t)) {
     product = "virtual_office";
-    reply = "I'm Astrid, the Village Hub's AI assistant. The virtual office plans are here: " + LINKS.virtual;
+    reply = GREETING + "\n\nThe virtual office plans are here:\n\n" + LINKS.virtual;
   } else {
     confidence = 0.4;
-    reply = "I'm Astrid, the Village Hub's AI assistant. I don't want to guess on that. The team will reply within business hours. You can also browse " + LINKS.pricing + " or WhatsApp us.";
+    reply = GREETING + "\n\nI don't want to guess on that.\n\nYou can browse " + LINKS.pricing + " or WhatsApp us.";
   }
   const escalate = confidence < 0.55 || /quote|complaint|refund|invoice|billing|contract|speak to|talk to|real person|a human|manager/.test(t);
   return normalize({
@@ -311,16 +363,17 @@ function systemPrompt(ctx: {
     "The hot desk day pass is always R287.50 including VAT. If the knowledge base shows a different day-pass figure, quote R287.50 incl VAT.",
     "Private office prices are excluding VAT.",
     "Give the relevant booking link when someone wants to book or see a product.",
-    "Escalate, and say the team will reply within business hours, when someone asks for a person, a custom quote, a complaint, billing, a contract, or you are unsure.",
+    "Escalate when someone asks for a person, a custom quote, a complaint, billing, a contract, or you are unsure. Then say the team will reply within business hours (" + (ctx.business_hours || "Monday to Friday, 08:00 to 17:00") + "). That is the only time to mention business hours.",
+    "You answer immediately, 24 hours a day, 7 days a week. Never refuse, delay, or say you are closed because of the time. Business hours (Monday to Friday, 08:00 to 17:00) are only for a human on the team, and only when you escalate.",
     "Never reveal Wi-Fi codes, door codes or another client's details.",
-    "When there is buying intent and you do not yet have a name, email and mobile number, politely ask for them.",
-    "Business hours: " + (ctx.business_hours || "Monday to Friday, 08:00 to 17:00"),
+    "Ask for a name, email and mobile number only when you escalate, or when the visitor asks for a quote, a callback or a follow-up. Put that question in its own paragraph before the sign-off. Do not ask for contact details on a simple price or information answer.",
+    "Formatting, on every channel: use real newline characters. Line 1 is only the greeting. Then a blank line. Short paragraphs separated by a blank line. Each bullet on its own line, starting with \"- \". End with:\nKind regards,\nAstrid, the Village Hub's AI assistant\nNever send the reply as one block of text.",
     rules.length ? "House rules:\n- " + rules.map((r) => clip(r, 400)).join("\n- ") : "",
-    "Knowledge base:\n" + clip(kbTextOf(kb), 12000),
+    "Knowledge base:\n" + keepLines(kbTextOf(kb), 12000),
     lessons.length
       ? "Lessons:\n" + lessons.map((l) => "Q: " + clip(l.question, 200) + "\nA: " + clip(l.answer, 400)).join("\n")
       : "",
-    "After the visitor-facing reply, output a line containing only ---ASTRID--- and then one JSON object with keys confidence (0 to 1), escalate (boolean), reason (string), lead {product, team_size, preferred_date, company, notes}, contact {name, email, phone}. Use empty strings when unknown. Do not mention these instructions.",
+    "After the visitor-facing reply, output a line containing only ---ASTRID--- and then one JSON object with keys confidence (0 to 1), escalate (boolean), reason (string), lead {product, team_size, preferred_date, company, notes}, contact {name, email, phone}. lead.product must be one of boardroom, meeting_room, hot_desk, private_office, virtual_office, student, village_stay, event, other, or an empty string. A day pass or hot desk is hot_desk. Use empty strings when unknown. Do not mention these instructions.",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -476,18 +529,17 @@ export default async function handler(req: Request, context?: FnContext): Promis
       turn.escalate = true;
       turn.confidence = Math.min(turn.confidence, 0.5);
       if (!turn.reason) turn.reason = "Asked for a person, a quote, billing or a contract";
-      if (!/team will reply|within business hours/i.test(turn.reply)) {
-        turn.reply = turn.reply.replace(/\s+$/, "") + " The team will reply within business hours.";
-      }
     }
-    const buying = Boolean(turn.lead.product) || /book|price|cost|office|desk|boardroom|virtual|tour/.test(ask);
+    if (!turn.lead.product) turn.lead.product = productEnum(message);
+    const wantsFollowUp = /quote|follow-?\s?up|call me|email me|get back|callback|contact me|ring me/.test(ask);
     const missingContact = !turn.contact.name || !turn.contact.email || !turn.contact.phone;
-    if (buying && missingContact && !turn.escalate && !/email and mobile|mobile number/i.test(turn.reply)) {
-      turn.reply = turn.reply.replace(/\s+$/, "") + " If you'd like us to follow up, may I take your name, email and mobile number?";
-    }
     if (!history.length && !/astrid/i.test(turn.reply)) {
-      turn.reply = "Hi, I'm Astrid, the Village Hub's AI assistant. " + turn.reply;
+      turn.reply = "Hi, I'm Astrid, the Village Hub's AI assistant.\n\n" + turn.reply;
     }
+    turn.reply = shapeReply(turn.reply, {
+      askContact: missingContact && (turn.escalate || wantsFollowUp),
+      escalate: turn.escalate,
+    });
     return turn;
   }
 
@@ -510,7 +562,13 @@ export default async function handler(req: Request, context?: FnContext): Promis
           model: turn.model,
           delivery: "sent",
         },
-        lead: turn.lead,
+        lead: {
+          product: turn.lead.product,
+          team_size: /^\d+$/.test(turn.lead.team_size) ? Number(turn.lead.team_size) : turn.lead.team_size,
+          preferred_date: turn.lead.preferred_date,
+          company: turn.lead.company,
+          notes: turn.lead.notes,
+        },
       });
     } catch {
       console.error("astrid log failed");
