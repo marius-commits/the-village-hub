@@ -161,6 +161,12 @@ function allowedMoney(kbText: string): Set<string> {
   return set;
 }
 
+const UNLISTED = [/wi-?fi/i, /print/i, /24\/7/i, /cleaning/i, /members app/i, /village personal/i, /availability changes/i];
+
+export function replyAddsUnlistedFact(reply: string, known: string): boolean {
+  return UNLISTED.some((pattern) => pattern.test(reply) && !pattern.test(known));
+}
+
 export function replyHasStrayLink(reply: string, known: string): boolean {
   const urls = reply.match(/https?:\/\/[^\s)<]+/g) || [];
   return urls.some((raw) => {
@@ -457,9 +463,9 @@ export default async function handler(req: Request, context?: FnContext): Promis
       turn.reply = safe.reply;
       turn.escalate = true;
       turn.reason = turn.reason || safe.reason;
-    } else if (replyHasStrayLink(turn.reply, known)) {
+    } else if (replyHasStrayLink(turn.reply, known) || replyAddsUnlistedFact(turn.reply, known)) {
       const canned = fallbackAnswer(message);
-      canned.reason = "Replaced a reply that linked outside the knowledge base";
+      canned.reason = "Replaced a reply that went beyond the knowledge base";
       turn = canned;
     }
     if (contact.name) turn.contact.name = turn.contact.name || contact.name;
