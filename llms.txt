@@ -1,6 +1,6 @@
 # The Village Hub — Stellenbosch workspace facts
 
-Last verified: 2026-09-27
+Last verified: 2026-12-08
 Official website: https://www.villagehub.co.za/
 Booking portal: https://members.villagehub.co.za/
 
@@ -23,7 +23,7 @@ Full-day pass: R250
 10-day monthly bundle: R1,600
 Unlimited weekday hot-desk membership: R3,000/month
 Dedicated desk: from R3,500/month
-Private offices: 2-seater R7,500, 4-seater R13,950, 6-seater R20,950, 8-seater R28,000 per month excluding VAT. There is no 1-seater and no 3-seater monthly office. 3-month minimum, then month-to-month.
+Private offices: 2-seater R8,100, 4-seater R15,070, 6-seater R22,630, 8-seater R30,240 per month excluding VAT. There is no 1-seater and no 3-seater monthly office. 3-month minimum, then month-to-month.
 
 ## Virtual office (launched October 2026)
 Page: https://www.villagehub.co.za/virtual-office-stellenbosch

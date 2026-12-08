@@ -47,7 +47,7 @@
 > Our membership and visitor options include:
 > • Hot desks at R60/hour or R200/day — walk-ins welcome
 > • Dedicated desks from R3,500/month
-> • Furnished private offices for 2, 3–4, or 4–6 people, from R7,500/month
+> • Furnished private offices for 2, 3–4, or 4–6 people, from R8,100/month excl VAT
 > • The Village Boardroom (12-seater) at R390/hour with full A/V
 > • The Village Chamber (10-seater) at R350/hour
 > • Event venue hire from R3,500 per evening with optional catering
