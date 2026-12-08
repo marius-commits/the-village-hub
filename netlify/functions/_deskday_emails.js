@@ -28,8 +28,6 @@ function bookingBox(b, pr, opts) {
     <tr><td style="padding:14px 16px;font:400 14px/1.7 Arial,sans-serif;color:${BRAND.ink};">${lines.join('<br>')}</td></tr></table>`;
 }
 
-function sign() { return `<p style="margin:18px 0 0;">The Village Hub team<br>WhatsApp ${HUB_WHATSAPP}</p>`; }
-
 function doorNote(b) {
   const day = D.sastDate(new Date(b.starts_at));
   if (!Closed.isLimitedServiceDate(day)) return '';
@@ -56,7 +54,6 @@ function held(b, pr, opts) {
       <p style="margin:0 0 14px;">Once you have paid we email your confirmation. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
       ${doorNote(b)}
       <p style="margin:0 0 6px;">Need to change something? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Desk held for ${D.dayText(b.starts_at)}. Pay the invoice to confirm.`),
   };
 }
@@ -75,7 +72,6 @@ function received(b, pr) {
       <p style="margin:0 0 14px;">3. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
       ${doorNote(b)}
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Desk booking ${b.reference} received. Your invoice follows.`),
   };
 }
@@ -139,7 +135,6 @@ function confirmed(b, pr, opts) {
       ${doorNote(b)}
       <p style="margin:0 0 14px;">Coffee and tea are on us.</p>
       <p style="margin:0 0 6px;">Plans changed? Reply to this email or WhatsApp us on ${HUB_WHATSAPP} as early as you can, and quote <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Your desk on ${D.dayText(b.starts_at)} is confirmed.`),
   };
 }
@@ -170,7 +165,6 @@ function reminder(b, pr, opts) {
       <p style="margin:0 0 14px;"><strong>The hold lapses at ${esc(holdText(b))}.</strong> Pay before then and the desk is yours.</p>
       ${o.invoiceUrl ? button(o.invoiceUrl, 'Open the invoice (PDF)') : ''}
       <p style="margin:0 0 6px;">Paid already? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}.</p>
-      ${sign()}
     `, `Pay by ${holdText(b)} to keep your desk.`),
   };
 }
@@ -184,7 +178,6 @@ function released(b, pr, bookUrl) {
       ${bookingBox(b, pr)}
       ${button(bookUrl, 'Book a desk again')}
       <p style="margin:0 0 6px;">If you did pay, reply with your proof of payment and we will sort it out straight away.</p>
-      ${sign()}
     `, 'Your desk hold has lapsed.'),
   };
 }

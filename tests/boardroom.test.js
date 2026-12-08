@@ -597,7 +597,9 @@ test('every email is complete: no blanks, no em dashes, escaped input', () => {
   ];
   for (const m of all) {
     assert.ok(m.subject && m.html);
-    const own = m.html.split('<td style="padding:30px 28px')[1].split('<td style="background:#FAF8F6;padding:18px 28px')[0] + m.subject;
+    const chunk = m.html.split('<td style="padding:30px 28px')[1];
+    assert.ok(chunk && chunk.includes('data-vh-signature'), m.subject);
+    const own = chunk.split('data-vh-signature')[0] + m.subject;
     assert.ok(!/undefined|null|NaN|\[object/.test(own), m.subject);
     assert.ok(!/—|&mdash;/.test(own), m.subject);
     assert.ok(!/<b>Thandi<\/b>/.test(m.html), m.subject);
