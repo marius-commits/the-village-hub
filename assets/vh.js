@@ -1076,8 +1076,16 @@
     });
   }
 
+  function astrid() {
+    if (d.getElementById('vh-astrid') || d.querySelector('script[src*="vh-astrid.js"]')) return;
+    if (location.pathname.indexOf('/admin') === 0 || location.pathname.indexOf('/ads-dashboard') === 0) return;
+    var s = d.createElement('script');
+    s.src = '/assets/vh-astrid.js?v=1';
+    s.defer = true;
+    d.body.appendChild(s);
+  }
   function boot() {
-    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView();
+    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView(); astrid();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
   w.VH = { wa: wa, plans: PLANS, scrollRail: scrollRail };
