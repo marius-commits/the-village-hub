@@ -16,6 +16,7 @@ const A  = require('./_boardroom_availability');
 const F  = require('./_boardroom_flow');
 const E  = require('./_boardroom_emails');
 const Live = require('./_boardroom_live');
+const { leaveToWifi } = require('./_confirmation');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -174,8 +175,11 @@ async function run(payload, io) {
       state, message: attention, invoiceTitle: sbRefs.invoice_title,
       existingMember: Boolean(sbRefs.existing_member), villageTableTold,
     });
+    // A member's room is confirmed on the spot. The email with the Wi-Fi code
+    // is the confirmation, so a second one is not sent from here.
+    const deferred = state === 'confirmed' && io.leaveToWifi ? await io.leaveToWifi(b) : false;
     const [sentPerson, staff] = await Promise.all([
-      sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
+      deferred ? { ok: true } : sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
       sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
     ]);
     person = sentPerson;
@@ -229,6 +233,7 @@ function liveIo() {
     log: Live.logEvent,
     busy: (date) => A.busy(date, availabilityIo),
     provision: (b) => F.provision(b, Live.deps()),
+    leaveToWifi: (b) => leaveToWifi(b, F, Live.deps()),
     send: (args) => L.sendEmail(args),
     insertLead: (row) => L.insertRow('leads', row),
     findLead: async (externalRef) => {

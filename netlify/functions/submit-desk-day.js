@@ -14,6 +14,7 @@ const A  = require('./_deskday_availability');
 const F  = require('./_deskday_flow');
 const E  = require('./_deskday_emails');
 const Live = require('./_deskday_live');
+const { leaveToWifi } = require('./_confirmation');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const WA = '063 260 3513';
@@ -92,8 +93,11 @@ async function run(payload, io) {
       ? E.confirmed(b, pr, { member: Boolean(refs.existing_member) })
       : E.received(b, pr);
   const toStaff = E.staffNew(b, pr, { state, message: attention, invoiceTitle: refs.invoice_title, existingMember: Boolean(refs.existing_member) });
+  // A member's desk is confirmed on the spot. The email with the Wi-Fi code is
+  // the confirmation, so a second one is not sent from here.
+  const deferred = state === 'confirmed' && io.leaveToWifi ? await io.leaveToWifi(b) : false;
   const [person, staff] = await Promise.all([
-    sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
+    deferred ? { ok: true } : sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
     sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
   ]);
   let staffTold = staff.ok;
@@ -138,6 +142,7 @@ function liveIo() {
     log: Live.logEvent,
     busy: (date) => A.busy(date, availabilityIo),
     provision: (b) => F.provision(b, Live.deps()),
+    leaveToWifi: (b) => leaveToWifi(b, F, Live.deps()),
     send: (args) => L.sendEmail(args),
     findLead: async (externalRef) => {
       const rows = await L.selectRows('leads', `external_ref=eq.${encodeURIComponent(externalRef)}&select=id,source&limit=1`);

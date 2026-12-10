@@ -3,6 +3,7 @@
 
 const L  = require('./_lib');
 const SB = require('./_spacebring');
+const Confirmation = require('./_confirmation');
 const D  = require('./_deskday');
 const E  = require('./_deskday_emails');
 
@@ -23,6 +24,7 @@ function deps() {
   return {
     sb: SB,
     now: () => new Date(),
+    confirm: Confirmation.live,
     mode: () => D.mode(),
     autoRelease: () => D.autoRelease(),
     store: {
@@ -32,7 +34,7 @@ function deps() {
     },
     mail: {
       held: (b, pr) => toPerson(b, E.held(b, pr, { invoiceTitle: b.spacebring && b.spacebring.invoice_title, invoiceUrl: b.spacebring && b.spacebring.invoice_pdf_url })),
-      confirmed: (b, pr) => toPerson(b, E.confirmed(b, pr)),
+      confirmed: (b, pr, o) => toPerson(b, E.confirmed(b, pr, o)),
       staffPaid: (b, pr) => toStaff(b, E.staffPaid(b, pr)),
       reminder: (b, pr, o) => toPerson(b, E.reminder(b, pr, o)),
       released: (b, pr) => toPerson(b, E.released(b, pr, bookUrl())),

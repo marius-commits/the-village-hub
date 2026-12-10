@@ -15,6 +15,7 @@
 //    the team. It never guesses.
 
 const D = require('./_deskday');
+const Confirmation = require('./_confirmation');
 
 function sb(b) { return (b.spacebring && typeof b.spacebring === 'object') ? b.spacebring : {}; }
 function steps(b) { return (b.steps && typeof b.steps === 'object') ? b.steps : {}; }
@@ -187,8 +188,7 @@ async function syncMemberHold(b, d) {
       await save(b, { status: 'confirmed', paid_at: now.toISOString(), spacebring: { ...refs, booking_status: status } }, d);
       await d.store.log(b.id, 'member_confirmed', 'system', { member: true });
       if (!steps(b).confirmed_mail) {
-        await record(b, 'confirmed_mail', { member: true }, d);
-        await d.mail.confirmed(b, pr, { member: true });
+        await Confirmation.confirm(b, d, record, { member: true }, () => d.mail.confirmed(b, pr, { member: true }));
         await d.mail.staffPaid(b, pr, { member: true });
       }
       return { changed: true, state: 'confirmed' };
@@ -239,8 +239,7 @@ async function sync(b, d) {
     await save(b, { status: 'confirmed', paid_at: now.toISOString() }, d);
     await d.store.log(b.id, 'paid', 'system', { invoice: invoice.title || null });
     if (!steps(b).confirmed_mail) {
-      await record(b, 'confirmed_mail', null, d);
-      await d.mail.confirmed(b, pr);
+      await Confirmation.confirm(b, d, record, null, () => d.mail.confirmed(b, pr));
       await d.mail.staffPaid(b, pr);
     }
     return { changed: true, state: 'confirmed' };
@@ -303,7 +302,10 @@ async function run(d) {
     try { const r = await sync(b, d); if (r.changed) out.moved++; }
     catch (err) { console.error('desk sync failed for', b.reference, err.message); }
   }
+
+  try { out.confirmations = await Confirmation.followUp(d, record, (b, o) => d.mail.confirmed(b, priceOf(b), o)); }
+  catch (err) { console.error('desk confirmation follow-up failed:', err.message); }
   return out;
 }
 
-module.exports = { provision, sync, run, priceOf, holdTitle, paidTitle, memo, invoiceLine, customerName };
+module.exports = { record, provision, sync, run, priceOf, holdTitle, paidTitle, memo, invoiceLine, customerName };

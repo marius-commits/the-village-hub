@@ -53,7 +53,7 @@ function held(b, pr, opts) {
       <p style="margin:0 0 14px;"><strong>Your invoice</strong> is made out to ${esc(whoPays(b))} and comes in a separate email from Spacebring, our booking system${o.invoiceTitle ? `, number <strong>${esc(o.invoiceTitle)}</strong>` : ''}. It shows how to pay.</p>
       ${o.invoiceUrl ? button(o.invoiceUrl, 'Open the invoice (PDF)') : ''}
       <p style="margin:0 0 14px;"><strong>We hold the desk until ${esc(holdText(b))}.</strong> If the invoice is not paid by then the desk opens up again.</p>
-      <p style="margin:0 0 14px;">Once you have paid we email your confirmation. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+      <p style="margin:0 0 14px;">Once you have paid, we email your booking confirmation and your Wi-Fi code, usually within a few minutes, day or night.</p>
       ${doorNote(b)}
       <p style="margin:0 0 6px;">Need to change something? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
@@ -72,7 +72,7 @@ function received(b, pr) {
       <p style="margin:0 0 8px;"><strong>What happens next</strong></p>
       <p style="margin:0 0 6px;">1. We hold the desk and email your invoice, made out to ${esc(whoPays(b))}. During office hours that is usually within the hour.</p>
       <p style="margin:0 0 6px;">2. You pay the invoice. That confirms the booking.</p>
-      <p style="margin:0 0 14px;">3. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+      <p style="margin:0 0 14px;">3. We email your booking confirmation and your Wi-Fi code, usually within a few minutes of payment, day or night.</p>
       ${doorNote(b)}
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
@@ -123,9 +123,8 @@ function confirmed(b, pr, opts) {
   const intro = o.member
     ? 'Your desk is booked on your Village Hub membership. Your plan, day passes or member rate apply, and Spacebring will send its usual emails.'
     : 'Payment received, thank you. Your desk is booked.';
-  const wifi = o.member
-    ? `Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the booking is confirmed, usually immediately. The network is "The Village Hub Guest".`
-    : `Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours). The network is "The Village Hub Guest".`;
+  // Sent only when the email with the code has not gone out, so no promise of when.
+  const wifi = `The Wi-Fi network is "The Village Hub Guest". Your code follows separately. If you do not have it when you arrive, WhatsApp us on ${HUB_WHATSAPP} and we will sort it out.`;
   return {
     subject: `Confirmed: your desk on ${D.dayText(b.starts_at)} (${b.reference})`,
     html: shell(`
@@ -153,7 +152,7 @@ function staffPaid(b, pr) {
       ${bookingBox(b, pr)}
       <p style="margin:0 0 6px;"><strong>On the day</strong></p>
       <p style="margin:0 0 6px;">1. Welcome them at the front desk and show them to a desk.</p>
-      <p style="margin:0 0 14px;">2. Wi-Fi: nothing to do. The code goes out by WhatsApp from the booking in Spacebring.</p>
+      <p style="margin:0 0 14px;">2. Wi-Fi: nothing to do. The code goes out by email and WhatsApp from the booking in Spacebring.</p>
       ${contact(b)}
     `, `${esc(name)} paid for a desk.`),
   };
