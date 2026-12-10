@@ -223,7 +223,7 @@
         <div>
           <label class="lbl" for="phone">Mobile number</label>
           <input class="field" type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="082 123 4567" required>
-          <p class="hint">Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+          <p class="hint">Your Wi-Fi code comes by email and WhatsApp within minutes of paying the invoice, day or night.</p>
           <p class="err-msg">Please give a number we can reach you on.</p>
         </div>
       </div>
@@ -627,10 +627,10 @@
         $('#doneText').textContent = 'We will send you availability and a quote within one business day.';
       } else if(data.state === 'held'){
         $('#doneTitle').textContent = 'Your room is reserved';
-        $('#doneText').textContent = 'Your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT is on its way by email. Once it is paid, your booking is confirmed. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).';
+        $('#doneText').textContent = 'Your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT is on its way by email. Once it is paid, your booking is confirmed. Your Wi-Fi code comes by email and WhatsApp within minutes of paying the invoice, day or night.';
       } else if(data.state === 'confirmed'){
         $('#doneTitle').textContent = 'Your room is booked';
-        $('#doneText').textContent = 'The booking is on your Village Hub membership, so your member rate or credits apply. Spacebring will email you as usual. Your Wi-Fi code comes by WhatsApp once the booking is confirmed, usually immediately.';
+        $('#doneText').textContent = 'The booking is on your Village Hub membership, so your member rate or credits apply. Spacebring will email you as usual. Your Wi-Fi code comes by email and WhatsApp once the booking is confirmed, usually within minutes.';
       } else {
         $('#doneTitle').textContent = 'Thanks, we have your booking request';
         $('#doneText').textContent = 'We will reserve the room for you and email your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT, usually within an hour during office hours. Once it is paid, your booking is confirmed.';

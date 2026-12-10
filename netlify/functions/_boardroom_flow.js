@@ -18,6 +18,7 @@
 //    flow is tested without touching any of them.
 
 const B = require('./_boardroom');
+const Handover = require('./_confirmation_handover');
 const Gate = require('./_gate');
 
 function sb(b) { return (b.spacebring && typeof b.spacebring === 'object') ? b.spacebring : {}; }
@@ -151,6 +152,7 @@ async function provision(b, d) {
         status: dry ? 'received' : (confirmed ? 'confirmed' : 'held'),
         paid_at: (!dry && confirmed) ? d.now().toISOString() : null,
       }, d);
+      if (!dry && confirmed) await record(b, 'confirmed_mail', { member: true, via: 'wifi' }, d);
       await d.store.log(b.id, dry ? 'dry_run_complete' : (confirmed ? 'member_confirmed' : 'member_held'), 'system', { member: true });
       return { state: dry ? 'dry' : (confirmed ? 'confirmed' : 'held'), price: pr, member: true };
     }
@@ -214,8 +216,7 @@ async function syncMemberHold(b, d) {
       await save(b, { status: 'confirmed', paid_at: now.toISOString(), spacebring: { ...refs, booking_status: status } }, d);
       await d.store.log(b.id, 'member_confirmed', 'system', { member: true });
       if (!steps(b).confirmed_mail) {
-        await record(b, 'confirmed_mail', { member: true }, d);
-        await d.mail.confirmed(b, pr, { member: true });
+        await record(b, 'confirmed_mail', { member: true, via: 'wifi' }, d); // the customer's email: _confirmation_handover.js
         await d.mail.staffPaid(b, pr, { member: true });
       }
       return { changed: true, state: 'confirmed' };
@@ -268,8 +269,7 @@ async function sync(b, d) {
     await save(b, { status: 'confirmed', paid_at: now.toISOString() }, d);
     await d.store.log(b.id, 'paid', 'system', { invoice: invoice.title || null });
     if (!steps(b).confirmed_mail) {
-      await record(b, 'confirmed_mail', null, d);
-      await d.mail.confirmed(b, pr);
+      await record(b, 'confirmed_mail', { via: 'wifi' }, d); // the customer's email: _confirmation_handover.js
       await d.mail.staffPaid(b, pr);
     }
     return { changed: true, state: 'confirmed' };
@@ -335,6 +335,7 @@ async function run(d) {
     try { const r = await sync(b, d); if (r.changed) out.moved++; }
     catch (err) { console.error('boardroom sync failed for', b.reference, err.message); }
   }
+  out.confirmations = await Handover.run(d, priceOf);
   return out;
 }
 

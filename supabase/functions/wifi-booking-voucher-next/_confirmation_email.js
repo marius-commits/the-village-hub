@@ -1,0 +1,303 @@
+// The one "Booking confirmed" email: booking details and Wi-Fi code together.
+//
+// Pure functions only (no network, no database), so the same file is imported
+// by the edge function (index.ts) and by tests/booking-confirmation.test.js.
+//
+//   describeBooking(booking, site)   what was booked, from Spacebring and,
+//                                    when it came through the website, from
+//                                    desk_day_bookings / boardroom_bookings
+//   confirmationEmail(details, wifi) the combined email
+//   wifiOnlyEmail(details, wifi)     the code on its own, for a booking whose
+//                                    confirmation has already gone out
+//   alreadyConfirmed(site)           has the website sent a confirmation?
+
+import { VH_SIGNATURE_HTML } from "./_signature.js";
+
+export const MENU_URL = "https://village-stay-welcome-preview.netlify.app/menu/";
+export const MAPS_URL = "https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7";
+export const VILLAGE_APP = "https://members.villagehub.co.za";
+const TZ = "Africa/Johannesburg";
+const HUB_PHONE = "+27 63 260 3513";
+
+// Keep in step with netlify/functions/_closed_days.js (a test compares them).
+export const LIMITED_SERVICE = { from: "2026-12-19", to: "2027-01-03" };
+
+// Keep in step with netlify/functions/_boardroom.js (a test compares them).
+export const NEEDS = {
+  screen: "Screen to present on (HDMI or USB-C)",
+  video_call: "Video call set-up (camera and room audio)",
+  setup_help: "Someone to help us set up on arrival",
+};
+
+const BRAND = { brown: "#6B4423", gold: "#C9A24B", cream: "#FAF8F6", ink: "#2A2118", muted: "#6F6355" };
+
+const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+export function esc(x) {
+  return String(x ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function dateText(d) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(d)).replace(",", "");
+}
+function timeText(d) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(d));
+}
+function dateKey(d) { return new Date(new Date(d).getTime() + 2 * 3600000).toISOString().slice(0, 10); } // SAST, no DST
+
+export function rand(n) {
+  const [whole, cents] = Number(n).toFixed(2).split(".");
+  return "R" + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (cents === "00" ? "" : "." + cents);
+}
+
+/** The website reference on a booking, if it has one: HD-2026-0036, BR-2026-0016. */
+export function websiteReference(b) {
+  const meta = clean(b?.metadata?.vh_reference);
+  if (/^(HD|BR)-\d{4}-\d{4,}/.test(meta)) return meta;
+  const m = String(b?.title ?? "").match(/\((HD|BR)-\d{4}-\d{4,}(-[A-Z0-9]+)?\)/);
+  return m ? m[0].slice(1, -1) : null;
+}
+
+const DESK_PRODUCTS = { hour: "Hot desk, by the hour", half: "Hot desk, half day", day: "Hot desk, full day" };
+
+function spaceLabel(b, site) {
+  if (site?.kind === "desk" && DESK_PRODUCTS[site.row.product]) return DESK_PRODUCTS[site.row.product];
+  const t = String(b?.resource?.title ?? "");
+  if (/chamber/i.test(t)) return "Village Chamber";
+  if (/boardroom/i.test(t)) return "Village Boardroom";
+  if (b?.resource?.type === "hotDesk") {
+    if (/nomad|one day/i.test(t)) return DESK_PRODUCTS.day;
+    if (/drifter|half day/i.test(t)) return DESK_PRODUCTS.half;
+    if (/moment|per hour/i.test(t)) return DESK_PRODUCTS.hour;
+    return "Hot desk";
+  }
+  return clean(t.replace(/\s*-\s*R[\d,]+.*$/, "").replace(/[^\p{L}\p{N} ()&-]/gu, "")) || "Your space";
+}
+
+function peopleOf(b, site) {
+  if (site?.kind === "boardroom" && Number(site.row.guests) > 0) return Number(site.row.guests);
+  if (site?.kind === "desk" && Number(site.row.seats) > 0) return Number(site.row.seats);
+  const q = Number(b?.quantity ?? b?.seats);
+  if (q > 0) return q;
+  const m = String(b?.title ?? "").match(/(\d+)\s*people/i);
+  return m ? Number(m[1]) : null; // a room booked in Spacebring does not record a head count
+}
+
+function companyOf(b, site) {
+  const member = site?.row?.spacebring?.existing_member === true;
+  if (site && !member) return site.row.billing === "company" ? clean(site.row.company_name) || null : null;
+  if (site?.row?.billing === "company" && clean(site.row.company_name)) return clean(site.row.company_name);
+  return clean(b?.customer?.company?.title) || clean(b?.customer?.title) || null;
+}
+
+/** What this booking cost. On a shared invoice it is this booking's own share, never the invoice total. */
+function amountOf(b, site) {
+  const member = site?.row?.spacebring?.existing_member === true;
+  if (site && !member && Number(site.row.amount_incl_vat) > 0) return `${rand(site.row.amount_incl_vat)} incl. VAT`;
+  const charges = (Array.isArray(b?.payments) ? b.payments : [])
+    .filter((x) => (x?.transactionType ?? "charge") === "charge" && String(x?.status ?? "").toLowerCase() === "succeeded");
+  let money = 0, credits = 0, passes = 0;
+  for (const x of charges) {
+    money += Number(x?.price?.money?.grossAmount ?? 0) || 0;
+    credits += Number(x?.price?.credits?.totalAmount ?? 0) || 0;
+    passes += Number(x?.price?.dayPasses?.totalAmount ?? 0) || 0;
+  }
+  const parts = [];
+  if (money > 0) parts.push(`${rand(money)} incl. VAT`);
+  if (credits > 0) parts.push(`${credits} booking ${credits === 1 ? "credit" : "credits"}`);
+  if (passes > 0) parts.push(`${passes} day ${passes === 1 ? "pass" : "passes"}`);
+  return parts.length ? parts.join(" and ") : null; // unknown: leave the line out rather than guess
+}
+
+/** site: { kind: "desk" | "boardroom", row } or null for a booking made in Spacebring. */
+export function describeBooking(b, site) {
+  const u = b?.userOwner ?? b?.customer?.user ?? b?.attendees?.[0]?.user ?? {};
+  const row = site?.row ?? null;
+  const name = clean([u.name, u.surname].filter(Boolean).join(" ")) || clean([row?.first_name, row?.last_name].filter(Boolean).join(" "));
+  const isDesk = site?.kind === "desk" || b?.resource?.type === "hotDesk";
+  const day = dateKey(b.startDate);
+  const ends = dateKey(b.endDate) === day ? null : dateText(b.endDate); // only when it runs into another day
+  return {
+    first: clean(u.name).split(" ")[0] || clean(row?.first_name).split(" ")[0] || "there",
+    name: name || null,
+    reference: row?.reference ?? websiteReference(b),
+    space: spaceLabel(b, site),
+    date: dateText(b.startDate),
+    time: ends ? `${timeText(b.startDate)} to ${ends}, ${timeText(b.endDate)}` : `${timeText(b.startDate)} to ${timeText(b.endDate)}`,
+    starts: ends ? `${dateText(b.startDate)}, ${timeText(b.startDate)}` : null,
+    ends: ends ? `${ends}, ${timeText(b.endDate)}` : null,
+    people: peopleOf(b, site),
+    company: companyOf(b, site),
+    amount: amountOf(b, site),
+    paidOnline: !!(site && row?.spacebring?.existing_member !== true && ["held", "confirmed"].includes(row.status)),
+    isDesk,
+    selfService: isDesk && day >= LIMITED_SERVICE.from && day <= LIMITED_SERVICE.to,
+    needs: site?.kind === "boardroom" ? (row.needs || []).map((n) => NEEDS[n]).filter(Boolean) : [],
+    catering: site?.kind === "boardroom" ? row.catering ?? null : null,
+    boardroomSite: site?.kind === "boardroom",
+    deskSite: site?.kind === "desk",
+    gate: Number(row?.gate_codes) > 0 ? Number(row.gate_codes) : null,
+  };
+}
+
+/** True when the website has already sent this booking its own confirmation. */
+export function alreadyConfirmed(site) {
+  const m = site?.row?.steps?.confirmed_mail;
+  return !!m && !m.suppressed && m.via !== "wifi";
+}
+
+/** "1 day", "2 days", "10 hours". */
+export function validityText(minutes) {
+  const n = Number(minutes);
+  if (!(n > 0)) return "";
+  if (n >= 1440) return `${n / 1440} day${n > 1440 ? "s" : ""}`;
+  return `${n / 60} hours`;
+}
+
+// ---------- building blocks ----------
+
+// One blank line between paragraphs. Paragraphs are inline text, not <p> or
+// <div>, so <br><br> gives exactly one; a table already ends its own line.
+const GAP = "<br><br>";
+
+function detailRows(d) {
+  return [
+    ["Space", d.space],
+    ...(d.ends ? [["Starts", d.starts], ["Ends", d.ends]] : [["Date", d.date], ["Time", d.time]]),
+    ["People", d.people],
+    ["Booked by", d.name],
+    ["Company", d.company],
+    ["Amount", d.amount],
+    ["Gate access", d.gate ? `${d.gate} ${d.gate === 1 ? "code" : "codes"} requested` : null],
+    ["Reference", d.reference],
+  ].filter(([, v]) => v !== null && v !== undefined && v !== "");
+}
+
+function detailsBox(d) {
+  const rows = detailRows(d).map(([k, v]) =>
+    `<tr><td valign="top" style="padding:3px 16px 3px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;color:${BRAND.muted};white-space:nowrap">${k}</td><td valign="top" style="padding:3px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:21px;color:${BRAND.ink}"><strong>${esc(v)}</strong></td></tr>`).join("\n");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background-color:${BRAND.cream}"><tbody><tr>
+<td width="4" style="width:4px;background-color:${BRAND.gold};font-size:0;line-height:0">&nbsp;</td>
+<td style="padding:14px 18px">
+<div style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>YOUR BOOKING</strong></div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:8px"><tbody>
+${rows}
+</tbody></table>
+</td></tr></tbody></table>`;
+}
+
+function wifiBox(w) {
+  const lasts = w.validity ? ` ⏱️ The code starts when you first log in and lasts ${esc(w.validity)}.` : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tbody><tr>
+<td style="border:2px solid ${BRAND.gold};border-radius:10px;background-color:#FFFFFF;padding:14px 18px">
+<div style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>YOUR WI-FI</strong></div><br>
+<div style="font-size:18px">📶 Network: <strong>${esc(w.network)}</strong></div>
+<div style="font-size:18px">🔑 Your code: <strong style="font-size:22px;letter-spacing:2px">${esc(w.code)}</strong></div><br>
+<div style="font-size:14px;color:${BRAND.muted}">Connect to <strong>${esc(w.network)}</strong> and enter your code on the login page that pops up.${lasts}</div>
+</td></tr></tbody></table>`;
+}
+
+const nb = (s) => esc(s).replace(HUB_PHONE, `<span style="white-space:nowrap">${HUB_PHONE}</span>`);
+const link = (href, label) => `<a href="${href}" style="color:${BRAND.brown};font-weight:bold">${label}</a>`;
+
+function wrap(preheader, blocks) {
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${BRAND.ink};max-width:600px">
+${blocks.filter(Boolean).map((x) => x + (x.endsWith("</table>") ? "<br>" : GAP)).join("\n")}
+</div>
+${VH_SIGNATURE_HTML}`;
+}
+
+function extras(d) {
+  const out = [];
+  if (d.gate) out.push(`Security gate: we'll contact you with your access ${d.gate === 1 ? "code" : "codes"} before your visit.`);
+  if (d.needs.length) out.push(`We'll have the following ready for you: ${d.needs.join("; ").toLowerCase().replace("hdmi", "HDMI").replace("usb-c", "USB-C")}.`);
+  if (d.catering === "village_table") out.push("Catering: we'll put you in touch with The Village Table, the restaurant downstairs. They'll send you a quote and bill you directly.");
+  if (d.catering === "own") out.push("Catering: you're welcome to bring your own.");
+  return out;
+}
+
+function perk(d) {
+  if (d.boardroomSite) return "Coffee, tea and water are included";
+  if (d.deskSite) return "Coffee and tea are on us";
+  return null;
+}
+
+/** The combined email. wifi: { network, code, validity } */
+export function confirmationEmail(d, wifi) {
+  const ref = d.reference ? ` (${d.reference})` : "";
+  const subject = `Booking confirmed: ${d.space} on ${d.date}${ref}`;
+  const intro = `${d.paidOnline ? "Payment received, thank you. " : ""}Your booking at The Village Hub is confirmed. We can't wait to have you! 🌿`;
+  const more = extras(d);
+  const help = `Plans changed, or need anything? Just reply to this email or WhatsApp us on ${HUB_PHONE}`;
+  const coffee = perk(d);
+
+  const arriveHtml = [
+    "📍 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch",
+    `🗺️ ${link(MAPS_URL, "Get directions")}`,
+    "🚗 Free parking right outside",
+    d.selfService
+      ? `🔓 From 19 December to 3 January the floor is self-service. Download the ${link(VILLAGE_APP, "Village app")} so you can open the door.`
+      : "👋 Front desk open Monday to Friday, 08:00 to 17:00",
+    coffee ? `☕ ${coffee}` : null,
+    `🍽️ Drinks and food downstairs at The Village Table: ${link(MENU_URL, "View menu")}`,
+  ].filter(Boolean).join("<br>\n");
+
+  const html = wrap(`Your booking details and Wi-Fi code for ${d.date}.`, [
+    `<span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:30px;color:${BRAND.brown}"><strong>Booking confirmed</strong></span>`,
+    `<span style="font-size:17px">Hi ${esc(d.first)} 👋</span>`,
+    esc(intro),
+    detailsBox(d),
+    wifiBox(wifi),
+    `<span style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>WHEN YOU ARRIVE</strong></span><br>\n${arriveHtml}`,
+    ...more.map(esc),
+    `${nb(help)}${d.reference ? `, quoting <strong>${esc(d.reference)}</strong>` : ""}.`,
+  ]);
+
+  const text = [
+    "BOOKING CONFIRMED", "",
+    `Hi ${d.first} 👋`, "",
+    intro, "",
+    "YOUR BOOKING", ...detailRows(d).map(([k, v]) => `${k}: ${v}`), "",
+    ...wifiText(wifi), "",
+    "WHEN YOU ARRIVE",
+    "📍 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch",
+    `🗺️ Get directions: ${MAPS_URL}`,
+    "🚗 Free parking right outside",
+    d.selfService
+      ? `🔓 From 19 December to 3 January the floor is self-service. Download the Village app at ${VILLAGE_APP} so you can open the door.`
+      : "👋 Front desk open Monday to Friday, 08:00 to 17:00",
+    ...(coffee ? [`☕ ${coffee}`] : []),
+    `🍽️ Drinks and food downstairs at The Village Table: ${MENU_URL}`, "",
+    ...more.flatMap((x) => [x, ""]),
+    `${help}${d.reference ? `, quoting ${d.reference}` : ""}.`, "",
+    "The Village Hub team",
+    "hello@villagehub.co.za | www.villagehub.co.za",
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+function wifiText(w) {
+  return [
+    "YOUR WI-FI", `📶 Network: ${w.network}`, `🔑 Your code: ${w.code}`, "",
+    `Connect to ${w.network} and enter your code on the login page that pops up.${w.validity ? ` ⏱️ The code starts when you first log in and lasts ${w.validity}.` : ""}`,
+  ];
+}
+
+/** Only when a confirmation has already gone out. Deliberately not titled "confirmed". */
+export function wifiOnlyEmail(d, wifi) {
+  const subject = `Your Wi-Fi code: ${d.space} on ${d.date}${d.reference ? ` (${d.reference})` : ""}`;
+  const intro = `Here is the Wi-Fi code for your booking: ${d.space} on ${d.date}, ${d.time}.`;
+  const help = `Need anything? Just reply to this email or WhatsApp us on ${HUB_PHONE}.`;
+  return {
+    subject,
+    html: wrap(`Your Wi-Fi code for ${d.date}.`, [
+      `<span style="font-size:17px">Hi ${esc(d.first)} 👋</span>`,
+      esc(intro),
+      wifiBox(wifi),
+      `🍽️ Drinks and food downstairs at The Village Table: ${link(MENU_URL, "View menu")}`,
+      nb(help),
+    ]),
+    text: [`Hi ${d.first} 👋`, "", intro, "", ...wifiText(wifi), "", `🍽️ Drinks and food downstairs at The Village Table: ${MENU_URL}`, "", help, "", "The Village Hub team"].join("\n"),
+  };
+}

@@ -546,7 +546,8 @@ test('sync: paid confirms the booking, retitles it and tells person and team onc
   assert.equal(r.state, 'confirmed'); assert.equal(b.status, 'confirmed'); assert.ok(b.paid_at);
   const up = d.calls.find(c => c[0] === 'updateBooking')[1];
   assert.equal(up.title, 'Thandi Mokoena (BR-2026-0042)'); assert.equal(up.metadata.vh_hold, 'false');
-  assert.deepEqual(d.mails.map(m => m[0]), ['confirmed', 'staffPaid']);
+  assert.deepEqual(d.mails.map(m => m[0]), ['staffPaid']); // the customer's email is the combined one, from the edge function
+  assert.equal(b.steps.confirmed_mail.via, 'wifi');
   assert.equal((await F.sync(b, d)).changed, false);
 });
 

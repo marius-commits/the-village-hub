@@ -169,14 +169,14 @@ async function run(payload, io) {
     const sbRefs = b.spacebring || {};
     const toPerson = b.route === 'quote' ? E.quote(b)
       : state === 'held' ? E.held(b, pr, { invoiceTitle: sbRefs.invoice_title, invoiceUrl: sbRefs.invoice_pdf_url })
-      : state === 'confirmed' ? E.confirmed(b, pr, { member: Boolean(sbRefs.existing_member) })
+      : state === 'confirmed' ? null // the combined email with the Wi-Fi code: _confirmation_handover.js
       : E.received(b, pr);
     const toStaff = E.staffNew(b, pr, {
       state, message: attention, invoiceTitle: sbRefs.invoice_title,
       existingMember: Boolean(sbRefs.existing_member), villageTableTold,
     });
     const [sentPerson, staff] = await Promise.all([
-      sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
+      !toPerson ? { ok: null } : sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
       sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
     ]);
     person = sentPerson;
