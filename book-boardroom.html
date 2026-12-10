@@ -165,6 +165,20 @@
         </div>
       </div>
 
+      <fieldset id="gateWrap">
+        <legend class="lbl">Will you need access codes for the estate security gate?</legend>
+        <div class="seg">
+          <label class="opt"><input type="radio" name="gate" value="yes"><span>Yes</span></label>
+          <label class="opt"><input type="radio" name="gate" value="no"><span>No</span></label>
+        </div>
+        <p class="err-msg" id="err-gate">Please choose yes or no.</p>
+        <div id="gateCount" class="mt-3" hidden>
+          <label class="lbl" for="gate_codes">How many codes do you need?</label>
+          <input class="field" type="number" id="gate_codes" min="1" max="60" step="1" inputmode="numeric" placeholder="e.g. 3">
+          <p class="err-msg">Please give a number from 1 to 60.</p>
+        </div>
+      </fieldset>
+
       <div>
         <label class="lbl" for="notes">Anything else we should know? <span class="font-normal text-gray-500">(optional)</span></label>
         <textarea class="field" id="notes" rows="2" maxlength="1500"></textarea>
@@ -498,6 +512,14 @@
   function checked(name){ var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : null; }
   function needs(){ return $$('input[name="needs"]:checked').map(function(el){ return el.value; }); }
 
+  // Access codes for the estate security gate. Must match netlify/functions/_gate.js.
+  var MAX_GATE = 60;
+  function gate(){ var el = form.querySelector('input[name="gate"]:checked'); return el ? el.value : null; }
+  function gateCodes(){ if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
+  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. We will contact you with ' + (n === 1 ? 'it' : 'them') + ' before your visit.' : ''; }
+  $$('input[name="gate"]').forEach(function(r){ r.addEventListener('change', function(){ $('#err-gate').style.display = 'none'; $('#gateCount').hidden = gate() !== 'yes'; }); });
+  $('#gate_codes').addEventListener('input', function(){ clearErr($('#gate_codes')); });
+
   function validate(){
     var first = null, good = true;
     function fail(el){ good = false; if(!first) first = el; }
@@ -506,6 +528,7 @@
     if(!guests()){ showErr($('#guests')); fail($('#guests')); }
     if(!slot()){ $('#err-slot').style.display = 'block'; fail($('#avail').hidden ? $('#date') : $('#avail')); }
     if(!$('#meeting_type').value){ showErr($('#meeting_type')); fail($('#meeting_type')); }
+    if(gate() === null){ $('#err-gate').style.display = 'block'; fail($('#gateWrap')); } else if(gateCodes() === null){ showErr($('#gate_codes')); fail($('#gate_codes')); }
     if(checked('billing') === 'company' && !$('#company_name').value.trim()){ showErr($('#company_name')); fail($('#company_name')); }
     ['first_name','last_name'].forEach(function(id){ var el = $('#' + id); if(!el.value.trim()){ showErr(el); fail(el); } });
     var email = $('#email'); if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())){ showErr(email); fail(email); }
@@ -560,6 +583,7 @@
       meeting_type: $('#meeting_type').value, needs: needs(),
       catering: checked('catering'), catering_notes: $('#catering_notes').value.trim() || null,
       notes: $('#notes').value.trim() || null,
+      gate_codes: gateCodes(),
       billing: checked('billing'),
       company_name: $('#company_name').value.trim() || null, company_vat: $('#company_vat').value.trim() || null,
       first_name: $('#first_name').value.trim(), last_name: $('#last_name').value.trim(),
@@ -611,6 +635,7 @@
         $('#doneTitle').textContent = 'Thanks, we have your booking request';
         $('#doneText').textContent = 'We will reserve the room for you and email your invoice for ' + rand(data.price_incl_vat) + ' incl. VAT, usually within an hour during office hours. Once it is paid, your booking is confirmed.';
       }
+      $('#doneText').textContent += gateText();
       $('#emailLine').textContent = data.email_sent === false
         ? 'Your request is saved. The confirmation email did not send, so please keep this reference. We will be in touch on the number you gave.'
         : 'We have emailed a copy to ' + payload.email + '. If it is not there in a few minutes, check your spam folder.';

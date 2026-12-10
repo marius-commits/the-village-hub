@@ -3,6 +3,7 @@
 
 const T = require('./_emails');
 const B = require('./_boardroom');
+const Gate = require('./_gate');
 
 const { shell, button, esc, BRAND, HUB_WHATSAPP } = T;
 const MAPS = 'https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7';
@@ -24,6 +25,7 @@ function bookingBox(b, pr, opts) {
     `<strong>Date</strong> ${esc(B.dayText(b.starts_at))}`,
     `<strong>Time</strong> ${esc(B.slotText(b.starts_at, b.ends_at))}`,
     `<strong>Guests</strong> ${esc(b.guests)}`,
+    ...Gate.boxLine(b),
   ];
   if (o.member) {
     lines.push('<strong>Billing</strong> Booked on your Village Hub membership. Your member rate or credits apply. Spacebring emails you the usual confirmation, and an invoice only if something is payable.');
@@ -212,6 +214,7 @@ function staffPaid(b, pr) {
       <p style="margin:0 0 6px;">1. Room ready 15 minutes before ${esc(B.timeText(b.starts_at))}: ${esc(needs.length ? needs.join('; ') : 'standard set-up')}.</p>
       <p style="margin:0 0 6px;">2. Catering: ${esc(B.CATERING[b.catering] || b.catering)}${b.catering_notes ? `. ${esc(b.catering_notes)}` : ''}.</p>
       <p style="margin:0 0 14px;">3. Wi-Fi: nothing to do. The code goes out with their booking confirmation email, and by WhatsApp.</p>
+      ${Gate.count(b) ? `<p style="margin:0 0 14px;">4. Security gate: ${Gate.codes(Gate.count(b))} to arrange and send before they arrive.</p>` : ''}
       <p style="margin:0 0 14px;"><strong>Contact</strong> ${esc(name)}, ${esc(b.phone)}, <a href="mailto:${esc(b.email)}" style="color:${BRAND.brown};">${esc(b.email)}</a></p>
       ${b.notes ? `<p style="margin:0 0 14px;"><strong>Their notes</strong> ${esc(b.notes)}</p>` : ''}
     `, `${esc(name)} paid. ${esc(roomName(b))} confirmed.`),

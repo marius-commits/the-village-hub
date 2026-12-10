@@ -132,6 +132,7 @@ export function describeBooking(b, site) {
     catering: site?.kind === "boardroom" ? row.catering ?? null : null,
     boardroomSite: site?.kind === "boardroom",
     deskSite: site?.kind === "desk",
+    gate: Number(row?.gate_codes) > 0 ? Number(row.gate_codes) : null,
   };
 }
 
@@ -164,6 +165,7 @@ function detailRows(d) {
     ["Booked by", d.name],
     ["Company", d.company],
     ["Amount", d.amount],
+    ["Gate access", d.gate ? `${d.gate} ${d.gate === 1 ? "code" : "codes"} requested` : null],
     ["Reference", d.reference],
   ].filter(([, v]) => v !== null && v !== undefined && v !== "");
 }
@@ -205,6 +207,7 @@ ${VH_SIGNATURE_HTML}`;
 
 function extras(d) {
   const out = [];
+  if (d.gate) out.push(`Security gate: we'll contact you with your access ${d.gate === 1 ? "code" : "codes"} before your visit.`);
   if (d.needs.length) out.push(`We'll have the following ready for you: ${d.needs.join("; ").toLowerCase().replace("hdmi", "HDMI").replace("usb-c", "USB-C")}.`);
   if (d.catering === "village_table") out.push("Catering: we'll put you in touch with The Village Table, the restaurant downstairs. They'll send you a quote and bill you directly.");
   if (d.catering === "own") out.push("Catering: you're welcome to bring your own.");

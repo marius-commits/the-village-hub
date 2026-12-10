@@ -260,6 +260,13 @@ test('boardroom extras, member credits, self-service dates and awkward names', (
   assert.match(xmas.text, /self-service/); assert.doesNotMatch(xmas.text, /Front desk/);
 });
 
+test('gate codes asked for on the website show in the combined email, and only then', () => {
+  const b = webBooking(1), wifi = { network: 'N', code: 'c', validity: '1 day' };
+  const yes = M.confirmationEmail(M.describeBooking(b, { kind: 'desk', row: deskRow(1, { gate_codes: 3 }) }), wifi);
+  assert.match(yes.text, /Gate access: 3 codes requested/); assert.match(yes.html, /contact you with your access codes before your visit/);
+  for (const g of [0, null, undefined]) assert.doesNotMatch(M.confirmationEmail(M.describeBooking(b, { kind: 'desk', row: deskRow(1, { gate_codes: g }) }), wifi).text, /gate/i);
+});
+
 test('the copies of website settings in the edge function match the website', () => {
   assert.deepEqual(M.LIMITED_SERVICE, Closed.LIMITED_SERVICE);
   assert.equal(M.VILLAGE_APP, Closed.VILLAGE_APP);
