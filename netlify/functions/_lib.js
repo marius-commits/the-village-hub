@@ -385,7 +385,7 @@ function resendAttachments(attachments) {
   return files.length ? files : undefined;
 }
 
-async function sendEmail({ to, subject, html, replyTo, client, cc, attachments }) {
+async function sendEmail({ to, subject, html, replyTo, client, cc, attachments, idempotencyKey }) {
   const bcc = client ? clientBcc(to) : [];
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
@@ -395,7 +395,10 @@ async function sendEmail({ to, subject, html, replyTo, client, cc, attachments }
   const files = resendAttachments(attachments);
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json',
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    },
     body: JSON.stringify({
       from: FROM_EMAIL,
       to: Array.isArray(to) ? to : [to],

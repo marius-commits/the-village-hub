@@ -6,6 +6,7 @@ const L  = require('./_lib');
 const SB = require('./_spacebring');
 const B  = require('./_boardroom');
 const E  = require('./_boardroom_emails');
+const Handover = require('./_confirmation_handover');
 
 const TABLE = 'boardroom_bookings';
 
@@ -23,8 +24,8 @@ async function logEvent(bookingId, eventType, actor, detail) {
   } catch (err) { console.error('boardroom logEvent failed:', err.message); }
 }
 
-function toPerson(b, mail) {
-  return L.sendEmail({ to: b.email, subject: mail.subject, html: mail.html, replyTo: L.NOTIFY_EMAIL, client: true });
+function toPerson(b, mail, idempotencyKey) {
+  return L.sendEmail({ to: b.email, subject: mail.subject, html: mail.html, replyTo: L.NOTIFY_EMAIL, client: true, idempotencyKey });
 }
 function toStaff(b, mail) {
   return L.sendEmail({ to: L.STAFF_EMAILS, subject: mail.subject, html: mail.html, replyTo: b.email });
@@ -41,12 +42,16 @@ function deps() {
       select: (query) => L.selectRows(TABLE, query),
       log: logEvent,
     },
+    voucher: async (bookingId) => {
+      const rows = await L.selectRows('wa_wifi_vouchers', `booking_ref=eq.${encodeURIComponent(bookingId)}&select=status,email_status&limit=1`);
+      return (rows && rows[0]) || null;
+    },
     mail: {
       held: (b, pr) => toPerson(b, E.held(b, pr, {
         invoiceTitle: b.spacebring && b.spacebring.invoice_title,
         invoiceUrl: b.spacebring && b.spacebring.invoice_pdf_url,
       })),
-      confirmed: (b, pr) => toPerson(b, E.confirmed(b, pr)),
+      confirmed: (b, pr, o) => toPerson(b, E.confirmed(b, pr, o), Handover.confirmationKey(b.spacebring.booking_id)),
       staffPaid: (b, pr) => toStaff(b, E.staffPaid(b, pr)),
       reminder: (b, pr, o) => toPerson(b, E.reminder(b, pr, o)),
       released: (b, pr) => toPerson(b, E.released(b, pr, bookUrl())),

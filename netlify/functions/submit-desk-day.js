@@ -89,11 +89,11 @@ async function run(payload, io) {
   const toPerson = state === 'held'
     ? E.held(b, pr, { invoiceTitle: refs.invoice_title, invoiceUrl: refs.invoice_pdf_url })
     : state === 'confirmed'
-      ? E.confirmed(b, pr, { member: Boolean(refs.existing_member) })
+      ? null // the combined email with the Wi-Fi code: _confirmation_handover.js
       : E.received(b, pr);
   const toStaff = E.staffNew(b, pr, { state, message: attention, invoiceTitle: refs.invoice_title, existingMember: Boolean(refs.existing_member) });
   const [person, staff] = await Promise.all([
-    sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
+    !toPerson ? { ok: null } : sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
     sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
   ]);
   let staffTold = staff.ok;

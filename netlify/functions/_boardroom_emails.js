@@ -79,7 +79,7 @@ function held(b, pr, opts) {
       ${o.invoiceUrl ? button(o.invoiceUrl, 'View your invoice') : ''}
       <p style="margin:0 0 14px;"><strong>Please pay by ${esc(holdText(b))}.</strong> After that, we release the room so others can book it.</p>
       ${cateringLine(b)}
-      <p style="margin:0 0 14px;">As soon as your payment comes through, we'll email your confirmation. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+      <p style="margin:0 0 14px;">As soon as your payment comes through, we'll email your booking confirmation with your Wi-Fi code, so you can share it with your guests.</p>
       <p style="margin:0 0 6px;">Need to change anything? Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}, quoting <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
     `, `The ${roomName(b)} is reserved for ${B.dayText(b.starts_at)}. Pay the invoice to confirm.`),
@@ -98,7 +98,7 @@ function received(b, pr) {
       <p style="margin:0 0 8px;"><strong>What happens next</strong></p>
       <p style="margin:0 0 6px;">1. We'll reserve the room for you and email an invoice in the name of ${esc(whoPays(b))}, usually within an hour during office hours.</p>
       <p style="margin:0 0 6px;">2. Once the invoice is paid, your booking is confirmed.</p>
-      <p style="margin:0 0 14px;">3. Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).</p>
+      <p style="margin:0 0 14px;">3. We'll email your booking confirmation with your Wi-Fi code.</p>
       ${cateringLine(b)}
       <p style="margin:0 0 6px;">Any questions? Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}, quoting <strong>${esc(b.reference)}</strong>.</p>
       ${sign()}
@@ -172,16 +172,16 @@ function staffNew(b, pr, opts) {
   };
 }
 
-// B5. To the person, when the invoice is paid.
+// B5. To the person, only as the fallback in _confirmation_handover.js. The
+// usual confirmation is the combined email with the Wi-Fi code, from the edge
+// function wifi-booking-voucher-next.
 function confirmed(b, pr, opts) {
   const o = opts || {};
   const needs = (b.needs || []).map(n => B.NEEDS[n]).filter(Boolean);
   const intro = o.member
     ? 'Your booking is confirmed on your Village Hub membership. Your member rate or credits apply, and Spacebring will send its usual emails. We look forward to welcoming you.'
     : "Thank you, we've received your payment. Your booking is confirmed and we look forward to welcoming you.";
-  const wifi = o.member
-    ? `Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the booking is confirmed, usually immediately, so you can share it with your guests.`
-    : `Your Wi-Fi code comes by WhatsApp to ${esc(b.phone)} once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours), so you can share it with your guests.`;
+  const wifi = 'Your Wi-Fi code follows separately. The network is "The Village Hub Guest". If you do not have the code when you arrive, WhatsApp us or ask at the front desk.';
   return {
     subject: `Booking confirmed: ${roomName(b)} on ${B.dayText(b.starts_at)} (${b.reference})`,
     html: shell(`
@@ -211,7 +211,7 @@ function staffPaid(b, pr) {
       <p style="margin:0 0 6px;"><strong>To do before they arrive</strong></p>
       <p style="margin:0 0 6px;">1. Room ready 15 minutes before ${esc(B.timeText(b.starts_at))}: ${esc(needs.length ? needs.join('; ') : 'standard set-up')}.</p>
       <p style="margin:0 0 6px;">2. Catering: ${esc(B.CATERING[b.catering] || b.catering)}${b.catering_notes ? `. ${esc(b.catering_notes)}` : ''}.</p>
-      <p style="margin:0 0 14px;">3. Wi-Fi: nothing to do. The code goes out by WhatsApp from the booking in Spacebring.</p>
+      <p style="margin:0 0 14px;">3. Wi-Fi: nothing to do. The code goes out with their booking confirmation email, and by WhatsApp.</p>
       <p style="margin:0 0 14px;"><strong>Contact</strong> ${esc(name)}, ${esc(b.phone)}, <a href="mailto:${esc(b.email)}" style="color:${BRAND.brown};">${esc(b.email)}</a></p>
       ${b.notes ? `<p style="margin:0 0 14px;"><strong>Their notes</strong> ${esc(b.notes)}</p>` : ''}
     `, `${esc(name)} paid. ${esc(roomName(b))} confirmed.`),
