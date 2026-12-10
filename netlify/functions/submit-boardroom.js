@@ -15,6 +15,7 @@ const B  = require('./_boardroom');
 const A  = require('./_boardroom_availability');
 const F  = require('./_boardroom_flow');
 const E  = require('./_boardroom_emails');
+const Gate = require('./_gate');
 const Live = require('./_boardroom_live');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -187,6 +188,16 @@ async function run(payload, io) {
     try { if (person.ok) await io.update(b.id, { notified_at: now.toISOString() }); }
     catch (err) { console.error('submit-boardroom notified_at failed:', err.message); }
     await safeLog(io, b.id, 'emails_sent', 'system', { person: person.ok, staff: staffTold });
+
+    // Codes for the estate security gate, when they asked for any.
+    if (Gate.count(b)) {
+      const mail = Gate.alert(b, {
+        space: b.room_title || 'Room to be confirmed', date: B.dayText(b.starts_at),
+        time: B.slotText(b.starts_at, b.ends_at), people: b.guests, state,
+      });
+      const r = await sendTwice(io.send, { to: Gate.GATE_EMAILS, subject: mail.subject, html: mail.html, replyTo: b.email }, io.wait);
+      await safeLog(io, b.id, 'gate_codes_alert', 'system', { codes: Gate.count(b), sent: r.ok });
+    }
 
     // 5. Into the lead list, so the command centre and the daily digest see it.
     await saveLead(io, b, pr);

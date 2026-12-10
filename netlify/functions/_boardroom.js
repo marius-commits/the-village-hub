@@ -12,6 +12,7 @@
 // Prices exclude 15% VAT, like every other Village Hub price.
 
 const Closed = require('./_closed_days');
+const Gate = require('./_gate');
 const VAT = 0.15;
 const SAST_OFFSET_MS = 2 * 3600_000; // UTC+2, no daylight saving
 
@@ -227,6 +228,9 @@ function parse(payload, now) {
   if (!validEmail(email || '')) return { error: 'Please give a valid email address. Your invoice goes there.' };
   if (!validPhone(phone || '')) return { error: 'Please give a mobile number. Your Wi-Fi code comes by WhatsApp on the day.' };
 
+  const gate = Gate.parse(p.gate_codes);
+  if (gate.error) return { error: gate.error };
+
   const billing = p.billing === 'company' ? 'company' : 'personal';
   const companyName = clean(p.company_name, 160);
   if (billing === 'company' && !companyName) return { error: 'Please give the company name for the invoice.' };
@@ -265,6 +269,7 @@ function parse(payload, now) {
       catering,
       catering_notes: clean(p.catering_notes, 600),
       notes: clean(p.notes, 1500),
+      gate_codes: gate.value,
       billing,
       company_name: billing === 'company' ? companyName : null,
       company_vat: billing === 'company' ? vatNumber(p.company_vat) : null,

@@ -4,6 +4,7 @@
 const T = require('./_emails');
 const D = require('./_deskday');
 const Closed = require('./_closed_days');
+const Gate = require('./_gate');
 
 const { shell, button, esc, BRAND, HUB_WHATSAPP } = T;
 const MAPS = 'https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7';
@@ -18,6 +19,7 @@ function bookingBox(b, pr, opts) {
     `<strong>Desk</strong> Hot desk, ${esc(what(b).toLowerCase())}`,
     `<strong>Date</strong> ${esc(D.dayText(b.starts_at))}`,
     `<strong>Time</strong> ${b.product === 'day' ? 'Full day. Front desk open 08:00 to 17:00' : esc(D.slotText(b.starts_at, b.ends_at))}`,
+    ...Gate.boxLine(b),
   ];
   if (o.member) {
     lines.push('<strong>Billing</strong> Booked on your Village Hub membership. Your plan, day passes or member rate apply. Spacebring emails you the usual confirmation, and an invoice only if something is payable.');
@@ -154,6 +156,7 @@ function staffPaid(b, pr) {
       <p style="margin:0 0 6px;"><strong>On the day</strong></p>
       <p style="margin:0 0 6px;">1. Welcome them at the front desk and show them to a desk.</p>
       <p style="margin:0 0 14px;">2. Wi-Fi: nothing to do. The code goes out by WhatsApp from the booking in Spacebring.</p>
+      ${Gate.count(b) ? `<p style="margin:0 0 14px;">3. Security gate: ${Gate.codes(Gate.count(b))} to arrange and send before they arrive.</p>` : ''}
       ${contact(b)}
     `, `${esc(name)} paid for a desk.`),
   };

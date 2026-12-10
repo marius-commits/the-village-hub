@@ -317,6 +317,20 @@
             <div><label class="lbl" for="preferred_start_date">Start date <span class="font-normal text-gray-500">(optional)</span></label><input class="field" type="date" id="preferred_start_date"><p class="hint">Leave blank to start as soon as your invoice is paid.</p></div>
           </div>
 
+          <fieldset id="gateWrap">
+            <legend class="lbl">Will you need access codes for the estate security gate?</legend>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="opt"><input type="radio" name="gate" value="yes"><span>Yes</span></label>
+              <label class="opt"><input type="radio" name="gate" value="no"><span>No</span></label>
+            </div>
+            <p class="err-msg" id="err-gate">Please choose yes or no.</p>
+            <div id="gateCount" class="mt-3" hidden>
+              <label class="lbl" for="gate_codes">How many codes do you need?</label>
+              <input class="field" type="number" id="gate_codes" min="1" max="60" step="1" inputmode="numeric" placeholder="e.g. 3">
+              <p class="err-msg">Please give a number from 1 to 60.</p>
+            </div>
+          </fieldset>
+
           <div id="notesWrap"><label class="lbl" for="notes">Anything we should know? <span class="font-normal text-gray-500">(optional)</span></label><textarea class="field" id="notes" rows="2" maxlength="1000"></textarea></div>
 
           <div class="hp" aria-hidden="true"><label for="website_url">Leave this field empty</label><input id="website_url" name="website_url" tabindex="-1" autocomplete="off"></div>
@@ -622,6 +636,7 @@
     $('#companyWrap').hidden = !(isDay(c) && billing() === 'company');
     $('#planExtras').hidden = !isPlan(c);
     $('#notesWrap').hidden = !isDay(c);
+    $('#gateWrap').hidden = !isDay(c);
     $('#termsText').innerHTML = isPlan(c)
       ? 'I accept the <a href="/terms" target="_blank" rel="noopener" class="text-[#6B4423] underline">membership terms</a>. I will be invoiced monthly in advance, there is no minimum commitment, and I can stop by telling The Village Hub before my next invoice is issued.'
       : 'I accept the <a href="/terms" target="_blank" rel="noopener" class="text-[#6B4423] underline">booking terms</a>. The desk is held for me until the invoice is paid. If it is not paid in time the hold lapses and the desk opens up again.';
@@ -744,6 +759,14 @@
   $('#terms_accepted').addEventListener('change', function(){ $('#err-terms').style.display = 'none'; });
   $('#popia_consent').addEventListener('change', function(){ $('#err-consent').style.display = 'none'; });
 
+  // Access codes for the estate security gate. Must match netlify/functions/_gate.js.
+  var MAX_GATE = 60;
+  function gate(){ var el = form.querySelector('input[name="gate"]:checked'); return el ? el.value : null; }
+  function gateCodes(){ if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
+  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. We will contact you with ' + (n === 1 ? 'it' : 'them') + ' before your visit.' : ''; }
+  $$('input[name="gate"]').forEach(function(r){ r.addEventListener('change', function(){ $('#err-gate').style.display = 'none'; $('#gateCount').hidden = gate() !== 'yes'; }); });
+  $('#gate_codes').addEventListener('input', function(){ clearErr($('#gate_codes')); });
+
   function validate(){
     var first = null, good = true;
     function fail(el){ good = false; if(!first) first = el; }
@@ -753,6 +776,7 @@
     var email = $('#email'); if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())){ showErr(email); fail(email); }
     var phone = $('#phone'), digits = phone.value.replace(/\D/g, ''); if(digits.length < 9 || digits.length > 15){ showErr(phone); fail(phone); }
     if(isDay(state.choice) && billing() === 'company' && !$('#company_name').value.trim()){ showErr($('#company_name')); fail($('#company_name')); }
+    if(isDay(state.choice)){ if(gate() === null){ $('#err-gate').style.display = 'block'; fail($('#gateWrap')); } else if(gateCodes() === null){ showErr($('#gate_codes')); fail($('#gate_codes')); } }
     if(!$('#terms_accepted').checked){ $('#err-terms').style.display = 'block'; fail($('#terms_accepted')); }
     if(!$('#popia_consent').checked){ $('#err-consent').style.display = 'block'; fail($('#popia_consent')); }
     if(first){ first.scrollIntoView({ behavior: 'smooth', block: 'center' }); try{ if(first.focus) first.focus({ preventScroll: true }); }catch(e){} }
@@ -807,6 +831,7 @@
     p.billing = billing();
     if(p.billing === 'company'){ p.company_name = $('#company_name').value.trim(); p.company_vat = $('#company_vat').value.trim() || null; }
     p.notes = $('#notes').value.trim() || null;
+    p.gate_codes = gateCodes();
     return { url: '/.netlify/functions/submit-desk-day', body: p };
   }
 
@@ -849,6 +874,7 @@
           : data.state === 'held'
           ? 'Your invoice comes in a separate email. Pay it to confirm the booking. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).'
           : 'We hold the desk and email your invoice, usually within the hour during office hours. Paying it confirms the booking.');
+        $('#doneText').textContent += gateText();
         if(isLimitedServiceDate(state.date)){
           $('#doneText').textContent += ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za so you can open the door once your booking is confirmed.';
         }
