@@ -18,6 +18,7 @@
 //    flow is tested without touching any of them.
 
 const B = require('./_boardroom');
+const Gate = require('./_gate');
 
 function sb(b) { return (b.spacebring && typeof b.spacebring === 'object') ? b.spacebring : {}; }
 function steps(b) { return (b.steps && typeof b.steps === 'object') ? b.steps : {}; }
@@ -37,6 +38,7 @@ function memo(b) {
     `Needs: ${needs.length ? needs.join('; ') : 'nothing extra'}`,
     `Catering: ${B.CATERING[b.catering] || b.catering}${b.catering_notes ? ` (${b.catering_notes})` : ''}`,
     `Contact: ${b.first_name} ${b.last_name}, ${b.phone}, ${b.email}`,
+    Gate.count(b) ? `Security gate: ${Gate.codes(Gate.count(b))} needed` : '',
     b.notes ? `Notes: ${b.notes}` : '',
   ].filter(Boolean).join('\n').slice(0, 1900);
 }

@@ -5,6 +5,7 @@ const L  = require('./_lib');
 const SB = require('./_spacebring');
 const D  = require('./_deskday');
 const E  = require('./_deskday_emails');
+const Gate = require('./_gate');
 
 const TABLE = 'desk_day_bookings';
 
@@ -17,7 +18,7 @@ async function logEvent(bookingId, eventType, actor, detail) {
 }
 
 function toPerson(b, mail) { return L.sendEmail({ to: b.email, subject: mail.subject, html: mail.html, replyTo: L.NOTIFY_EMAIL, client: true }); }
-function toStaff(b, mail) { return L.sendEmail({ to: L.STAFF_EMAILS, subject: mail.subject, html: mail.html, replyTo: b.email }); }
+function toStaff(b, mail, to = L.STAFF_EMAILS) { return L.sendEmail({ to, subject: mail.subject, html: mail.html, replyTo: b.email }); }
 
 function deps() {
   return {
@@ -33,10 +34,10 @@ function deps() {
     mail: {
       held: (b, pr) => toPerson(b, E.held(b, pr, { invoiceTitle: b.spacebring && b.spacebring.invoice_title, invoiceUrl: b.spacebring && b.spacebring.invoice_pdf_url })),
       confirmed: (b, pr) => toPerson(b, E.confirmed(b, pr)),
-      staffPaid: (b, pr) => toStaff(b, E.staffPaid(b, pr)),
+      staffPaid: (b, pr) => toStaff(b, E.staffPaid(b, pr), Gate.withGate(L.STAFF_EMAILS, b)),
       reminder: (b, pr, o) => toPerson(b, E.reminder(b, pr, o)),
       released: (b, pr) => toPerson(b, E.released(b, pr, bookUrl())),
-      staffLapsed: (b, pr, o) => toStaff(b, E.staffLapsed(b, pr, o)),
+      staffLapsed: (b, pr, o) => toStaff(b, E.staffLapsed(b, pr, o), Gate.withGate(L.STAFF_EMAILS, b)),
       attention: (b, step, message) => toStaff(b, E.attention(b, step, message)),
     },
   };

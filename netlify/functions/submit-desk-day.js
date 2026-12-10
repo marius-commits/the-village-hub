@@ -13,6 +13,7 @@ const D  = require('./_deskday');
 const A  = require('./_deskday_availability');
 const F  = require('./_deskday_flow');
 const E  = require('./_deskday_emails');
+const Gate = require('./_gate');
 const Live = require('./_deskday_live');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -104,6 +105,17 @@ async function run(payload, io) {
   try { if (person.ok) await io.update(b.id, { notified_at: now.toISOString() }); }
   catch (err) { console.error('submit-desk-day notified_at failed:', err.message); }
   await io.log(b.id, 'emails_sent', 'system', { person: person.ok, staff: staffTold });
+
+  if (Gate.count(b)) {
+    try {
+      const mail = Gate.alert(b, {
+        space: `Hot desk, ${D.PRODUCTS[b.product].title.toLowerCase()}`, date: D.dayText(b.starts_at),
+        time: b.product === 'day' ? 'Full day' : D.slotText(b.starts_at, b.ends_at), state,
+      });
+      const r = await sendTwice(io.send, { to: Gate.GATE_EMAILS, subject: mail.subject, html: mail.html, replyTo: b.email }, io.wait);
+      await io.log(b.id, 'gate_codes_alert', 'system', { codes: Gate.count(b), sent: r.ok });
+    } catch (err) { console.error('submit-desk-day gate alert failed (booking kept):', err.message); }
+  }
 
   await saveLead(io, b, pr);
 
