@@ -267,6 +267,18 @@ test('gate codes asked for on the website show in the combined email, and only t
   for (const g of [0, null, undefined]) assert.doesNotMatch(M.confirmationEmail(M.describeBooking(b, { kind: 'desk', row: deskRow(1, { gate_codes: g }) }), wifi).text, /gate/i);
 });
 
+test('a booking over two days shows both dates, a one-day booking shows date and time', () => {
+  const wifi = { network: 'N', code: 'c', validity: '2 days' };
+  const room = { resource: { title: 'Village Boardroom', type: 'room' }, startDate: '2026-12-14T07:00:00Z', endDate: '2026-12-15T15:00:00Z' };
+  const two = M.describeBooking(room, null), mail = M.confirmationEmail(two, wifi);
+  assert.match(mail.text, /Starts: Monday 14 December 2026, 09:00\nEnds: Tuesday 15 December 2026, 17:00/);
+  assert.doesNotMatch(mail.text, /^(Date|Time):/m); assert.match(mail.html, /Tuesday 15 December 2026, 17:00/);
+  assert.match(M.wifiOnlyEmail(two, wifi).text, /09:00 to Tuesday 15 December 2026, 17:00/);
+  // 21:30 UTC is 23:30 in South Africa: still the same day
+  const one = M.confirmationEmail(M.describeBooking({ ...room, endDate: '2026-12-14T21:30:00Z' }, null), wifi).text;
+  assert.match(one, /Date: Monday 14 December 2026\nTime: 09:00 to 23:30/); assert.doesNotMatch(one, /Ends:/);
+});
+
 test('the copies of website settings in the edge function match the website', () => {
   assert.deepEqual(M.LIMITED_SERVICE, Closed.LIMITED_SERVICE);
   assert.equal(M.VILLAGE_APP, Closed.VILLAGE_APP);

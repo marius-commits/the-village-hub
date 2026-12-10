@@ -115,13 +115,16 @@ export function describeBooking(b, site) {
   const name = clean([u.name, u.surname].filter(Boolean).join(" ")) || clean([row?.first_name, row?.last_name].filter(Boolean).join(" "));
   const isDesk = site?.kind === "desk" || b?.resource?.type === "hotDesk";
   const day = dateKey(b.startDate);
+  const ends = dateKey(b.endDate) === day ? null : dateText(b.endDate); // only when it runs into another day
   return {
     first: clean(u.name).split(" ")[0] || clean(row?.first_name).split(" ")[0] || "there",
     name: name || null,
     reference: row?.reference ?? websiteReference(b),
     space: spaceLabel(b, site),
     date: dateText(b.startDate),
-    time: `${timeText(b.startDate)} to ${timeText(b.endDate)}`,
+    time: ends ? `${timeText(b.startDate)} to ${ends}, ${timeText(b.endDate)}` : `${timeText(b.startDate)} to ${timeText(b.endDate)}`,
+    starts: ends ? `${dateText(b.startDate)}, ${timeText(b.startDate)}` : null,
+    ends: ends ? `${ends}, ${timeText(b.endDate)}` : null,
     people: peopleOf(b, site),
     company: companyOf(b, site),
     amount: amountOf(b, site),
@@ -159,8 +162,7 @@ const GAP = "<br><br>";
 function detailRows(d) {
   return [
     ["Space", d.space],
-    ["Date", d.date],
-    ["Time", d.time],
+    ...(d.ends ? [["Starts", d.starts], ["Ends", d.ends]] : [["Date", d.date], ["Time", d.time]]),
     ["People", d.people],
     ["Booked by", d.name],
     ["Company", d.company],
