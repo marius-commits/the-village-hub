@@ -562,3 +562,11 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+
+# Supabase's bundler fetches the Wi-Fi function from the deploy URL, and Deno
+# refuses TypeScript served under Netlify's default type for .ts files.
+[[headers]]
+  for = "/supabase/functions/wifi-booking-voucher-next/index.ts"
+  [headers.values]
+    Content-Type = "application/typescript; charset=utf-8"
+    X-Robots-Tag = "noindex"
