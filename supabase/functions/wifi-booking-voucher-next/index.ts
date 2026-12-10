@@ -7,6 +7,7 @@
 //     which the website's fallback shares. If the website already confirmed, only the Wi-Fi code is sent.
 //   - A website hold whose invoice is paid is processed on the next sweep (5 min), not only after the
 //     website retitles it (15 min).
+//   - Every customer email is BCC'd to hello@ (Marius, 10 Dec 2026).
 //   - A failed WhatsApp no longer blocks the email. A cancelled booking no longer gets a queued email.
 // v22 (9 Dec 2026, Hub Desk: Wi-Fi email View menu link -> MENU_URL) / v21 (9 Dec 2026, Claude): 24/7 server-side pipeline.
 //   Mode "sweep" (pg_cron every 5 min, 24/7): REST poll of recent Spacebring bookings (location, last 48h, paged)
@@ -364,13 +365,13 @@ class ResendError extends Error {
   status: number; code: string;
   constructor(status: number, code: string, message: string) { super(`resend ${status}: ${message}`); this.status = status; this.code = code; }
 }
-async function resendSend(c: any, msg: { to: string[]; subject: string; html: string; text: string }, idemKey: string): Promise<{ id: string }> {
+async function resendSend(c: any, msg: { to: string[]; bcc?: string[]; subject: string; html: string; text: string }, idemKey: string): Promise<{ id: string }> {
   const key = await secret(c, "RESEND_API_KEY", "resend_api_key");
   if (!key) throw new Error("resend_api_key not set");
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "Idempotency-Key": idemKey },
-    body: JSON.stringify({ from: `The Village Hub <${HELLO}>`, to: msg.to, reply_to: HELLO, subject: msg.subject, html: msg.html, text: msg.text }),
+    body: JSON.stringify({ from: `The Village Hub <${HELLO}>`, to: msg.to, ...(msg.bcc?.length ? { bcc: msg.bcc } : {}), reply_to: HELLO, subject: msg.subject, html: msg.html, text: msg.text }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d?.id) throw new ResendError(r.status, String(d?.name ?? ""), String(d?.message ?? d?.name ?? "send failed").slice(0, 200));
@@ -420,7 +421,7 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
       const site = await websiteBooking(c, b);
       const v = { code: r.voucher_code, minutes: r.validity_minutes, net };
       let mail = composeEmail(b, site, v);
-      const send = () => resendSend(c, { to: [r.contact_email], subject: mail.subject, html: mail.html, text: mail.text }, `${mail.codeOnly ? "vh-wifi-code" : "vh-confirm"}-${r.booking_ref}`);
+      const send = () => resendSend(c, { to: [r.contact_email], bcc: String(r.contact_email).toLowerCase() === HELLO ? [] : [HELLO], subject: mail.subject, html: mail.html, text: mail.text }, `${mail.codeOnly ? "vh-wifi-code" : "vh-confirm"}-${r.booking_ref}`);
       let s: { id: string | null };
       try { s = await send(); }
       catch (e) {

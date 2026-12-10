@@ -297,7 +297,7 @@
           </div>
           <div class="grid sm:grid-cols-2 gap-4">
             <div><label class="lbl" for="email">Email</label><input class="field" type="email" id="email" autocomplete="email" inputmode="email"><p class="hint">Your invoice goes here.</p><p class="err-msg">Please give a valid email address.</p></div>
-            <div><label class="lbl" for="phone">Mobile number</label><input class="field" type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="082 123 4567"><p class="hint">Your Wi-Fi code comes by WhatsApp on this number.</p><p class="err-msg">Please give a number we can reach you on.</p></div>
+            <div><label class="lbl" for="phone">Mobile number</label><input class="field" type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="082 123 4567"><p class="hint">Your Wi-Fi code comes to this number on WhatsApp, and to your email.</p><p class="err-msg">Please give a number we can reach you on.</p></div>
           </div>
 
           <div id="billingWrap">
@@ -529,7 +529,7 @@
     </section>
 
     <h2 class="text-3xl text-gray-900 mt-12 mb-4">How booking works</h2>
-    <p><strong>By the hour, half day or full day:</strong> choose your day above and you see what is free. Give your details and we hold the desk and email your invoice. Paying it confirms the booking. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours). Already a member? Book here and your plan, day passes or member rate apply automatically. From 19 December to 3 January the floor is self-service: download the Village app at <a href="https://members.villagehub.co.za">members.villagehub.co.za</a> so you can open the door once your booking is confirmed. An unpaid hold lapses after 24 hours, or 30 minutes before the booking if that is sooner.</p>
+    <p><strong>By the hour, half day or full day:</strong> choose your day above and you see what is free. Give your details and we hold the desk and email your invoice. Paying it confirms the booking. Your Wi-Fi code comes by email and WhatsApp within minutes of paying the invoice, day or night. Already a member? Book here and your plan, day passes or member rate apply automatically. From 19 December to 3 January the floor is self-service: download the Village app at <a href="https://members.villagehub.co.za">members.villagehub.co.za</a> so you can open the door once your booking is confirmed. An unpaid hold lapses after 24 hours, or 30 minutes before the booking if that is sooner.</p>
     <p><strong>Monthly plans:</strong> choose a plan and give your details. We set up your membership and email your first invoice, and your access starts when it is paid.</p>
     <p><strong>First visit?</strong> Park in the main estate lot, walk into The Foundry and come up to the first floor. The front desk is open Monday to Friday, 08:00 to 17:00.</p>
 
@@ -845,9 +845,9 @@
       } else {
         $('#doneTitle').textContent = data.state === 'confirmed' ? 'Your desk is booked' : data.state === 'held' ? 'Your desk is held' : 'We have your booking';
         $('#doneText').textContent = DAY[c].title + ', ' + longDay(state.date) + ': ' + s.text + '. ' + (data.state === 'confirmed'
-          ? 'The booking is on your Village Hub membership, so your plan, day passes or member rate apply. Spacebring will email you as usual. Your Wi-Fi code comes by WhatsApp once the booking is confirmed, usually immediately.'
+          ? 'The booking is on your Village Hub membership, so your plan, day passes or member rate apply. Spacebring will email you as usual. Your Wi-Fi code comes by email and WhatsApp once the booking is confirmed, usually within minutes.'
           : data.state === 'held'
-          ? 'Your invoice comes in a separate email. Pay it to confirm the booking. Your Wi-Fi code comes by WhatsApp once the invoice is paid, usually immediately (or first thing in the morning if you paid after hours).'
+          ? 'Your invoice comes in a separate email. Pay it to confirm the booking. Your Wi-Fi code comes by email and WhatsApp within minutes of paying the invoice, day or night.'
           : 'We hold the desk and email your invoice, usually within the hour during office hours. Paying it confirms the booking.');
         if(isLimitedServiceDate(state.date)){
           $('#doneText').textContent += ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za so you can open the door once your booking is confirmed.';

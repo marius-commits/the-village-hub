@@ -150,6 +150,7 @@ test('a paid website desk booking gets one email with the details and the code, 
   assert.equal(net.wa[0].template.name, 'vh_booking_welcome_menu');
   const m = toClients()[0];
   assert.equal(m.from, 'The Village Hub <hello@villagehub.co.za>');
+  assert.deepEqual(m.bcc, ['hello@villagehub.co.za']);
   assert.equal(m.subject, 'Booking confirmed: Hot desk, full day on Thursday 10 December 2026 (HD-2026-0101)');
   for (const x of ['Hot desk, full day', 'Thursday 10 December 2026', '06:30 to 21:00', 'Mokoena Design', 'R287.50 incl. VAT', M.MENU_URL]) { assert.ok(m.html.includes(x), x); assert.ok(m.text.includes(x), x); }
   assert.match(m.html, /Network: <strong>The Village Hub Guest<\/strong>/);
@@ -301,6 +302,13 @@ test('fallback: waits 20 minutes, an hour if the email is queued, and skips canc
   assert.equal(Handover.decide(at(25), { status: 'awaiting_payment' }, now), 'fallback'); // member with something to pay
   assert.equal(Handover.decide(at(25), { status: 'revoke_requested' }, now), 'cancelled');
   assert.equal(Handover.decide({ ...at(25), ends_at: '2026-12-10T01:00:00Z' }, null, now), 'ended');
+});
+test('the booking pages no longer say the code waits for the morning', () => {
+  for (const p of ['hot-desk-stellenbosch.html', 'book-boardroom.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+    assert.doesNotMatch(html, /paid after hours|code comes by WhatsApp/);
+    assert.match(html, /comes by email and WhatsApp within minutes of paying/);
+  }
 });
 test('no website email promises the code by WhatsApp any more', () => {
   const b = { ...deskRow(1), hold_expires_at: NOW, spacebring: {} };
