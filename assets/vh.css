@@ -84,8 +84,13 @@ body.vh-glow-on .vh-glow { opacity: 1; }
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600; border-radius: 9999px; padding: .9rem 1.6rem; text-decoration: none; cursor: pointer; border: 0; font-family: inherit; font-size: 1rem; line-height: 1.2; white-space: nowrap; position: relative; overflow: hidden; transition: transform .25s var(--vh-ease), box-shadow .25s ease, background-color .25s ease, color .25s ease, border-color .25s ease; will-change: transform; }
-.btn:hover { transform: translateY(-2px); }
-.btn:active { transform: translateY(0) scale(.98); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0) scale(.98); }
+}
+@media (hover: none), (pointer: coarse) {
+  .btn:active { transform: none; }
+}
 .btn::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.28), transparent 45%); opacity: 0; transition: opacity .3s; pointer-events: none; }
 .btn:hover::after { opacity: 1; }
 .btn-sage { background: var(--vh-sage); color: #fff; box-shadow: 0 10px 24px -10px rgba(138,154,91,.7); }

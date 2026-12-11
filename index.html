@@ -360,15 +360,15 @@
 
     <!-- Tailwind (prebuilt, homepage-only) + shared Village Hub layer -->
   <link rel="stylesheet" href="/assets/vh-tw.css?v=1">
-  <link rel="stylesheet" href="/assets/vh.css?v=10">
+  <link rel="stylesheet" href="/assets/vh.css?v=11">
   <style id="vh-critical-after">
     /* vh.css sets body.vh-page background #fff and an initial fade from opacity 0 — both caused the white flash. */
     html { background-color: #F8F1E5; }
     body, body.vh-page { background-color: #F8F1E5 !important; }
     body.vh-page:not(.vh-leaving) { opacity: 1 !important; transition: none; }
   </style>
-  <link rel="stylesheet" href="/assets/vh-fx.css?v=9" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="/assets/vh-fx.css?v=9"></noscript>
+  <link rel="stylesheet" href="/assets/vh-fx.css?v=10" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/assets/vh-fx.css?v=10"></noscript>
   <style id="vh-motion">
     /* ============================================================
        Village Hub motion layer v2 (replaces the old effects stylesheet and script)
@@ -435,6 +435,15 @@
     .fx .fly-i { opacity: 0; }
     .fx .fly-i.is-in { opacity: 1; animation: vhFly 1.3s var(--vh-out) backwards; animation-delay: var(--d, 0ms); }
     html.fx #spaces .hd-offer--cards > li.fly-i.is-in { animation: vhFly 1.3s var(--vh-out) backwards; animation-delay: var(--d, 0ms); }
+    /* Touch screens hit-test the card's layout box, not the transformed picture.
+       A translate/rotate fly-in sends the tap to whichever link still sits in that box. */
+    @keyframes vhFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @media (hover: none), (pointer: coarse) {
+      .fx .fly-i.is-in,
+      html.fx #spaces .hd-offer--cards > li.fly-i.is-in { animation-name: vhFadeIn; }
+      .hd-offer__row { touch-action: manipulation; }
+      .hd-offer__row:active { transform: none; }
+    }
     @keyframes vhFly {
       0% { opacity: 0; transform: translate3d(var(--fx, 0px), var(--fy, 40px), 0) rotate(var(--fr, 0deg)) scale(var(--fs, .9)); }
       35% { opacity: 1; }
@@ -602,9 +611,11 @@
     }
 
     /* HD-54 follow-up: tighter mobile rhythm, compact finder, motion */
-    .hd-offer__row { transition: background .25s ease, transform .25s ease; min-height: 44px; }
+    .hd-offer__row { transition: background .25s ease, transform .25s ease; min-height: 44px; touch-action: manipulation; }
     .hd-offer__row:hover { background: #fff; }
-    .hd-offer__row:active { transform: scale(.99); }
+    @media (hover: hover) and (pointer: fine) {
+      .hd-offer__row:active { transform: scale(.99); }
+    }
     .hd-teaser, .hd-campaign__banner, .hd-collapse { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease; }
     @media (hover: hover) and (pointer: fine) {
       .hd-teaser:hover, .hd-campaign__banner:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -24px rgba(31,29,26,.45); }
