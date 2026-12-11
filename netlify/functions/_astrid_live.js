@@ -18,6 +18,8 @@ const DA = require('./_deskday_availability');
 
 const SITE = 'https://www.villagehub.co.za';
 const LOOKUP_TIMEOUT_MS = 2500;
+// The desk calendar reads seven desk resources, two member lists and our own bookings: give it longer.
+const DESK_TIMEOUT_MS = 5000;
 
 const WEEKDAYS = {
   sunday: 0, sun: 0, sondag: 0,
@@ -54,8 +56,15 @@ function nextOf(month, day, today) {
   return validYmd(y + 1, month, day);
 }
 
+// "Goeie môre" is a greeting, not "tomorrow".
+function withoutGreeting(text) {
+  return String(text || '')
+    .replace(/\bgoeie\s*m[ôo]re\b/gi, ' ')
+    .replace(/^\s*m[ôo]re\s*(?:[,!.]+|$)/i, ' ');
+}
+
 function parseDate(text, now = new Date()) {
-  const t = ' ' + String(text || '').toLowerCase().replace(/[’']/g, '').replace(/[.,!?;()]/g, ' ') + ' ';
+  const t = ' ' + withoutGreeting(text).toLowerCase().replace(/[’']/g, '').replace(/[.,!?;()]/g, ' ') + ' ';
   const today = sastToday(now);
   if (/\b(day after tomorrow|oormôre|oormore)\b/.test(t)) return addDays(today, 2);
   if (/\b(today|vandag|this (morning|afternoon)|vanmiddag|vanoggend)\b/.test(t)) return today;
@@ -162,6 +171,12 @@ function nextWeekday(date) {
   for (let i = 0; i < 4 && [0, 6].includes(D.weekday(d)); i++) d = addDays(d, 1);
   return d;
 }
+// Next day the coworking floor is open (skips weekends and public holidays).
+function nextOpenDay(date) {
+  let d = addDays(date, 1);
+  for (let i = 0; i < 10 && !D.isOpenDay(d); i++) d = addDays(d, 1);
+  return d;
+}
 
 // Free windows between open and close, after removing busy intervals.
 function freeWindows(busy, fromMin, toMin) {
@@ -222,20 +237,23 @@ async function boardroomBlock(date, now, io, want) {
   };
 }
 
+function closedLine(date) {
+  return `${dayText(date)}: the coworking floor is closed (weekend or public holiday). Desks are open Monday to Friday, 08:00-17:00.`;
+}
+
 async function deskBlock(date, now, io) {
   if (date < D.sastDate(now)) return null;
-  let result = await DA.busy(date, io.desk());
-  let view = DA.dayView(date, result, now);
   const lines = [];
   let day = date;
-  if (!view.bookable_online) {
-    lines.push(`${dayText(date)}: the coworking floor is closed (weekend or public holiday). Desks are open Monday to Friday, 08:00-17:00.`);
-    day = nextWeekday(date);
-    result = await DA.busy(day, io.desk());
-    view = DA.dayView(day, result, now);
-    if (!view.bookable_online) return { product: 'desk', date, live: result.live, text: lines.join('\n'), actions: [] };
+  // A closed day needs no calendar read: go straight to the next open day.
+  if (!D.isOpenDay(date)) {
+    lines.push(closedLine(date));
+    day = nextOpenDay(date);
     lines.push('Next open day instead:');
   }
+  const result = await DA.busy(day, io.desk());
+  const view = DA.dayView(day, result, now);
+  if (!view.bookable_online) return { product: 'desk', date, live: result.live, text: lines.concat(closedLine(day)).join('\n'), actions: [] };
   const link = `${SITE}/hot-desk-stellenbosch?plan=day&date=${day}#book`;
   lines.push(`Hot desks on ${dayText(day)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`);
   lines.push(`- Seats still free for the full day: ${view.remaining} of ${D.FLOOR_SEATS}.`);
@@ -257,11 +275,16 @@ async function lookup(text, now = new Date(), io, opts = {}) {
   if (!date || !io) return null;
   try {
     const run = product === 'boardroom' ? boardroomBlock(date, now, io, opts.time || parseTimeRange(text)) : deskBlock(date, now, io);
-    return await withTimeout(run, opts.timeoutMs || LOOKUP_TIMEOUT_MS);
+    return await withTimeout(run, opts.timeoutMs || (product === 'desk' ? DESK_TIMEOUT_MS : LOOKUP_TIMEOUT_MS));
   } catch (err) {
     console.error('astrid live lookup failed:', String(err && err.message || err).slice(0, 160));
-    return { product, date, live: false, text: `Live availability for ${dayText(date)} could not be read just now. Give the booking link and offer to have the team confirm.`, actions: [] };
+    const closed = product === 'desk' && !D.isOpenDay(date);
+    const day = closed ? nextOpenDay(date) : date;
+    const link = product === 'desk' ? `${SITE}/hot-desk-stellenbosch?plan=day&date=${day}#book` : `${SITE}/book-boardroom?date=${day}`;
+    return { product, date: day, live: false,
+      text: (closed ? closedLine(date) + '\n' : '') + `Live availability for ${dayText(day)} could not be read just now. Give the booking link for that day (${link}) and offer to have the team confirm.`,
+      actions: [{ label: (product === 'desk' ? 'See desk times for ' : 'See boardroom times for ') + dayText(day), url: link }] };
   }
 }
 
-module.exports = { parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };
+module.exports = { withoutGreeting, nextOpenDay, parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };

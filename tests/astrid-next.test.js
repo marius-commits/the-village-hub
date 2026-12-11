@@ -331,3 +331,134 @@ test('handover is a last resort: clarify first, hand over when asked for a perso
   assert.equal(core.parseModelText('Hi!\n\nThe boardroom is free.').escalate, false);
   assert.equal(core.parseModelText('Hi!\n\n---ASTRID---\n{"confidence":0.3}').escalate, false, 'low confidence alone is not a handover');
 });
+
+// ---------- Round 3: full replies, Afrikaans greeting, matching buttons, closed days ----------
+
+async function streamTurn(message, ip) {
+  const mod = await import('../netlify/functions/astrid.mts');
+  const res = await mod.default(new Request('https://www.villagehub.co.za/.netlify/functions/astrid', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: 'https://www.villagehub.co.za', accept: 'text/event-stream' },
+    body: JSON.stringify({ channel: 'web', external_ref: 'stream-' + ip, message, stream: true, intro_shown: true }),
+  }), { ip });
+  const raw = await res.text();
+  const events = raw.split('\n\n').map((block) => {
+    const ev = (block.match(/^event: (.+)$/m) || [])[1];
+    const data = (block.match(/^data: (.+)$/m) || [])[1];
+    return ev && data ? { ev, data: JSON.parse(data) } : null;
+  }).filter(Boolean);
+  return { deltas: events.filter((e) => e.ev === 'delta').map((e) => e.data.text).join(''), done: events.find((e) => e.ev === 'done').data };
+}
+function scripted(text, stop = 'end_turn', chunk = 7) {
+  return async (_s, _h, _m, onDelta) => {
+    for (let i = 0; i < text.length; i += chunk) if (onDelta) onDelta(text.slice(i, i + chunk));
+    return { text, model: 'scripted', stop };
+  };
+}
+
+test('a full streamed reply survives post-processing, word for word', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const saved = process.env.ASTRID_LOG_SECRET; delete process.env.ASTRID_LOG_SECRET;
+  const paragraphs = [
+    'Goeie môre! Ek help graag.',
+    'Vir drie mense is ons 4-sitplek privaat kantoor die beste pas, want daar is nie \'n 3-sitplek nie:',
+    '- 4-sitplek: R15,070 per maand uitgesluit BTW (R17,330.50 ingesluit BTW)',
+    ...Array.from({ length: 14 }, (_, i) => `Punt ${i + 1}: die kantoor is gemeubileer, met lessenaars, stoele en toegang tot die kombuis, die raadsaal-besprekings en die tuin, sodat julle span van dag een af kan werk.`),
+    'Bespreek gerus self \'n toer:\nhttps://www.villagehub.co.za/private-offices-stellenbosch',
+    'Wanneer wil julle intrek?',
+  ];
+  const body = paragraphs.join('\n\n');
+  assert.ok(body.length > 1800, 'longer than the old 1800-character cap');
+  core.setModelForTests(scripted(body + '\n---ASTRID---\n{"confidence":0.9,"escalate":false,"language":"af","lead":{"product":"private_office"}}'));
+  try {
+    const { deltas, done } = await streamTurn('Ek soek n privaat kantoor vir 3 mense', '198.51.100.61');
+    assert.equal(deltas.trim(), body, 'every streamed word arrives, and the metadata never does');
+    assert.doesNotMatch(deltas, /---ASTRID---|confidence/);
+    for (const p of paragraphs) assert.ok(done.reply.includes(p), 'final reply keeps: ' + p.slice(0, 40));
+    assert.match(done.reply, /Wanneer wil julle intrek\?\n\nVriendelike groete,\nAstrid$/);
+    assert.equal(done.escalate, false);
+  } finally {
+    core.setModelForTests(null);
+    if (saved != null) process.env.ASTRID_LOG_SECRET = saved;
+  }
+});
+
+test('a reply that runs out of tokens is replaced by a complete answer', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const saved = process.env.ASTRID_LOG_SECRET; delete process.env.ASTRID_LOG_SECRET;
+  core.setModelForTests(scripted('Hi there! A private office for three is', 'max_tokens'));
+  try {
+    const { done } = await streamTurn("I'm looking for a private office for 3 people", '198.51.100.62');
+    assert.doesNotMatch(done.reply, /for three is\s*\n/);
+    assert.match(done.reply, /4-seater: R15,070/);
+    assert.match(done.reply, /private-offices-stellenbosch/);
+    assert.equal(done.escalate, false);
+  } finally {
+    core.setModelForTests(null);
+    if (saved != null) process.env.ASTRID_LOG_SECRET = saved;
+  }
+  assert.equal(core.replyLooksComplete('Goeie môre! Ek help gra'), false);
+  assert.equal(core.replyLooksComplete('Book here:\nhttps://www.villagehub.co.za/book-boardroom'), true);
+  assert.equal(core.replyLooksComplete('Which day suits you?'), true);
+  assert.ok(core.MAX_REPLY_TOKENS >= 2000);
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../netlify/functions/_astrid_core.mts'), 'utf8');
+  assert.match(src, /thinking: \{ type: "disabled" \}/, 'hidden thinking no longer eats the reply budget');
+});
+
+test('"Goeie môre, kan jy help?" is the instant Afrikaans greeting with no buttons', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(deskIo());
+  assert.equal(Live.parseDate('Goeie môre, kan jy help?', NOW), null, '"goeie môre" is a greeting, not tomorrow');
+  assert.equal(Live.parseDate('Môre!', NOW), null);
+  assert.equal(Live.parseDate('kan ek môre kom werk?', NOW), '2027-01-20', '"môre" in a sentence is still tomorrow');
+  for (const hi of ['Goeie môre, kan jy help?', 'Goeiemiddag! Kan jy my help?', 'Good morning, can you help me?']) {
+    const turn = await webTurn(core, hi);
+    assert.equal(turn.model, 'small-talk', hi);
+    assert.deepEqual(turn.actions, [], hi + ': no buttons for small talk');
+    assert.equal(turn.escalate, false, hi);
+  }
+  const af = await webTurn(core, 'Goeie môre, kan jy help?');
+  assert.equal(af.language, 'af');
+  assert.match(af.reply, /Beslis, daarvoor is ek hier!/);
+  assert.match(af.reply, /Iets anders/);
+  core.setLiveIo(false);
+});
+
+test('buttons match the question', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(deskIo());
+  const desk = await webTurn(core, 'Do you have desks tomorrow?');
+  assert.ok(desk.actions.length > 0);
+  assert.ok(desk.actions.every((a) => /hot-desk-stellenbosch/.test(a.url)), 'desk question: desk buttons only');
+  const room = await webTurn(core, 'Is the boardroom free tomorrow?');
+  assert.ok(room.actions.length > 0);
+  assert.ok(room.actions.every((a) => /book-boardroom/.test(a.url)), 'boardroom question: boardroom buttons only');
+  const office = await webTurn(core, 'Do you have private offices?');
+  assert.ok(office.actions.every((a) => /private-offices-stellenbosch/.test(a.url)));
+  core.setLiveIo(false);
+});
+
+test('desks on a Saturday: closed, and Monday is read live without reading Saturday', async () => {
+  const fri = new Date('2027-01-22T08:00:00Z'); // Friday 10:00 SAST
+  const asked = [];
+  const io = { desk: () => ({ spacebringReady: () => true, now: () => fri, select: async () => [], getResource: async () => ({}),
+    listBookings: async ({ from }) => { asked.push(from.slice(0, 10)); return []; } }) };
+  const r = await Live.lookup('Do you have desks tomorrow?', fri, io);
+  assert.match(r.text, /Saturday.*closed/);
+  assert.match(r.text, /Next open day instead/);
+  assert.match(r.text, /Hot desks on Monday/);
+  assert.match(r.text, /Seats still free for the full day: \d+ of \d+/);
+  assert.equal(r.live, true);
+  assert.equal(r.date, '2027-01-25');
+  assert.equal(r.actions[0].url, 'https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2027-01-25#book');
+  assert.ok(asked.length > 0 && asked.every((d) => d >= '2027-01-24'), 'only Monday is read from Spacebring (SAST midnight is 22:00 UTC the day before)');
+
+  // A slow calendar on a weekend still says "closed" and links Monday.
+  const slow = { desk: () => ({ spacebringReady: () => true, now: () => fri, select: async () => [], getResource: async () => ({}), listBookings: () => new Promise(() => {}) }) };
+  const late = await Live.lookup('Do you have desks tomorrow?', fri, slow, { timeoutMs: 50 });
+  assert.match(late.text, /closed/);
+  assert.equal(late.date, '2027-01-25');
+  assert.match(late.actions[0].url, /date=2027-01-25/);
+});

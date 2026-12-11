@@ -67,7 +67,12 @@ export function clip(value: unknown, max: number): string {
 }
 export function keepLines(value: unknown, max: number): string {
   const text = String(value == null ? "" : value).replace(/\r\n/g, "\n");
-  return text.split("\n").map((line) => line.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+  const clean = text.split("\n").map((line) => line.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (clean.length <= max) return clean;
+  // Too long: drop whole paragraphs (or lines) from the end, never cut one in half.
+  const cut = clean.slice(0, max);
+  const at = Math.max(cut.lastIndexOf("\n\n"), cut.lastIndexOf("\n"));
+  return (at > max * 0.5 ? cut.slice(0, at) : cut).trim();
 }
 
 export type Lang = "en" | "af";
@@ -237,7 +242,7 @@ function normalize(raw: Record<string, unknown>, fallbackReply: string): Turn {
   confidence = Math.max(0, Math.min(1, confidence));
   // Handover is a last resort: only when the model (or the signals in runTurn) say so, never for low confidence alone.
   const escalate = raw.escalate === true;
-  const reply = keepLines(raw.reply || fallbackReply, 1800).replace(/\*\*/g, "").replace(/`/g, "").replace(/^#+\s*/gm, "");
+  const reply = keepLines(raw.reply || fallbackReply, 3000).replace(/\*\*/g, "").replace(/`/g, "").replace(/^#+\s*/gm, "");
   let reason = clip(raw.reason, 300);
   if (escalate && !reason) reason = "Needs a person on the team";
   const category = clip(hoIn.category, 30).toLowerCase();
@@ -266,6 +271,16 @@ function normalize(raw: Record<string, unknown>, fallbackReply: string): Turn {
     },
     actions: [],
   };
+}
+
+// True when a model reply ends where a sentence, list, link or question ends, not mid-word.
+export function replyLooksComplete(reply: string): boolean {
+  const t = String(reply || "").trim();
+  if (t.length < 2) return false;
+  const last = t.split("\n").filter((l) => l.trim()).slice(-1)[0].trim();
+  if (/https?:\/\/\S+$/.test(last)) return true;
+  if (/^[-•]\s/.test(last) && last.length > 3) return true;
+  return /[.!?:)"'”’…]$|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]$/u.test(last);
 }
 
 export function parseModelText(text: string): Turn {
@@ -326,8 +341,8 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
   }
   if (opts.escalate) body += "\n\n" + t.hours;
   // Email: hello@ adds the branded signature, so no sign-off at all.
-  if (opts.channel === "email") return keepLines(body, 3000);
-  return keepLines(body + "\n\n" + sign, 1800);
+  if (opts.channel === "email") return keepLines(body, 4000);
+  return keepLines(body, 3200) + "\n\n" + sign;
 }
 
 function escHtml(s: string): string {
@@ -352,6 +367,7 @@ const HELP_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|more|goeiemôre|good morni
 const THANKS_RE = /^(?:(?:ok|okay|great|perfect|awesome|cool|lekker|mooi|super)[ ,]*)?(?:thanks|thank you|thank you so much|thanks a lot|many thanks|cheers|dankie|baie dankie|dankie baie)(?: astrid)?$/;
 const AF_HELLO = /^(?:hallo|haai|hoi|goeie|goeiemôre|môre|more|middag|naand|dagsê|dag)\b|\b(?:kan jy|sal jy|ek het|ek soek|hulp|asseblief|dankie|hoe gaan dit|julle|almal|daar)\b/;
 
+const GREET_PREFIX = new RegExp("^(?:" + GREET_WORDS + ")(?: (?:there|daar|astrid|all|everyone|team|julle|almal))?(?: |$)");
 export function smallTalk(message: string): { kind: "greet" | "help" | "thanks"; lang: Lang } | null {
   const t = String(message || "").toLowerCase().normalize("NFC").replace(/[’']/g, "").replace(/[^a-z0-9àáâäèéêëìíîïòóôöùúûüç ]+/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.split(" ").length > 9) return null;
@@ -360,8 +376,10 @@ export function smallTalk(message: string): { kind: "greet" | "help" | "thanks";
   const lang: Lang = AF_HELLO.test(t) ? "af" : "en";
   if (GREET_RE.test(t)) return { kind: "greet", lang };
   if (Live.productOf(message)) return null;
-  if (HELP_RE.test(t)) return { kind: "help", lang };
-  if (THANKS_RE.test(t)) return { kind: "thanks", lang };
+  // "Goeie môre, kan jy help?" / "Good morning, can you help me?": the greeting, then the ask.
+  const rest = t.replace(GREET_PREFIX, "").trim();
+  if (HELP_RE.test(t) || (rest && rest !== t && HELP_RE.test(rest))) return { kind: "help", lang };
+  if (THANKS_RE.test(t) || (rest && rest !== t && THANKS_RE.test(rest))) return { kind: "thanks", lang };
   return null;
 }
 
@@ -539,7 +557,8 @@ export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person |
 }
 
 // ---------- model ----------
-async function modelText(system: Array<Record<string, unknown>>, history: Array<{ role?: string; content?: string }>, message: string, onDelta?: (chunk: string) => void): Promise<{ text: string; model: string }> {
+async function modelText(system: Array<Record<string, unknown>>, history: Array<{ role?: string; content?: string }>, message: string, onDelta?: (chunk: string) => void): Promise<{ text: string; model: string; stop?: string }> {
+  if (modelOverride) return modelOverride(system, history, message, onDelta);
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic();
   const prior = history.slice(-MAX_HISTORY).map((turn) => ({
@@ -555,19 +574,38 @@ async function modelText(system: Array<Record<string, unknown>>, history: Array<
   }
   if (msgs.length && msgs[msgs.length - 1].role === "user") msgs.push({ role: "assistant", content: "(noted)" });
   msgs.push({ role: "user", content: message });
-  const stream = client.messages.stream({ model: MODEL, max_tokens: 900, system: system as any, messages: msgs });
-  let text = "";
-  for await (const event of stream as any) {
-    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-      text += event.delta.text;
-      if (onDelta) onDelta(event.delta.text);
+  // Haiku 5.5 thinks by default, and thinking tokens count against max_tokens: with 900 the visible
+  // reply was cut mid-word. A front-desk reply needs no hidden reasoning, so thinking is off (also
+  // the fastest first word), with room for a long reply. If the API refuses the setting, retry
+  // once with thinking left to the model and a larger budget.
+  const run = async (body: Record<string, unknown>) => {
+    const stream = client.messages.stream({ model: MODEL, system: system as any, messages: msgs, ...body } as any);
+    let text = "";
+    let stop = "";
+    for await (const event of stream as any) {
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+        text += event.delta.text;
+        if (onDelta) onDelta(event.delta.text);
+      } else if (event.type === "message_delta" && event.delta && event.delta.stop_reason) {
+        stop = event.delta.stop_reason;
+      }
     }
+    return { text, model: MODEL, stop };
+  };
+  try {
+    return await run({ max_tokens: MAX_REPLY_TOKENS, thinking: { type: "disabled" } });
+  } catch (err) {
+    if ((err as { status?: number })?.status !== 400) throw err;
+    return await run({ max_tokens: 8000, output_config: { effort: "low" } });
   }
-  return { text, model: MODEL };
 }
+export const MAX_REPLY_TOKENS = 2000;
+let modelOverride: null | ((system: unknown, history: unknown, message: string, onDelta?: (chunk: string) => void) => Promise<{ text: string; model: string; stop?: string }>) = null;
+// Tests replace the model with a scripted stream.
+export function setModelForTests(fn: typeof modelOverride) { modelOverride = fn; }
 
 function gatewayReady(): boolean {
-  return Boolean(process.env.ANTHROPIC_BASE_URL || process.env.ANTHROPIC_API_KEY || envGet("ANTHROPIC_BASE_URL") || envGet("ANTHROPIC_API_KEY"));
+  return Boolean(modelOverride || process.env.ANTHROPIC_BASE_URL || process.env.ANTHROPIC_API_KEY || envGet("ANTHROPIC_BASE_URL") || envGet("ANTHROPIC_API_KEY"));
 }
 // For the CRM: why the model was not used, without any key or token in it.
 function modelFailure(err: unknown): string {
@@ -640,7 +678,9 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const memberP = r.channel === "email" && r.contact.email ? memberByEmail(r.contact.email) : Promise.resolve(false);
   const ctx = await loadContext(secret, { channel: r.channel, externalRef: r.externalRef, contact: r.contact });
   let live = await liveP;
-  if (!live) {
+  const talkNow = smallTalk(message);
+  if (talkNow) live = null;
+  if (!live && !talkNow) {
     const earlier = ctx.history.filter((h) => h.role === "user").slice(-3).map((h) => h.content || "").join(" \n ");
     const product = Live.productOf(message) || Live.productOf(earlier);
     const date = Live.parseDate(message, now) || Live.parseDate(earlier, now);
@@ -673,6 +713,12 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
       const result = await modelText(system, ctx.history, message, onDelta);
       turn = parseModelText(result.text);
       turn.model = result.model;
+      // A reply that ran out of tokens or stops mid-sentence is never sent: the full fallback goes instead.
+      const unmarked = turn.reason === "Could not read a structured reply";
+      if (result.stop === "max_tokens" || (unmarked && !replyLooksComplete(turn.reply))) {
+        console.error("astrid model reply incomplete:", result.stop || "no stop reason", turn.reply.length);
+        turn = fb("AI reply was cut off (" + (result.stop || "incomplete") + ")");
+      }
     } catch (err) {
       const why = modelFailure(err);
       console.error("astrid model failed:", why);
@@ -746,9 +792,13 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
   turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
   if (r.channel === "email") turn.html = emailHtml(turn.reply);
-  turn.actions = (live && live.actions) || [];
-  if (!turn.actions.length && !turn.escalate) {
-    const p = Live.productOf(message);
+  // Buttons only when they match what this message is about: none for small talk, and a calendar
+  // button only for the product asked about (or a date-only follow-up to it).
+  const asked = Live.productOf(message);
+  const liveFits = live && (!asked || asked === live.product);
+  turn.actions = talk ? [] : (liveFits && live!.actions) || [];
+  if (!talk && !turn.actions.length && !turn.escalate) {
+    const p = asked;
     if (p === "desk") turn.actions = [{ label: lang === "af" ? "Bespreek 'n dagpas" : "Book a day pass", url: LINKS.hotDesk + "?plan=day#book" }];
     else if (p === "boardroom") turn.actions = [{ label: lang === "af" ? "Bespreek 'n raadsaal" : "Book a boardroom", url: LINKS.bookBoardroom }];
     else if (p === "office") turn.actions = [{ label: lang === "af" ? "Bespreek 'n toer" : "Book a tour", url: LINKS.office }];
