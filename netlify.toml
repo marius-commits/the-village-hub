@@ -168,6 +168,11 @@
   status = 200
 
 [[redirects]]
+  from = "/admin/astrid"
+  to = "/admin/command.html"
+  status = 200
+
+[[redirects]]
   from = "/admin/marketing"
   to = "/admin/command.html"
   status = 200

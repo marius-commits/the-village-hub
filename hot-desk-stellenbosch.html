@@ -878,12 +878,15 @@
   var asked = (q.get('plan') || q.get('option') || '').toLowerCase();
   var fromLink = ALIASES[asked] || Object.keys(PLANS).filter(function(k){ return k.toLowerCase() === asked; })[0];
   if(fromLink){ choose(fromLink); }
+  // ?plan=day&date=YYYY-MM-DD (Astrid's booking link) opens that exact day.
+  var askedDate = q.get('date');
+  if(fromLink && DAY[fromLink] && /^\d{4}-\d{2}-\d{2}$/.test(askedDate || '')){ try{ if(weekdays(12).indexOf(askedDate) >= 0) pickDate(askedDate); }catch(e){} }
   else if(draft && (PLANS[draft.choice] || DAY[draft.choice])){ choose(draft.choice); }
   else summary();
   if(fromLink && location.hash !== '#book'){ try{ $('#book').scrollIntoView(); }catch(e){} }
 })();
 </script>
-<script src="/assets/vh.js?v=21" defer></script>
+<script src="/assets/vh.js?v=22" defer></script>
 
 <script>
 (function () {

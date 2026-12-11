@@ -9,6 +9,7 @@
     { id: 'today', label: 'Today', path: '/admin' },
     { id: 'leads', label: 'Leads', path: '/admin/leads' },
     { id: 'whatsapp', label: 'WhatsApp', path: '/admin/whatsapp' },
+    { id: 'astrid', label: 'Astrid', path: '/admin/astrid' },
     { id: 'marketing', label: 'Marketing', path: '/admin/marketing' },
     { id: 'numbers', label: 'Numbers', path: '/admin/numbers' },
     { id: 'access', label: 'Access', path: '/admin/access', owner: true }
@@ -18,7 +19,7 @@
   var APP_STATUS = { submitted: 'Submitted', under_review: 'Under review', info_requested: 'Waiting on applicant', approved: 'Approved', activated: 'Activated', declined: 'Declined', withdrawn: 'Withdrawn' };
   var SOURCE = { website: 'Website', google_ads: 'Google Ads', whatsapp: 'WhatsApp', referral: 'Referral', walk_in: 'Walk-in', meta: 'Meta' };
 
-  var state = { staff: null, team: [], tab: 'today', wa: 'queue', leadStatus: '', thread: null };
+  var state = { staff: null, team: [], tab: 'today', wa: 'queue', leadStatus: '', thread: null, as: 'inbox', asFilter: 'open', asThread: (location.search.match(/[?&]c=([0-9a-f-]{36})/i) || [])[1] || null };
   var demoData = null;
   var pendingEmail = null;
 
@@ -167,6 +168,7 @@
     if (state.tab === 'today') return renderToday(await api('staff-today'));
     if (state.tab === 'leads') return renderLeads(await api('staff-leads' + (state.leadStatus ? '?status=' + state.leadStatus : '')));
     if (state.tab === 'whatsapp') return renderWhatsApp();
+    if (state.tab === 'astrid') return renderAstrid();
     if (state.tab === 'marketing') return renderMarketing(await api('staff-marketing'));
     if (state.tab === 'numbers') return renderNumbers(await api('staff-numbers'));
     if (state.tab === 'access') return renderAccess(await api('staff-access'));
@@ -558,6 +560,222 @@
       state.thread = b.getAttribute('data-thread');
       renderWhatsApp();
     };
+  }
+
+  // ---------- Astrid: drafts to approve, handovers, lessons, weekly report ----------
+  var AS_CAT = { complaint: 'Complaint', frustrated: 'Frustrated', negotiation: 'Price negotiation', unsure: 'Unsure', wants_person: 'Wants a person', admin: 'Account / billing', other: 'Other' };
+  var AS_DELIVERY = { suggested: ['warn', 'Draft waiting'], approved: ['ok', 'Approved'], edited: ['ok', 'Edited'], rejected: ['bad', 'Rejected'], sent: ['info', 'Sent by Astrid'], not_sent: ['', 'Not sent'] };
+  var AS_CHANNEL = { web: 'Website', whatsapp: 'WhatsApp', email: 'Email' };
+
+  async function renderAstrid() {
+    var html = '<h2 class="section-title">Astrid</h2><div class="subtabs">' +
+      ['inbox', 'lessons', 'report', 'settings'].map(function (id) {
+        var label = { inbox: 'Inbox', lessons: 'Lessons', report: 'This week', settings: 'Channels' }[id];
+        return '<button class="btn ' + (state.as === id ? 'btn-bark' : 'btn-ghost') + '" type="button" data-as="' + id + '">' + label + '</button>';
+      }).join('') + '</div><div id="asBody"><p class="small muted">Loading…</p></div>';
+    $('#main').innerHTML = html;
+    $('#main').querySelector('.subtabs').onclick = function (ev) {
+      var b = ev.target.closest('[data-as]');
+      if (!b) return;
+      state.as = b.getAttribute('data-as');
+      state.asThread = null;
+      renderAstrid();
+    };
+    try {
+      if (state.as === 'inbox') await (state.asThread ? astridThread(state.asThread) : astridList());
+      else if (state.as === 'lessons') await astridLessons();
+      else if (state.as === 'report') await astridReport();
+      else await astridSettings();
+    } catch (err) {
+      $('#asBody').innerHTML = '<div class="err">' + esc(err.message || 'Astrid could not be loaded.') + '</div>';
+    }
+  }
+
+  function asPost(body) { return api('staff-astrid', { method: 'POST', body: JSON.stringify(body) }); }
+
+  async function astridList() {
+    var d = await api('staff-astrid?section=list&filter=' + encodeURIComponent(state.asFilter));
+    if (!d) return;
+    var filters = { open: 'Needs a person', drafts: 'Drafts waiting', all: 'All', tests: 'Staff tests' };
+    var html = '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' + Object.keys(filters).map(function (f) {
+      return '<button class="btn ' + (state.asFilter === f ? 'btn-sage' : 'btn-ghost') + '" type="button" data-asf="' + f + '">' + filters[f] + '</button>';
+    }).join('') + '</div><div class="stack">';
+    var rows = d.conversations || [];
+    if (!rows.length) html += '<div class="card empty">Nothing here. Astrid is handling it.</div>';
+    rows.forEach(function (c) {
+      var who = c.name || c.email || c.phone_e164 || 'Website visitor';
+      var pills = '<span class="pill">' + esc(AS_CHANNEL[c.channel] || c.channel) + '</span>';
+      if (c.status === 'escalated' && !c.resolved_at) pills += ' <span class="pill bad">' + esc(AS_CAT[c.handover_category] || 'Handover') + '</span>';
+      if (c.drafts_waiting) pills += ' <span class="pill warn">' + c.drafts_waiting + ' draft' + (c.drafts_waiting > 1 ? 's' : '') + '</span>';
+      if (c.person_kind && c.person_kind !== 'new') pills += ' <span class="pill info">' + esc(c.person_kind) + '</span>';
+      if (c.language === 'af') pills += ' <span class="pill">AF</span>';
+      html += '<button class="card" type="button" data-asc="' + esc(c.id) + '" style="text-align:left"><div class="between"><strong>' + esc(who) + '</strong><span>' + pills + '</span></div>' +
+        (c.handover_summary ? '<p class="note">' + esc(c.handover_summary) + '</p>' : '') +
+        (c.last_message ? '<p class="small muted" style="margin:6px 0 0">' + esc(c.last_message.role === 'user' ? '' : 'Astrid: ') + esc(c.last_message.body) + '</p>' : '') +
+        '<p class="small muted">' + esc(fmt(c.last_message_at || c.created_at)) + '</p></button>';
+    });
+    html += '</div>';
+    $('#asBody').innerHTML = html;
+    $('#asBody').onclick = function (ev) {
+      var f = ev.target.closest('[data-asf]');
+      if (f) { state.asFilter = f.getAttribute('data-asf'); return astridList(); }
+      var b = ev.target.closest('[data-asc]');
+      if (!b) return;
+      state.asThread = b.getAttribute('data-asc');
+      astridThread(state.asThread).catch(function (e) { $('#asBody').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+    };
+  }
+
+  async function astridThread(id) {
+    var t = await api('staff-astrid?section=thread&id=' + encodeURIComponent(id));
+    if (!t) return;
+    var c = t.conversation;
+    var canSend = (c.channel === 'whatsapp' && t.can_send.whatsapp) || (c.channel === 'email' && t.can_send.email);
+    var who = c.name || c.email || c.phone_e164 || 'Website visitor';
+    var head = '<button class="linkish" type="button" id="asBack">All conversations</button><div class="between"><h3>' + esc(who) + '</h3><span class="pill">' + esc(AS_CHANNEL[c.channel] || c.channel) + '</span></div>' +
+      '<p class="small muted">' + [c.email, c.phone_e164, c.person_kind, c.language === 'af' ? 'Afrikaans' : ''].filter(Boolean).map(esc).join(' · ') + '</p>';
+    if (c.status === 'escalated' && !c.resolved_at) {
+      head += '<div class="card" style="border-color:#e3b2aa"><strong>Handover: ' + esc(AS_CAT[c.handover_category] || 'needs a person') + '</strong>' +
+        (c.handover_summary ? '<p style="margin:6px 0">' + esc(c.handover_summary) + '</p>' : '') +
+        (c.suggested_reply ? '<p class="small muted" style="margin:6px 0 2px">Suggested reply</p><pre class="note">' + esc(c.suggested_reply) + '</pre>' : '') +
+        '<button class="btn btn-ghost" type="button" id="asResolve" style="margin-top:8px">Mark handled</button></div>';
+    }
+    if (t.lead) head += '<p class="small">Lead: <strong>' + esc([t.lead.first_name, t.lead.last_name].filter(Boolean).join(' ') || t.lead.email || 'captured') + '</strong>' +
+      (t.lead.company ? ' · ' + esc(t.lead.company) : '') + ' · ' + esc(t.lead.product || '') + (t.lead.preferred_date ? ' · ' + esc(t.lead.preferred_date) : '') + ' · ' + esc(STATUS[t.lead.status] || t.lead.status) + '</p>';
+    var msgs = (t.messages || []).map(function (m) {
+      if (m.role === 'user') return '<div class="bubble in">' + esc(m.body) + '<div class="small muted">' + esc(fmt(m.created_at)) + '</div></div>';
+      var d = AS_DELIVERY[m.delivery] || ['', m.delivery || ''];
+      var body = m.final_body && m.delivery === 'edited' ? m.final_body : m.body;
+      var out = '<div class="bubble out"><div class="between"><span class="small" style="font-weight:700">' + (m.role === 'staff' ? esc(m.author || 'Staff') : 'Astrid') + '</span><span class="pill ' + d[0] + '">' + esc(d[1]) + '</span></div>' + esc(body) +
+        (m.delivery === 'edited' ? '<p class="small muted" style="margin:6px 0 0">Astrid wrote: ' + esc(m.body).slice(0, 400) + '</p>' : '') +
+        '<div class="small muted">' + esc(fmt(m.created_at)) + (m.reviewed_by ? ' · ' + esc(m.reviewed_by) : '') + (m.meta && m.meta.sent_at ? ' · sent ' + esc(fmt(m.meta.sent_at)) : '') +
+        (m.meta && m.meta.latency_ms ? ' · ' + (m.meta.latency_ms / 1000).toFixed(1) + ' s' : '') + (m.confidence != null ? ' · confidence ' + Math.round(m.confidence * 100) + '%' : '') + '</div>';
+      if (m.delivery === 'suggested') {
+        out += '<div class="asReview" data-msg="' + esc(m.id) + '" style="margin-top:8px">' +
+          '<textarea class="field" rows="5" data-edit>' + esc(m.body) + '</textarea>' +
+          '<input class="field" data-note placeholder="Why? (optional, helps Astrid learn)" style="margin-top:6px">' +
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">' +
+          (canSend ? '<button class="btn btn-sage" type="button" data-act="approve" data-send="1">Approve &amp; send</button>' : '<button class="btn btn-sage" type="button" data-act="approve">Approve</button>') +
+          '<button class="btn btn-bark" type="button" data-act="edit"' + (canSend ? ' data-send="1"' : '') + '>' + (canSend ? 'Send my edit' : 'Save my edit') + '</button>' +
+          '<button class="btn btn-ghost" type="button" data-act="reject">Reject</button></div>' +
+          (c.channel === 'web' ? '<p class="small muted">Website chats cannot be replied to later. Your edit still teaches Astrid.</p>' : '') +
+          (c.is_test ? '<p class="small muted">Staff test: nothing reaches a client.</p>' : '') + '</div>';
+      }
+      return out + '</div>';
+    }).join('');
+    $('#asBody').innerHTML = head + '<div class="thread">' + (msgs || '<p class="muted small">No messages.</p>') + '</div>';
+    $('#asBack').onclick = function () { state.asThread = null; if (/[?&]c=/.test(location.search) && !DEMO) history.replaceState({ tab: 'astrid' }, '', '/admin/astrid'); astridList(); };
+    var res = $('#asResolve');
+    if (res) res.onclick = async function () { res.disabled = true; try { await asPost({ section: 'resolve', conversation_id: c.id }); astridThread(id); } catch (e) { alert(e.message); res.disabled = false; } };
+    $('#asBody').querySelectorAll('.asReview').forEach(function (box) {
+      box.onclick = async function (ev) {
+        var b = ev.target.closest('[data-act]');
+        if (!b) return;
+        var act = b.getAttribute('data-act');
+        var text = box.querySelector('[data-edit]').value.trim();
+        var orig = (t.messages.filter(function (m) { return m.id === box.getAttribute('data-msg'); })[0] || {}).body || '';
+        if (act === 'approve' && text !== orig.trim()) act = 'edit';
+        var send = b.hasAttribute('data-send') && act !== 'reject';
+        if (send && !confirm('Send this reply to ' + who + ' on ' + (AS_CHANNEL[c.channel] || c.channel) + '?')) return;
+        box.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        try {
+          var r = await asPost({ section: 'review', message_id: box.getAttribute('data-msg'), review_action: act, final_body: act === 'approve' ? undefined : text,
+            note: box.querySelector('[data-note]').value.trim() || undefined, send: send });
+          if (r && r.note) alert(r.note);
+          astridThread(id);
+        } catch (e) { alert(e.message); box.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); }
+      };
+    });
+  }
+
+  async function astridLessons() {
+    var d = await api('staff-astrid?section=lessons');
+    if (!d) return;
+    var rows = d.lessons || [];
+    var pending = rows.filter(function (l) { return l.status === 'pending'; });
+    var live = rows.filter(function (l) { return l.status === 'reviewed'; });
+    var html = '<p class="small muted">Every edit or rejection becomes a lesson. Reviewed lessons go into Astrid\'s knowledge on her next reply. Pending ones need the right answer first.</p><div class="stack">';
+    if (!pending.length) html += '<div class="card empty">No lessons waiting.</div>';
+    pending.concat(live.slice(0, 40)).forEach(function (l) {
+      html += '<div class="card" data-lesson="' + esc(l.id) + '"><div class="between"><span class="small muted">' + esc(fmt(l.created_at)) + ' · ' + esc(l.staff_action) + (l.reviewed_by ? ' · ' + esc(l.reviewed_by) : '') + '</span>' +
+        '<span class="pill ' + (l.status === 'pending' ? 'warn' : 'ok') + '">' + (l.status === 'pending' ? 'Needs answer' : 'Live') + '</span></div>' +
+        '<label class="small" style="font-weight:700">When someone asks</label><textarea class="field" rows="2" data-q>' + esc(l.question) + '</textarea>' +
+        '<label class="small" style="font-weight:700">Astrid should answer</label><textarea class="field" rows="4" data-a>' + esc(l.answer || '') + '</textarea>' +
+        (l.notes ? '<p class="note">' + esc(l.notes) + '</p>' : '') +
+        '<div class="row" style="gap:6px;margin-top:6px"><button class="btn btn-sage" type="button" data-ls="reviewed">' + (l.status === 'pending' ? 'Teach Astrid' : 'Save') + '</button>' +
+        '<button class="btn btn-ghost" type="button" data-ls="retired">Retire</button></div></div>';
+    });
+    $('#asBody').innerHTML = html + '</div>';
+    $('#asBody').onclick = async function (ev) {
+      var b = ev.target.closest('[data-ls]');
+      if (!b) return;
+      var card = b.closest('[data-lesson]');
+      b.disabled = true;
+      try {
+        await asPost({ section: 'lesson', id: card.getAttribute('data-lesson'), status: b.getAttribute('data-ls'),
+          question: card.querySelector('[data-q]').value, answer: card.querySelector('[data-a]').value });
+        astridLessons();
+      } catch (e) { alert(e.message); b.disabled = false; }
+    };
+  }
+
+  async function astridReport() {
+    var r = await api('staff-astrid?section=report&days=7');
+    if (!r) return;
+    var t = r.totals || {};
+    var html = '<div class="statgrid">' + stat(t.conversations || 0, 'Conversations') + stat(t.escalated || 0, 'Handed over') +
+      stat(t.drafts_waiting || 0, 'Drafts waiting') + stat(t.leads_created || 0, 'New leads') + '</div>';
+    html += '<p class="small muted">' + esc(Object.keys(t.by_channel || {}).map(function (k) { return (AS_CHANNEL[k] || k) + ' ' + t.by_channel[k]; }).join(' · ')) +
+      (t.median_latency_ms ? ' · median reply ' + (t.median_latency_ms / 1000).toFixed(1) + ' s' : '') + '</p>';
+    var list = function (title, items, line) {
+      return '<h3 class="section-title" style="font-size:1.05rem">' + title + '</h3><div class="card">' +
+        (items && items.length ? items.map(function (x) { return '<p style="margin:6px 0">' + line(x) + '</p>'; }).join('') : '<p class="small muted">Nothing this week.</p>') + '</div>';
+    };
+    html += list('What Astrid got wrong', r.wrong, function (x) { return '<strong>' + esc(x.question) + '</strong><br><span class="small">' + esc(x.action) + (x.by ? ' by ' + esc(x.by) : '') + (x.staff_answer ? ': ' + esc(String(x.staff_answer).slice(0, 220)) : '') + (x.note ? '<br><em>' + esc(x.note) + '</em>' : '') + '</span>'; });
+    html += list('Gaps in her knowledge', r.gaps, function (x) { return esc(x.question) + (x.count > 1 ? ' <span class="pill">' + x.count + '×</span>' : ''); });
+    html += list('Handovers', Object.keys(r.handovers || {}).map(function (k) { return [k, r.handovers[k]]; }), function (x) { return esc(AS_CAT[x[0]] || x[0]) + ': ' + x[1]; });
+    html += list('What people asked about', Object.keys(r.topics || {}).map(function (k) { return { topic: k, count: r.topics[k] }; }), function (x) { return esc(x.topic) + ': ' + x.count; });
+    $('#asBody').innerHTML = html;
+  }
+
+  async function astridSettings() {
+    var d = await api('staff-astrid?section=settings');
+    if (!d) return;
+    var labels = { off: 'Off', suggest: 'Drafts for approval', auto: 'Auto-send', live: 'Live' };
+    var html = '<div class="card"><h3>Channels</h3><p class="small muted">Website chat answers visitors directly. WhatsApp and email stay on drafts for approval until Marius switches a channel to auto-send.</p>';
+    ['web', 'whatsapp', 'email'].forEach(function (ch) {
+      var m = (d.modes || {})[ch] || 'off';
+      html += '<div class="between" style="margin:8px 0"><strong>' + esc(AS_CHANNEL[ch]) + '</strong><span><span class="pill ' + (m === 'auto' || m === 'live' ? 'ok' : m === 'suggest' ? 'warn' : '') + '">' + esc(labels[m] || m) + '</span>' +
+        (d.owner ? ' <select class="field" data-mode="' + ch + '" style="width:auto;padding:6px 8px;font-size:14px">' + (ch === 'web' ? ['live', 'off'] : ['off', 'suggest', 'auto']).map(function (o) {
+          return '<option value="' + o + '"' + (o === m ? ' selected' : '') + '>' + labels[o] + '</option>';
+        }).join('') + '</select>' : '') + '</span></div>';
+    });
+    html += '</div>';
+    if (d.test_mode) html += '<div class="card"><h3>WhatsApp test mode</h3><p class="small">' + (d.test_mode.enabled ? 'On' : 'Off') + '. Staff (' + esc((d.test_mode.allow_names || []).join(', ')) +
+      ') who text the Hub line starting with "astrid" get Astrid\'s reply. Client drafts: ' + (d.test_mode.client_suggest ? 'on' : 'off') + '.</p></div>';
+    var es = d.email_sync || {};
+    html += '<div class="card"><h3>hello@ email</h3><p class="small">Sync: <strong>' + esc(es.mode || 'off') + '</strong>' + (es.last_run ? ' · last run ' + esc(fmt(es.last_run)) : '') + '</p>' +
+      (es.last_summary ? '<p class="small muted">' + esc(JSON.stringify(es.last_summary)) + '</p>' : '') +
+      (es.mode !== 'off' ? '<button class="btn btn-sage" type="button" id="asSync">Sync hello@ now</button>' : '<p class="small muted">Turned off on this deploy (HELLO_MAIL_SYNC).</p>') + '</div>';
+    if ((d.mode_log || []).length) html += '<p class="small muted">Changes: ' + d.mode_log.slice(-5).reverse().map(function (x) { return esc(x.channel + ' ' + (x.from || '-') + ' → ' + x.to + ' by ' + x.by + ', ' + fmt(x.at)); }).join('; ') + '</p>';
+    $('#asBody').innerHTML = html;
+    var sync = $('#asSync');
+    if (sync) sync.onclick = async function () {
+      sync.disabled = true; sync.textContent = 'Syncing…';
+      try { var r = await asPost({ section: 'sync' }); alert('Synced: ' + JSON.stringify(r.summary || r)); astridSettings(); } catch (e) { alert(e.message); sync.disabled = false; sync.textContent = 'Sync hello@ now'; }
+    };
+    $('#asBody').querySelectorAll('[data-mode]').forEach(function (sel) {
+      sel.onchange = async function () {
+        var body = { section: 'mode', channel: sel.getAttribute('data-mode'), mode: sel.value };
+        if (sel.value === 'auto') {
+          var typed = prompt('Astrid will send replies to clients on ' + AS_CHANNEL[body.channel] + ' without anyone approving them. Type AUTO to confirm.');
+          if (typed !== 'AUTO') return astridSettings();
+          body.confirm = 'AUTO';
+        }
+        try { await asPost(body); } catch (e) { alert(e.message); }
+        astridSettings();
+      };
+    });
   }
 
   function renderMarketing(d) {

@@ -59,7 +59,8 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
   assert.equal(foreign.status, 403);
   assert.equal(mod.replyAddsUnlistedFact('It includes printing credits and dedicated Wi-Fi.', '2-seater R8,100'), true);
   assert.equal(mod.replyAddsUnlistedFact('Dedicated Wi-Fi is included.', 'Dedicated Wi-Fi in the office'), false);
-  assert.equal(mod.replyHasStrayLink('Book at https://members.villagehub.co.za/', 'https://www.villagehub.co.za/pricing'), true);
+  assert.equal(mod.replyHasStrayLink('Book at https://members.villagehub.co.za/', 'https://www.villagehub.co.za/pricing'), false);
+  assert.equal(mod.replyHasStrayLink('Book at https://evil.example/x', 'https://www.villagehub.co.za/pricing'), true);
   assert.equal(mod.replyHasStrayLink('Book at https://www.villagehub.co.za/pricing', 'https://www.villagehub.co.za/pricing'), false);
   assert.equal(mod.originAllowed('https://deploy-preview-57--starlit-entremet-8f4ab1.netlify.app'), true);
   assert.equal(mod.originAllowed('https://not-the-site.netlify.app'), false);

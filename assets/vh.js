@@ -1080,7 +1080,7 @@
     if (d.getElementById('vh-astrid') || d.querySelector('script[src*="vh-astrid.js"]')) return;
     if (location.pathname.indexOf('/admin') === 0 || location.pathname.indexOf('/ads-dashboard') === 0) return;
     var s = d.createElement('script');
-    s.src = '/assets/vh-astrid.js?v=2';
+    s.src = '/assets/vh-astrid.js?v=3';
     s.defer = true;
     d.body.appendChild(s);
   }
