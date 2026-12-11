@@ -1,4 +1,4 @@
-// astrid-log v6 (11 Dec 2026). Backend for Astrid, the Village Hub's AI assistant.
+// astrid-log v7 (+ live Spacebring read-only prices/availability, 11 Dec 2026). Based on v6 (11 Dec 2026). Backend for Astrid, the Village Hub's AI assistant.
 // Called server-to-server by the Netlify Astrid functions (Netlify AI Gateway does the model call).
 // Auth: header x-astrid-secret == ASTRID_LOG_SECRET (env) or Vault astrid_log_secret.
 // Never sends anything to clients. Escalations email the active team-alert recipients (wa_team_members).
@@ -150,6 +150,115 @@ async function recentHistory(person: Person) {
   return (data ?? []).filter((m: any) => m.status !== "automated").slice(0, 6).reverse().map((m: any) => ({ at: m.at, channel: m.channel, direction: m.direction, body: String(m.body ?? "").replace(/\s+/g, " ").slice(0, 280) }));
 }
 
+
+// ---- Live Spacebring (READ-ONLY) -------------------------------------------------------------
+// GET /plans/v1 and /resources/v1 plus POST /resources/v1/{id}/availability (a read check, no booking).
+// Uses the existing SPACEBRING_CLIENT_ID/SECRET function secrets. Public prices and yes/no availability
+// only: never customers, bookings, invoices or coupons. Cached ~12 min in memory; last good copy is kept
+// in assistant_kb (slug live-spacebring-prices) as fallback.
+const SB_BASE = "https://api.spacebring.com";
+const SB_LOCATION = Deno.env.get("SPACEBRING_LOCATION_REF") || "e54f9f0c-df10-4943-aadc-fd378c74bd11";
+const LIVE_TTL_MS = 12 * 60 * 1000;
+const PUBLIC_ROOMS: Record<string, { id: string; name: string }> = {
+  boardroom: { id: "4df41e21-761b-4d05-88e8-6b698a980a0a", name: "Village Boardroom" },
+  chamber: { id: "5fe3771b", name: "Village Chamber" },
+  office2: { id: "825443dc-1758-4044-902a-d90a5a47a635", name: "Small office (2-seater)" },
+  office4: { id: "5c6e56a4-bdac-42b6-9db2-1a622068ff9f", name: "Small office (3-4 seater)" },
+};
+let liveCache: { at: number; text: string; items: any[] } | null = null;
+
+function sbAuth(): string | null {
+  const id = (Deno.env.get("SPACEBRING_CLIENT_ID") || "").trim();
+  const sec = (Deno.env.get("SPACEBRING_CLIENT_SECRET") || "").trim();
+  return id && sec ? `Basic ${btoa(`${id}:${sec}`)}` : null;
+}
+async function sbFetch(path: string, init: RequestInit = {}, ms = 6000): Promise<any> {
+  const auth = sbAuth();
+  if (!auth) throw new Error("spacebring credentials not set");
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(SB_BASE + path, { ...init, signal: ctl.signal, headers: { authorization: auth, accept: "application/json", "content-type": "application/json" } });
+    if (!r.ok) throw new Error(`spacebring ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function sbPages(path: string, key: string): Promise<any[]> {
+  const out: any[] = []; let next = "";
+  for (let i = 0; i < 6; i++) {
+    const q = new URLSearchParams({ locationRef: SB_LOCATION, limit: "100" }); if (next) q.set("nextPageToken", next);
+    const j = await sbFetch(`${path}?${q}`);
+    out.push(...(j[key] ?? [])); next = j.nextPageToken || ""; if (!next) break;
+  }
+  return out;
+}
+const zar = (n: number) => "R" + (Math.round(n * 100) / 100).toLocaleString("en-ZA", { minimumFractionDigits: Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 }).replace(/\u00a0/g, ",").replace(/\s/g, ",");
+const incl = (n: number) => Math.round(n * 1.15 * 100) / 100;
+
+async function buildLive() {
+  const [plans, resources] = await Promise.all([sbPages("/plans/v1", "plans"), sbPages("/resources/v1", "resources")]);
+  const lines: string[] = []; const items: any[] = [];
+  const priceLine = (title: string, excl: number, unit: string, student = false) => {
+    const e = Math.round(excl * 100) / 100;
+    items.push({ title, excl: e, incl: incl(e), unit });
+    lines.push(`- ${title}: ${zar(e)} excl VAT (${zar(incl(e))} incl VAT) ${unit}`);
+  };
+  for (const p of plans) {
+    if (!p.title || /^archived/i.test(p.title) || !(p.price > 0)) continue;
+    const unit = p.period === "threeMonths" ? "for the season" : "per month";
+    const t = String(p.title).replace(/\s*\((student)\)/i, " (student)");
+    if (/student|exam pass|night owl|all-access|5-day/i.test(t)) {
+      const inc = Math.round(p.price * 1.15);
+      items.push({ title: t, excl: p.price, incl: inc, unit });
+      lines.push(`- ${t}: ${zar(inc)} incl VAT ${unit} (student prices are quoted including VAT)`);
+    } else priceLine(t, p.price, unit);
+  }
+  for (const r of resources) {
+    const m = r.money; if (!m?.enabled || !Array.isArray(m.tiers) || r.archived) continue;
+    const ty = r.type;
+    if (!["room", "hotDesk", "equipment"].includes(ty)) continue;
+    let title = String(r.title || "").replace(/^[^\w(]+/u, "").replace(/^R[\d,]+\s*\/\s*[A-Za-z ]+-\s*/, "").replace(/\s*-\s*R[\d,]+\s*\/.*$/, "").trim();
+    if (title === title.toUpperCase()) title = title.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    // lockers/equipment: only the nomad day locker is a clear per-day price; others are member/monthly items
+    if (ty === "equipment" && !/nomad locker/i.test(title)) continue;
+    const tiers = m.tiers;
+    if (tiers.length === 1 && tiers[0].unitAmount > 0) priceLine(title, tiers[0].unitAmount, "per hour");
+    else if (tiers.length === 1 && tiers[0].flatAmount > 0) priceLine(title, tiers[0].flatAmount, "per day");
+    else if (ty === "hotDesk") {
+      const flat = tiers.find((x: any) => x.flatAmount > 0);
+      if (flat) priceLine(title, flat.flatAmount, `half day (from ${flat.from} minutes up to about 5 hours; hourly rate R${tiers[0].unitAmount} applies before that)`);
+    }
+  }
+  const text = "LIVE PRICES FROM SPACEBRING (read " + new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC). These are the current booking-system prices; prefer them over older numbers. Hub prices exclude 15% VAT unless stated.\n" + lines.join("\n") +
+    "\nPrivate office rates and availability are not in the booking system: use the knowledge-base office prices and offer a tour. Member offer prices (50% off desks, 30% off 5-day and 10-day passes, for new members until 31 December 2026) are in the knowledge base.";
+  return { at: Date.now(), text, items };
+}
+async function liveSpacebring(): Promise<{ text: string; items: any[]; cached: boolean; fallback: boolean } | null> {
+  if (liveCache && Date.now() - liveCache.at < LIVE_TTL_MS) return { ...liveCache, cached: true, fallback: false };
+  try {
+    liveCache = await buildLive();
+    // keep last good copy as a knowledge-base fallback
+    await sb.from("assistant_kb").upsert({ slug: "live-spacebring-prices", category: "price", title: "Live Spacebring prices (auto)", url: "https://members.villagehub.co.za/",
+      content: liveCache.text, priority: 200, active: true, source: "Spacebring API (auto-refresh)", updated_at: new Date().toISOString() }, { onConflict: "slug" });
+    return { ...liveCache, cached: false, fallback: false };
+  } catch (e) {
+    console.error("astrid live spacebring", String(e).slice(0, 150));
+    return null;
+  }
+}
+async function liveAvailability(b: any) {
+  const room = PUBLIC_ROOMS[String(b.room || "").toLowerCase()];
+  if (!room) return json({ ok: false, error: "room must be boardroom|chamber|office2|office4" }, 400);
+  const st = Date.parse(b.start), en = Date.parse(b.end);
+  if (!Number.isFinite(st) || !Number.isFinite(en) || en <= st || en - st > 12 * 3600e3) return json({ ok: false, error: "start/end ISO with offset, end after start, max 12h" }, 400);
+  let id = room.id;
+  if (id.length < 36) { // resolve short id prefix from the live resource list
+    const rs = await sbPages("/resources/v1", "resources"); id = rs.find((r: any) => String(r.id).startsWith(room.id))?.id ?? "";
+    if (!id) return json({ ok: false, error: "room not found" }, 404);
+  }
+  const j = await sbFetch(`/resources/v1/${id}/availability`, { method: "POST", body: JSON.stringify({ startDate: new Date(st).toISOString(), endDate: new Date(en).toISOString(), quantity: 1 }) }, 6000);
+  return json({ ok: true, room: room.name, available: j.available === true, reason: j.available ? null : (j.message || j.code || "not available"), checked_at: new Date().toISOString() });
+}
+
 async function context(b: any) {
   const cfg = (await setting("astrid_config")) ?? {};
   const name = cfg.assistant_name ?? "Astrid";
@@ -164,6 +273,9 @@ async function context(b: any) {
       sb.from("assistant_lessons").select("question,answer,tags,reviewed_at").eq("status", "reviewed").not("answer", "is", null).order("reviewed_at", { ascending: false }).limit(200),
     ]);
     kb = k.data ?? []; lessons = l.data ?? [];
+    // Live Spacebring prices: refreshed copy first; stored snapshot (already in kb) is the fallback.
+    const lv = await liveSpacebring();
+    if (lv) { kb = kb.filter((x: any) => x.slug !== "live-spacebring-prices"); kb.unshift({ slug: "live-spacebring-prices", category: "price", title: "Live Spacebring prices", url: "https://members.villagehub.co.za/", content: lv.text, priority: 200 }); }
   }
   let history: any[] = [];
   let conversation_id: string | null = null;
@@ -190,7 +302,7 @@ async function context(b: any) {
     if (!person.verified) { person.first_name = null; person.member_since = null; person.last_seen = null; person.open_lead = null; }
   } catch (e) { console.error("astrid person", String(e).slice(0, 200)); }
   return {
-    ok: true, version: 6, assistant_name: name, intro, modes: cfg.modes ?? { web: "live", whatsapp: "off", email: "off" },
+    ok: true, version: 7, assistant_name: name, intro, modes: cfg.modes ?? { web: "live", whatsapp: "off", email: "off" },
     business_hours: "Mon-Fri 08:00-17:00 SAST", rules: RULES.map((r) => r.replace("{intro}", intro)),
     ...(light ? {} : { kb, lessons }), conversation_id, history, person,
   };
@@ -408,6 +520,8 @@ Deno.serve(async (req) => {
   let b: any; try { b = await req.json(); } catch { return json({ ok: false, error: "invalid JSON" }, 400); }
   try {
     if (b.action === "context") return json(await context(b));
+    if (b.action === "live_prices") { const lv = await liveSpacebring(); return json(lv ? { ok: true, cached: lv.cached, text: lv.text, items: lv.items } : { ok: false, error: "spacebring unavailable" }, lv ? 200 : 502); }
+    if (b.action === "live_availability") return await liveAvailability(b);
     if (b.action === "log_turn") return await logTurn(b);
     if (b.action === "review") return await review(b);
     return json({ ok: false, error: "action must be context|log_turn|review" }, 400);

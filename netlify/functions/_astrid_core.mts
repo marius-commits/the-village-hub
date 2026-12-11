@@ -284,6 +284,8 @@ export function replyLooksComplete(reply: string): boolean {
   if (t.length < 2) return false;
   const last = t.split("\n").filter((l) => l.trim()).slice(-1)[0].trim();
   if (/https?:\/\/\S+$/.test(last)) return true;
+  // A reply that ends on her own sign-off line ("Astrid, the Village Hub's AI assistant") is complete even without a full stop.
+  if (/^astrid\b.*(?:assistant|assistent)$/i.test(last)) return true;
   if (/^[-•]\s/.test(last) && last.length > 3) return true;
   return /[.!?:)"'”’…]$|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]$/u.test(last);
 }
