@@ -171,11 +171,48 @@ function nextWeekday(date) {
   for (let i = 0; i < 4 && [0, 6].includes(D.weekday(d)); i++) d = addDays(d, 1);
   return d;
 }
-// Next day the coworking floor is open (skips weekends and public holidays).
-function nextOpenDay(date) {
+// South African public holidays (Public Holidays Act): fixed dates, Good Friday and Family Day
+// from Easter, and a holiday on a Sunday moves to the Monday. Astrid treats these like weekends.
+const FIXED_HOLIDAYS = {
+  '01-01': "New Year's Day", '03-21': 'Human Rights Day', '04-27': 'Freedom Day', '05-01': "Workers' Day",
+  '06-16': 'Youth Day', '08-09': "National Women's Day", '09-24': 'Heritage Day', '12-16': 'Day of Reconciliation',
+  '12-25': 'Christmas Day', '12-26': 'Day of Goodwill',
+};
+function easterSunday(y) { // anonymous Gregorian algorithm
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${y}-${pad(month)}-${pad(day)}`;
+}
+function publicHoliday(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return null;
+  const y = Number(date.slice(0, 4));
+  const easter = easterSunday(y);
+  if (date === addDays(easter, -2)) return 'Good Friday';
+  if (date === addDays(easter, 1)) return 'Family Day';
+  const fixed = FIXED_HOLIDAYS[date.slice(5)];
+  if (fixed) return fixed;
+  // Sunday holiday -> the Monday is off too.
+  const yesterday = addDays(date, -1);
+  if (D.weekday(date) === 1 && FIXED_HOLIDAYS[yesterday.slice(5)]) return FIXED_HOLIDAYS[yesterday.slice(5)] + ' (observed)';
+  return null;
+}
+// Open for Astrid: the booking engine's own rules, plus public holidays.
+function deskOpen(date) { return D.isOpenDay(date) && !publicHoliday(date); }
+function roomOpen(date) { const w = D.weekday(date); return w >= 1 && w <= 5 && !B.isClosedDate(date) && !publicHoliday(date); }
+function nextOpen(date, open) {
   let d = addDays(date, 1);
-  for (let i = 0; i < 10 && !D.isOpenDay(d); i++) d = addDays(d, 1);
+  for (let i = 0; i < 40 && !open(d); i++) d = addDays(d, 1);
   return d;
+}
+// Next day the coworking floor is open (skips weekends and public holidays).
+function nextOpenDay(date) { return nextOpen(date, deskOpen); }
+function whyClosed(date, what) {
+  const hol = publicHoliday(date);
+  if (hol) return `${dayText(date)} is a public holiday (${hol}), so the ${what} closed.`;
+  if ([0, 6].includes(D.weekday(date))) return `${dayText(date)} is a weekend day, so the ${what} closed.`;
+  return `${dayText(date)}: the ${what} closed that day.`;
 }
 
 // Free windows between open and close, after removing busy intervals.
@@ -204,18 +241,17 @@ function withTimeout(promise, ms) {
 
 async function boardroomBlock(date, now, io, want) {
   if (date < B.sastDate(now)) return null;
-  let result = await BA.busy(date, io.boardroom());
-  let view = BA.dayView(date, result, now);
   const lines = [];
   let day = date;
-  if (!view.bookable_online) {
-    lines.push(`${dayText(date)}: the boardrooms are not bookable online (weekend or closed day). Saturday corporate events can be arranged with the team.`);
-    day = nextWeekday(date);
-    result = await BA.busy(day, io.boardroom());
-    view = BA.dayView(day, result, now);
-    if (!view.bookable_online) return { product: 'boardroom', date, live: result.live, text: lines.join('\n'), actions: [] };
-    lines.push(`Next bookable day instead:`);
+  // A closed day (weekend, public holiday, holiday closure) needs no calendar read.
+  if (!roomOpen(date)) {
+    lines.push(whyClosed(date, 'boardrooms are') + (B.isClosedDate(date) && !publicHoliday(date) && ![0, 6].includes(D.weekday(date)) ? ' (' + B.closedMessage().split('.')[0] + ').' : ''));
+    day = nextOpen(date, roomOpen);
+    lines.push('Next bookable day instead:');
   }
+  const result = await BA.busy(day, io.boardroom());
+  const view = BA.dayView(day, result, now);
+  if (!view.bookable_online) return { product: 'boardroom', date, live: result.live, text: lines.join('\n'), actions: [] };
   const link = `${SITE}/book-boardroom?date=${day}`;
   lines.push(`Boardrooms on ${dayText(day)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`);
   const from = Math.max(B.OPEN_MIN, view.earliest_minutes || 0);
@@ -238,7 +274,7 @@ async function boardroomBlock(date, now, io, want) {
 }
 
 function closedLine(date) {
-  return `${dayText(date)}: the coworking floor is closed (weekend or public holiday). Desks are open Monday to Friday, 08:00-17:00.`;
+  return whyClosed(date, 'coworking floor is') + ' Desks are open Monday to Friday, 08:00-17:00, except public holidays.';
 }
 
 async function deskBlock(date, now, io) {
@@ -246,7 +282,7 @@ async function deskBlock(date, now, io) {
   const lines = [];
   let day = date;
   // A closed day needs no calendar read: go straight to the next open day.
-  if (!D.isOpenDay(date)) {
+  if (!deskOpen(date)) {
     lines.push(closedLine(date));
     day = nextOpenDay(date);
     lines.push('Next open day instead:');
@@ -278,13 +314,13 @@ async function lookup(text, now = new Date(), io, opts = {}) {
     return await withTimeout(run, opts.timeoutMs || (product === 'desk' ? DESK_TIMEOUT_MS : LOOKUP_TIMEOUT_MS));
   } catch (err) {
     console.error('astrid live lookup failed:', String(err && err.message || err).slice(0, 160));
-    const closed = product === 'desk' && !D.isOpenDay(date);
-    const day = closed ? nextOpenDay(date) : date;
+    const closed = product === 'desk' ? !deskOpen(date) : !roomOpen(date);
+    const day = closed ? (product === 'desk' ? nextOpenDay(date) : nextOpen(date, roomOpen)) : date;
     const link = product === 'desk' ? `${SITE}/hot-desk-stellenbosch?plan=day&date=${day}#book` : `${SITE}/book-boardroom?date=${day}`;
     return { product, date: day, live: false,
-      text: (closed ? closedLine(date) + '\n' : '') + `Live availability for ${dayText(day)} could not be read just now. Give the booking link for that day (${link}) and offer to have the team confirm.`,
+      text: (closed ? (product === 'desk' ? closedLine(date) : whyClosed(date, 'boardrooms are')) + '\n' : '') + `Live availability for ${dayText(day)} could not be read just now. Give the booking link for that day (${link}) and offer to have the team confirm.`,
       actions: [{ label: (product === 'desk' ? 'See desk times for ' : 'See boardroom times for ') + dayText(day), url: link }] };
   }
 }
 
-module.exports = { withoutGreeting, nextOpenDay, parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };
+module.exports = { publicHoliday, deskOpen, roomOpen, withoutGreeting, nextOpenDay, parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };

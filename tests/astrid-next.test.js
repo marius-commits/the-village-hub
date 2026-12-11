@@ -462,3 +462,161 @@ test('desks on a Saturday: closed, and Monday is read live without reading Satur
   assert.equal(late.date, '2027-01-25');
   assert.match(late.actions[0].url, /date=2027-01-25/);
 });
+
+// ---------- Round 4: self-booking first, one clarifying question, house style, public holidays ----------
+
+const CONTACT_RE = /your name|your email|email address|mobile number|phone number|contact details|company|jou naam|e-posadres|selfoonnommer|maatskappy/i;
+const DEC15 = new Date('2026-12-15T08:00:00Z'); // Tuesday 10:00 SAST; 16 Dec is Day of Reconciliation
+
+// A second message in a conversation (Astrid already answered once): the old rule asked for
+// details at this point. The log service is faked so the history comes back.
+async function laterTurn(core, message, { now = NOW, model = null } = {}) {
+  const saved = { secret: process.env.ASTRID_LOG_SECRET, base: process.env.ANTHROPIC_BASE_URL, key: process.env.ANTHROPIC_API_KEY, fetch: global.fetch };
+  process.env.ASTRID_LOG_SECRET = 'test-secret-not-real';
+  delete process.env.ANTHROPIC_BASE_URL; delete process.env.ANTHROPIC_API_KEY;
+  global.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const payload = body.action === 'context'
+      ? { kb: [], history: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: "Hi, I'm Astrid. What can I help you with today?" }], person: null, conversation_id: 'c-test' }
+      : { ok: true };
+    return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  if (model) core.setModelForTests(model);
+  try {
+    const r = await core.runTurn({ channel: 'web', externalRef: 'later-' + Math.random(), message, contact: { name: '', email: '', phone: '' }, isTest: true, now, introShown: true });
+    return r.turn;
+  } finally {
+    core.setModelForTests(null);
+    global.fetch = saved.fetch;
+    for (const [k, env] of [['secret', 'ASTRID_LOG_SECRET'], ['base', 'ANTHROPIC_BASE_URL'], ['key', 'ANTHROPIC_API_KEY']]) {
+      if (saved[k] == null) delete process.env[env]; else process.env[env] = saved[k];
+    }
+  }
+}
+function styleOk(reply) {
+  assert.doesNotMatch(reply, /guess|raai/i, 'never "I don\'t want to guess"');
+  assert.doesNotMatch(reply, /\/pricing/, 'never links /pricing');
+  assert.doesNotMatch(reply, /I hope this helps|do not hesitate|as an AI/i, 'no corporate filler');
+}
+
+test('after a full answer with a booking link she never asks for contact details', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const fri = new Date('2027-01-22T08:00:00Z');
+  const cases = [
+    ['Do you have desks tomorrow?', fri, /hot-desk-stellenbosch\?plan=day&date=2027-01-25/],           // weekend path
+    ['Any desks free tomorrow?', DEC15, /hot-desk-stellenbosch\?plan=day&date=2026-12-17/],            // public holiday path
+    ['Is a desk free tomorrow? I want to book a day pass', NOW, /hot-desk-stellenbosch\?plan=day&date=2027-01-20/],
+    ['I want to book the boardroom tomorrow 10-12', NOW, /book-boardroom\?date=2027-01-20/],
+    ['I want a private office for 4 people', NOW, /private-offices-stellenbosch/],
+    ['I want to sign up for a virtual office', NOW, /virtual-office-stellenbosch/],
+  ];
+  for (const [message, now, link] of cases) {
+    core.setLiveIo({ ...deskIo(), desk: () => ({ ...deskIo().desk(), now: () => now }), boardroom: () => ({ ...deskIo().boardroom(), now: () => now }) });
+    const turn = await laterTurn(core, message, { now });
+    assert.match(turn.reply, link, message + ': links the right page');
+    assert.doesNotMatch(turn.reply, CONTACT_RE, message + ': no contact ask');
+    assert.equal(turn.escalate, false, message);
+    styleOk(turn.reply);
+  }
+  // The model asking on its own is trimmed too, and the rest of the reply is kept.
+  core.setLiveIo(false);
+  const chatty = await laterTurn(core, 'How much is a day pass?', { model: scripted("Hi!\n\nA day pass is R287.50 incl VAT.\n\nBook it here:\nhttps://www.villagehub.co.za/hot-desk-stellenbosch\n\nMay I have your name, company and email so the team can follow up?\n---ASTRID---\n{\"confidence\":0.9,\"escalate\":false,\"buying\":true}") });
+  assert.match(chatty.reply, /R287\.50 incl VAT/);
+  assert.match(chatty.reply, /hot-desk-stellenbosch/);
+  assert.doesNotMatch(chatty.reply, CONTACT_RE);
+});
+
+test('contact details are asked for only when a person must follow up: a tour, a quote, a handover', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const tour = await laterTurn(core, 'Can I book a tour of the private offices?');
+  assert.match(tour.reply, /may I have your name/i);
+  const quote = await laterTurn(core, 'Please send me a custom quote for 12 people');
+  assert.equal(quote.escalate, true);
+  assert.match(quote.reply, /may I have your name/i);
+  const person = await laterTurn(core, 'Can I speak to a real person?');
+  assert.equal(person.escalate, true);
+  assert.match(person.reply, /may I have your name/i);
+  styleOk(person.reply);
+});
+
+test('a vague question gets one short, friendly question, then the right page', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const vague of ['I need a space', 'what do you offer?', 'We are looking for a place to work', 'Hi, what do you have?', 'Ek soek n plek']) {
+    const turn = await laterTurn(core, vague);
+    assert.equal(turn.model, 'small-talk', vague);
+    assert.equal((turn.reply.match(/\?/g) || []).length, 1, vague + ': exactly one question');
+    assert.match(turn.reply, /desk|lessenaar/i, vague);
+    assert.match(turn.reply, /boardroom|raadsaal/i, vague);
+    assert.match(turn.reply, /private office|privaat kantoor/i, vague);
+    assert.match(turn.reply, /virtual office|virtuele kantoor/i, vague);
+    assert.match(turn.reply, /how many|hoeveel/i, vague);
+    assert.doesNotMatch(turn.reply, CONTACT_RE, vague);
+    assert.deepEqual(turn.actions, [], vague);
+    assert.equal(turn.escalate, false, vague);
+    styleOk(turn.reply);
+  }
+  const af = await laterTurn(core, 'Ek soek n plek');
+  assert.equal(af.language, 'af');
+  // The answer to her question goes to the right page.
+  const office = await laterTurn(core, 'A private office for 3 of us');
+  assert.match(office.reply, /private-offices-stellenbosch/);
+  const virtual = await laterTurn(core, 'a virtual office');
+  assert.match(virtual.reply, /virtual-office-stellenbosch/);
+});
+
+test('house style: no "I don\'t want to guess", no /pricing, no filler, on any path', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  assert.equal(core.houseStyle("I don't want to guess on that. The boardroom is R390 excl VAT."), 'The boardroom is R390 excl VAT.');
+  assert.equal(core.houseStyle('Die raadsaal is oop. Ek wil nie daaroor raai nie.'), 'Die raadsaal is oop.');
+  assert.equal(core.houseStyle('Booked! I hope this helps.'), 'Booked!');
+  const guessed = await laterTurn(core, 'How much is a private office?', { model: scripted("Hi!\n\nI don't want to guess the exact figure.\n\nSee https://www.villagehub.co.za/pricing#offices for the rates.\n---ASTRID---\n{\"confidence\":0.6,\"escalate\":false}") });
+  styleOk(guessed.reply);
+  assert.match(guessed.reply, /private-offices-stellenbosch/);
+  for (const m of ['Hi', 'Can you help?', 'What is a virtual office?', 'Tell me about parking', 'How much is the boardroom?', 'Do you have offices?']) {
+    styleOk((await laterTurn(core, m)).reply);
+  }
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../netlify/functions/_astrid_core.mts'), 'utf8');
+  assert.doesNotMatch(src.slice(src.indexOf('const T = {'), src.indexOf('function list(items')), /guess|raai/i, 'no canned reply says it');
+});
+
+test('SA public holidays are treated like weekends, with the next open weekday live', async () => {
+  assert.equal(Live.publicHoliday('2026-12-16'), 'Day of Reconciliation');
+  assert.equal(Live.publicHoliday('2026-12-25'), 'Christmas Day');
+  assert.equal(Live.publicHoliday('2027-03-26'), 'Good Friday');
+  assert.equal(Live.publicHoliday('2027-03-29'), 'Family Day');
+  assert.equal(Live.publicHoliday('2027-03-22'), 'Human Rights Day (observed)', 'Sunday 21 March moves to Monday');
+  assert.equal(Live.publicHoliday('2026-12-17'), null);
+  assert.equal(Live.deskOpen('2026-12-16'), false);
+  assert.equal(Live.nextOpenDay('2026-12-15'), '2026-12-17');
+  assert.equal(Live.nextOpenDay('2026-12-24'), '2026-12-28', 'skips Christmas, Goodwill and the weekend');
+
+  const asked = [];
+  const io = {
+    desk: () => ({ spacebringReady: () => true, now: () => DEC15, select: async () => [], getResource: async () => ({}),
+      listBookings: async ({ from }) => { asked.push(from.slice(0, 10)); return []; } }),
+    boardroom: () => ({ spacebringReady: () => true, now: () => DEC15, select: async () => [],
+      listBookings: async ({ from }) => { asked.push(from.slice(0, 10)); return []; } }),
+  };
+  const desk = await Live.lookup('Any desks tomorrow?', DEC15, io);
+  assert.match(desk.text, /public holiday \(Day of Reconciliation\)/);
+  assert.match(desk.text, /Hot desks on Thursday/);
+  assert.match(desk.text, /Seats still free for the full day: \d+ of \d+/);
+  assert.equal(desk.date, '2026-12-17');
+  assert.equal(desk.live, true);
+  assert.ok(asked.every((d) => d >= '2026-12-16'), 'the holiday itself is not read (SAST midnight is 22:00 UTC the day before)');
+
+  asked.length = 0;
+  const room = await Live.lookup('Is the boardroom free on 16 December?', DEC15, io);
+  assert.match(room.text, /public holiday \(Day of Reconciliation\)/);
+  assert.match(room.text, /Boardrooms on Thursday/);
+  assert.equal(room.date, '2026-12-17');
+  assert.equal(room.actions[0].url, 'https://www.villagehub.co.za/book-boardroom?date=2026-12-17');
+
+  // Christmas: boardrooms are closed 19 Dec - 3 Jan, so the next bookable day is Monday 4 January.
+  const xmas = await Live.lookup('boardroom on 25 December', DEC15, io);
+  assert.match(xmas.text, /Christmas Day/);
+  assert.equal(xmas.date, '2027-01-04');
+});

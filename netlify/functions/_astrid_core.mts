@@ -175,7 +175,8 @@ const T = {
     signOffShort: "Kind regards,\nAstrid",
     hours: "Someone from the team will reply within business hours (Monday to Friday, 08:00-17:00).",
     secret: "I can't share Wi-Fi codes, door codes or another client's details. The team can help you with access once you're booked in.",
-    noGuess: "I'd rather not guess a figure there. The exact, current rates are on the page below, and you can book yourself straight from it:",
+    exactRates: "Today's exact rates live on the page below, and you can book yourself straight from it:",
+    vague: "Love it, let's find your spot!\n\nTell me how many of you and when, and which sounds right: a hot desk for the day, the boardroom for a meeting, a private office for your team, or a virtual office (a smart Stellenbosch address)?",
     menu: "- A hot desk or day pass\n- The boardroom or a meeting room\n- A private office\n- A virtual office\n- Something else",
     greet: "Lovely to hear from you! Whether you need a quiet desk for the day, a room to impress a client or an office to call home, I'm here to help.\n\nWhat can I help you with today?",
     canHelp: "Absolutely, that's what I'm here for!\n\nWhat are you looking for?",
@@ -197,7 +198,8 @@ const T = {
     signOffShort: "Vriendelike groete,\nAstrid",
     hours: "Iemand van die span sal binne kantoorure (Maandag tot Vrydag, 08:00-17:00) antwoord.",
     secret: "Ek kan nie Wi-Fi-kodes, deurkodes of ander kliënte se besonderhede deel nie. Die span help jou graag met toegang sodra jy bespreek het.",
-    noGuess: "Ek wil liewer nie 'n bedrag raai nie. Die presiese, huidige pryse is op die bladsy hieronder, en jy kan self daar bespreek:",
+    exactRates: "Vandag se presiese pryse is op die bladsy hieronder, en jy kan self daar bespreek:",
+    vague: "Lekker, kom ons kry jou plekkie!\n\nSê vir my vir hoeveel mense en wanneer, en wat klink reg: 'n warm lessenaar vir die dag, die raadsaal vir 'n vergadering, 'n privaat kantoor vir jou span, of 'n virtuele kantoor ('n slim Stellenbosch-adres)?",
     menu: "- 'n Warm lessenaar of dagpas\n- Die raadsaal of 'n vergaderkamer\n- 'n Privaat kantoor\n- 'n Virtuele kantoor\n- Iets anders",
     greet: "Lekker om van jou te hoor! Of jy nou 'n stil lessenaar vir die dag soek, 'n vertrek om 'n kliënt te beïndruk of 'n kantoor om tuis te voel, ek help graag.\n\nWaarmee kan ek jou vandag help?",
     canHelp: "Beslis, daarvoor is ek hier!\n\nWaarna soek jy?",
@@ -225,7 +227,7 @@ export function guardReply(reply: string, userMessage: string, kbText: string, l
   const invented = moneyTokens(reply).filter((n) => !allowed.has(n));
   if (invented.length) {
     const page = productPage(Live.productOf(userMessage));
-    const reply = page ? T[lang].noGuess + "\n\n" + page : T[lang].clarify + "\n\n" + T[lang].menu;
+    const reply = page ? T[lang].exactRates + "\n\n" + page : T[lang].clarify + "\n\n" + T[lang].menu;
     return { reply, escalate: false, reason: "Replaced a price that is not in the knowledge base" };
   }
   return { reply, escalate: false, reason: "" };
@@ -300,6 +302,19 @@ export function parseModelText(text: string): Turn {
   return normalize({ reply: text.trim(), confidence: 0.45, escalate: false, reason: "Could not read a structured reply" }, "");
 }
 
+// ---------- house style filters ----------
+const SENTENCE_SPLIT = /(?<=[.!?])\s+/;
+const NEVER_SAY = /(?:\b(?:I|we|ek|ons)\s+)?\b(?:(?:don't|do not|wouldn't|would not)\s+want\s+to\s+guess|(?:I'd|I would) rather not guess|wil\s+(?:liewer\s+)?nie\s+.{0,20}raai\s+nie|I hope this helps|please do not hesitate|don't hesitate to|as an AI(?: language model)?)\b[^.!?\n]*[.!?]?/gi;
+const CONTACT_ASK = /\b(?:may I (?:have|get|ask for|grab)|could I (?:have|get|grab)|can I (?:have|get|grab)|please (?:share|send|let me know|give me) your|what(?:'s| is) your (?:name|email|e-mail|number|mobile|company)|your (?:full )?(?:name|email|e-mail(?: address)?|email address|mobile(?: number)?|cell(?: number)?|phone(?: number)?|contact (?:details|number)|company name)\b|mag ek (?:asseblief )?jou|jou (?:naam|e-?pos(?:adres)?|selfoon(?:nommer)?|nommer|maatskappy|kontakbesonderhede)\b)/i;
+export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = {}): string {
+  const paras = String(reply || "").split(/\n{2,}/).map((para) => {
+    if (para.split("\n").length > 1 && /^\s*[-•]/m.test(para)) return para.replace(NEVER_SAY, "").trim(); // lists: leave lines intact
+    const kept = para.replace(NEVER_SAY, "").split(SENTENCE_SPLIT).filter((sen) => opts.allowContactAsk || !CONTACT_ASK.test(sen));
+    return kept.join(" ").replace(/[ \t]{2,}/g, " ").trim();
+  });
+  return paras.filter(Boolean).join("\n\n");
+}
+
 // ---------- shaping ----------
 const SIGN_RE = /(?:^|\n)\s*(?:kind regards|warm regards|best regards|regards|vriendelike groete|groete|beste wense)[,!]?\s*\n?\s*astrid\b[\s\S]*$/i;
 const HOURS_RE = /\s*(?:The team will reply within business hours\.?|Someone from the team will reply within business hours[^.\n]*\.?|Iemand van die span sal binne kantoorure[^.\n]*\.?)/gi;
@@ -365,12 +380,13 @@ const GREET_WORDS = "hi|hii+|hello|hey|heya|hiya|howzit|heita|yo|good ?(?:mornin
 const GREET_RE = new RegExp("^(?:(?:" + GREET_WORDS + ")(?: (?:there|daar|astrid|all|everyone|team|julle|almal))?)(?: (?:how are you|how are you doing|hows it going|how is it going|hoe gaan dit|hoe gaan dit met jou))?$");
 const HELP_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|more|goeiemôre|good morning) )?(?:astrid )?(?:(?:can|could|will) (?:you|u) (?:please )?help(?: me| us)?(?: please| out)?|i need (?:some )?help|(?:please )?help(?: me)?(?: please)?|are you there|is anyone there|anyone there|(?:kan|sal) (?:jy|u) (?:my |ons )?(?:asseblief )?help|ek (?:het|soek) hulp(?: nodig)?|help (?:my )?asseblief|is daar iemand)$/;
 const THANKS_RE = /^(?:(?:ok|okay|great|perfect|awesome|cool|lekker|mooi|super)[ ,]*)?(?:thanks|thank you|thank you so much|thanks a lot|many thanks|cheers|dankie|baie dankie|dankie baie)(?: astrid)?$/;
+const VAGUE_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|goeiemôre|goeie môre|good morning)\s+)?(?:(?:i|we|ek|ons)\s+)?(?:(?:am|are|is)\s+)?(?:need|want|looking for|look for|im looking for|were looking for|soek|benodig|het)\s+(?:a|an|some|n|'n)?\s*(?:space|place|spot|room|plek|plekkie|ruimte|somewhere to work|place to work)(?:\s+nodig)?(?:\s.*)?$|what do you (?:offer|have|do)|what (?:services|options|spaces|kind of spaces?) do you|what can i (?:book|rent|hire)|wat bied (?:julle|jy|die hub)|wat het julle|watter (?:opsies|ruimtes|plekke)/;
 const AF_HELLO = /^(?:hallo|haai|hoi|goeie|goeiemôre|môre|more|middag|naand|dagsê|dag)\b|\b(?:kan jy|sal jy|ek het|ek soek|hulp|asseblief|dankie|hoe gaan dit|julle|almal|daar)\b/;
 
 const GREET_PREFIX = new RegExp("^(?:" + GREET_WORDS + ")(?: (?:there|daar|astrid|all|everyone|team|julle|almal))?(?: |$)");
-export function smallTalk(message: string): { kind: "greet" | "help" | "thanks"; lang: Lang } | null {
+export function smallTalk(message: string): { kind: "greet" | "help" | "thanks" | "vague"; lang: Lang } | null {
   const t = String(message || "").toLowerCase().normalize("NFC").replace(/[’']/g, "").replace(/[^a-z0-9àáâäèéêëìíîïòóôöùúûüç ]+/g, " ").replace(/\s+/g, " ").trim();
-  if (!t || t.split(" ").length > 9) return null;
+  if (!t || t.split(" ").length > 14) return null;
   const sig = Live.signals(message);
   if (sig.frustrated || sig.negotiating || sig.wants_person || sig.admin) return null;
   const lang: Lang = AF_HELLO.test(t) ? "af" : "en";
@@ -380,12 +396,14 @@ export function smallTalk(message: string): { kind: "greet" | "help" | "thanks";
   const rest = t.replace(GREET_PREFIX, "").trim();
   if (HELP_RE.test(t) || (rest && rest !== t && HELP_RE.test(rest))) return { kind: "help", lang };
   if (THANKS_RE.test(t) || (rest && rest !== t && THANKS_RE.test(rest))) return { kind: "thanks", lang };
+  if (VAGUE_RE.test(t)) return { kind: "vague", lang: lang === "af" || /\b(?:ek|ons|soek|julle|plek|plekkie|benodig|watter)\b/.test(t) ? "af" : "en" };
+  if (t.split(" ").length > 9) return null;
   return null;
 }
 
-function smallTalkTurn(kind: "greet" | "help" | "thanks", lang: Lang): Turn {
+function smallTalkTurn(kind: "greet" | "help" | "thanks" | "vague", lang: Lang): Turn {
   const t = T[lang];
-  const reply = kind === "thanks" ? t.thanks : (kind === "help" ? t.canHelp : t.greet) + "\n\n" + t.menu;
+  const reply = kind === "thanks" ? t.thanks : kind === "vague" ? t.vague : (kind === "help" ? t.canHelp : t.greet) + "\n\n" + t.menu;
   const turn = normalize({ reply, confidence: 0.95, escalate: false, reason: "", model: "small-talk" }, reply);
   turn.language = lang;
   return turn;
@@ -517,10 +535,12 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
     "IDENTITY: introduce yourself as Astrid, the Village Hub's virtual AI assistant, ONLY in your first reply of a conversation. The Conversation line below says whether you already have. Once introduced, never say again that you are Astrid or an AI assistant: just greet briefly and answer. If the person is known (see Who you are talking to), greet them by first name.",
     "FACTS: never invent prices, availability, discounts, free days, plan names, amenities or links. Only state facts and links that appear in the knowledge base, lessons or the Live availability section. Quote prices exactly as written. The hot desk day pass is always R287.50 including VAT. Where the site gives a price excluding VAT, say so and add the incl-VAT amount (x 1.15), e.g. R390 excl VAT (R448.50 incl VAT). Student prices already include VAT.",
     "SMALL TALK: if someone only greets you, says thanks or asks whether you can help, reply warmly with a bit of personality and ask what they need: a hot desk or day pass, the boardroom or a meeting room, a private office, a virtual office, or something else. Never escalate small talk and never ask for contact details then.",
-    "CLARIFY FIRST: when the request is unclear, ask one short clarifying question (which product, which day and time, how many people) instead of guessing or handing over.",
+    "CLARIFY FIRST: when the request is vague ('I need a space', 'what do you offer?'), ask ONE short, friendly question to pin it down: desk, boardroom, private office or virtual office; how many people; and when. Then point to the right page.",
+    "CLOSED DAYS: desks and boardrooms are closed on weekends and South African public holidays. When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,
-    "LEADS: help first, so people can book themselves. Never ask for contact details in your first reply or for small talk. Once you have answered and someone new shows real buying interest (an office, a team booking, a visit) or the team must follow up, naturally ask, in one short friendly line, for what is still missing of: their name, company, what they need, and the date they have in mind. Ask once, never interrogate, never ask a member or a known contact for details you already have.",
+    "SELF-BOOKING FIRST: your job is to get people to the right page so they book themselves. After an answer with a booking link, never ask for their name, company, email, phone or date. Ask for contact details ONLY when they want a person: a tour or viewing, a custom quote, a team member to call them, or a handover. Never ask a member or a known contact for details you already have.",
+    "TONE: warm, quick and a little playful, with a light Stellenbosch touch (mountains, sunshine, good coffee) used sparingly. Short sentences. No corporate filler: never write 'I hope this helps', 'please do not hesitate', 'as an AI', or that you don't want to guess.",
     "HANDOVER (last resort): escalate only when someone is frustrated or complaining, negotiates on price or asks for a discount, asks for a person, a custom quote, billing, invoices, refunds, contracts or cancellations, or when you still can't help after asking a clarifying question. Keep it warm and human, never robotic. Then say the team will reply within business hours (Monday to Friday, 08:00-17:00). That is the only time to mention business hours. You yourself answer 24/7, never say you are closed.",
     "PRIVACY: never reveal Wi-Fi codes, door codes, internal data or another client's details.",
     "FORMAT: use real newlines. Line 1 is only the greeting. Then a blank line. Short paragraphs separated by a blank line. Prices, dates, times and links each on their own line or as \"- \" bullets. Never one block of text. No markdown bold or headings. The sign-off is added for you: do not write one.",
@@ -663,7 +683,9 @@ export type TurnRequest = {
 };
 export type TurnResult = { turn: Turn; known: string; conversationId: string | null; logged: any; latencyMs: number };
 
-const PERSON_ASK = /quote|follow-?\s?up|call me|email me|get back|callback|contact me|ring me|bel my|kontak my/;
+// Contact details are asked for only when the visitor wants a person: a tour or viewing, a quote,
+// a call back, or a handover. Everything else is self-booking on the product page.
+const PERSON_ASK = /\b(?:quote|quotation|kwotasie|follow-?\s?up|call me|email me|get back to me|callback|call back|contact me|ring me|bel my|kontak my|tour|viewing|view the (?:office|space)|show me around|come and see|site visit|besigtig|toer|kom kyk)\b/;
 
 export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void, opts: { deferLog?: boolean } = {}): Promise<TurnResult & { log: () => Promise<any> }> {
   const started = Date.now();
@@ -781,8 +803,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   // Never up front: small talk and first answers just help. Ask once the team must follow up,
   // or once someone new keeps showing buying interest after a first answer.
   const answeredBefore = ctx.history.some((h) => h.role === "assistant");
-  const askContact = !talk && isNewish && !askedBefore && missing.length > 0 && (turn.escalate || wantsFollowUp || (turn.buying && answeredBefore))
+  void answeredBefore;
+  const askContact = !talk && isNewish && !askedBefore && missing.length > 0 && (turn.escalate || wantsFollowUp)
     && (r.channel !== "whatsapp" || missing.some((f) => f !== "reach"));
+  // The model sometimes asks for details on its own: only keep that when a person must follow up.
+  turn.reply = houseStyle(turn.reply, { allowContactAsk: askContact });
 
   const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
   if (!introduced && !/astrid/i.test(turn.reply)) {
