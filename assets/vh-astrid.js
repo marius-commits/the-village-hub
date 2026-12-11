@@ -23,19 +23,25 @@
   var css = d.createElement('style');
   css.id = 'vh-astrid-css';
   css.textContent = [
-    '.vh-astrid{position:fixed;z-index:880;right:1.25rem;bottom:6.25rem;font-family:Inter,system-ui,sans-serif;color:#1F1D1A}',
-    'body.vh-promo-on .vh-astrid{bottom:10.25rem}',
-    '@media(max-width:640px){body.vh-promo-on .vh-astrid{bottom:8.75rem}}',
-    '.vh-astrid__btn{position:relative;width:58px;height:58px;border-radius:999px;border:0;cursor:pointer;background:#6B4423;color:#F8F1E5;box-shadow:0 16px 30px -16px rgba(31,29,26,.7);display:flex;align-items:center;justify-content:center;transition:transform .2s}',
-    '.vh-astrid__btn:hover{transform:translateY(-2px)}',
+    '.vh-astrid{--ab:7.25rem;position:fixed;z-index:880;right:1.25rem;bottom:var(--ab);font-family:Inter,system-ui,sans-serif;color:#1F1D1A}',
+    'body.vh-promo-on .vh-astrid{--ab:11rem}',
+    // Phones: the WhatsApp button is hidden under the promo bar, so the launcher sits just above the bar.
+    '@media(max-width:640px){body.vh-promo-on .vh-astrid{--ab:calc(var(--vh-promo-h,3.5rem) + .75rem)}}',
+    // While Astrid is open, the WhatsApp button, its nudge and the need-help pill step aside.
+    'body.vh-astrid-open .vh-wa,body.vh-astrid-open .vh-help{display:none!important}',
+    '.vh-astrid__btn{position:relative;width:58px;height:58px;border-radius:999px;border:0;cursor:pointer;background:var(--vh-sage,#8A9A5B);color:#fff;box-shadow:0 16px 30px -16px rgba(31,29,26,.7);display:flex;align-items:center;justify-content:center;transition:transform .2s,background .2s}',
+    '.vh-astrid__btn:hover{transform:translateY(-2px);background:var(--vh-sage-deep,#6F7A45)}',
+    '.vh-astrid__btn b{display:none;font:400 30px/1 Inter,system-ui,sans-serif}',
+    '.vh-astrid--open .vh-astrid__btn svg,.vh-astrid--open .vh-astrid__btn i{display:none}.vh-astrid--open .vh-astrid__btn b{display:block}',
     '.vh-astrid__btn svg{width:26px;height:26px}',
-    '.vh-astrid__btn i{position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:50%;background:#8A9A5B;border:2px solid #F8F1E5}',
+    '.vh-astrid__btn i{position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:50%;background:#E3C878;border:2px solid #fff}',
     '.vh-astrid__hello{position:absolute;right:68px;bottom:8px;white-space:nowrap;background:#fff;color:#1F1D1A;border-radius:999px;padding:.5rem .85rem;font-size:.85rem;font-weight:600;box-shadow:0 12px 24px -14px rgba(31,29,26,.5);cursor:pointer;border:0}',
     '.vh-astrid__hello[hidden]{display:none}',
     '.vh-astrid__panel{position:absolute;right:0;bottom:4.4rem;width:min(24rem,calc(100vw - 1.5rem));height:min(36rem,calc(100dvh - 14rem));background:#fff;border-radius:1.15rem;box-shadow:0 24px 48px -16px rgba(31,29,26,.35);display:flex;flex-direction:column;overflow:hidden}',
     '.vh-astrid__panel[hidden]{display:none}',
-    '@media(max-width:640px){.vh-astrid--open .vh-astrid__panel{position:fixed;inset:0;width:100vw;height:100dvh;border-radius:0;bottom:auto;right:auto}.vh-astrid--open .vh-astrid__btn,.vh-astrid--open .vh-astrid__hello{display:none}}',
-    '.vh-astrid__head{background:#1F1D1A;color:#F8F1E5;padding:.8rem 1rem;padding-top:max(.8rem,env(safe-area-inset-top));display:flex;align-items:center;gap:.7rem}',
+    // Phones: a pop-up above the launcher (about 70% of the screen), page still visible, clear of the top nav.
+    '@media(max-width:640px){.vh-astrid--open .vh-astrid__panel{position:fixed;left:.75rem;right:.75rem;width:auto;bottom:calc(var(--ab) + 58px + .6rem);height:min(70dvh,calc(100dvh - var(--ab) - 58px - .6rem - 84px));border-radius:1.15rem;box-shadow:0 24px 60px -12px rgba(31,29,26,.5)}.vh-astrid--open .vh-astrid__hello{display:none}}',
+    '.vh-astrid__head{background:#1F1D1A;color:#F8F1E5;padding:.8rem 1rem;display:flex;align-items:center;gap:.7rem}',
     '.vh-astrid__av{width:36px;height:36px;border-radius:50%;background:#6B4423;color:#E3C878;display:flex;align-items:center;justify-content:center;font-family:Fraunces,Georgia,serif;font-size:1.1rem;flex:none}',
     '.vh-astrid__who{flex:1;min-width:0}',
     '.vh-astrid__head b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:1.1rem;line-height:1.1}',
@@ -75,7 +81,7 @@
   root.innerHTML =
     '<button type="button" class="vh-astrid__hello" hidden>Questions? Ask Astrid</button>' +
     '<button type="button" class="vh-astrid__btn" aria-expanded="false" aria-controls="vh-astrid-panel" aria-label="Chat with Astrid, the Village Hub\'s AI assistant">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 6.5A3.5 3.5 0 018.5 3h7A3.5 3.5 0 0119 6.5V12a3.5 3.5 0 01-3.5 3.5H12l-4.2 3v-3H8.5A3.5 3.5 0 015 12V6.5z"/><path d="M8.5 9h7M8.5 12h4"/></svg><i aria-hidden="true"></i></button>' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 6.5A3.5 3.5 0 018.5 3h7A3.5 3.5 0 0119 6.5V12a3.5 3.5 0 01-3.5 3.5H12l-4.2 3v-3H8.5A3.5 3.5 0 015 12V6.5z"/><path d="M8.5 9h7M8.5 12h4"/></svg><i aria-hidden="true"></i><b aria-hidden="true">&times;</b></button>' +
     '<section class="vh-astrid__panel" id="vh-astrid-panel" hidden role="dialog" aria-modal="false" aria-label="Astrid, the Village Hub\'s AI assistant">' +
     '<header class="vh-astrid__head"><div class="vh-astrid__av" aria-hidden="true">A</div><div class="vh-astrid__who"><b>Astrid</b><span>The Village Hub · AI assistant · replies instantly</span></div><button type="button" class="vh-astrid__x" aria-label="Close chat">×</button></header>' +
     '<div class="vh-astrid__log" id="vh-astrid-log" aria-live="polite"></div>' +
@@ -191,7 +197,9 @@
     panel.hidden = false;
     hello.hidden = true;
     root.classList.add('vh-astrid--open');
+    d.body.classList.add('vh-astrid-open');
     btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-label', 'Close chat with Astrid');
     if (!log.children.length) {
       restore();
       if (!history.length) {
@@ -205,7 +213,9 @@
   function closePanel() {
     panel.hidden = true;
     root.classList.remove('vh-astrid--open');
+    d.body.classList.remove('vh-astrid-open');
     btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', 'Chat with Astrid, the Village Hub\'s AI assistant');
     btn.focus();
   }
   btn.addEventListener('click', function () { panel.hidden ? openPanel() : closePanel(); });

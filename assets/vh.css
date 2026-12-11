@@ -461,12 +461,14 @@ body.vh-promo-on #top { padding-bottom: 5.25rem; }
 /* Keep the fixed offer bar from covering the footer or the end of the page. */
 body.vh-promo-on { padding-bottom: var(--vh-promo-h, 5.5rem); }
 @media (max-width: 640px) {
-  .vh-promo__in { padding: .75rem 2.6rem .75rem 1rem; gap: .6rem; justify-content: flex-start; }
-  .vh-promo__txt { font-size: .85rem; flex: 1 1 100%; order: 2; }
-  .vh-promo__cta { order: 3; font-size: .82rem; padding: .5rem .9rem; }
-  .vh-promo__tag { order: 1; }
-  body.vh-promo-on .vh-wa { bottom: 7.5rem; visibility: hidden; pointer-events: none; }
-  body.vh-promo-on #top { padding-bottom: 8.75rem; }
+  /* Compact on phones: one row, about half the old height. The text already says "50% off", so the tag goes. */
+  .vh-promo__in { padding: .45rem 2.3rem .45rem .8rem; gap: .55rem; flex-wrap: nowrap; justify-content: flex-start; }
+  .vh-promo__tag { display: none; }
+  .vh-promo__txt { font-size: .76rem; line-height: 1.3; flex: 1 1 auto; min-width: 0; }
+  .vh-promo__cta { font-size: .76rem; padding: .42rem .75rem; border-radius: 6px; }
+  .vh-promo__x { width: 26px; height: 26px; font-size: 15px; right: .4rem; }
+  body.vh-promo-on .vh-wa { bottom: 5rem; visibility: hidden; pointer-events: none; }
+  body.vh-promo-on #top { padding-bottom: 4.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vh-promo { transition: none; }
