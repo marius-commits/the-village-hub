@@ -4,11 +4,12 @@
 // Replies go ONLY to that staff sender, 24/7 (no business-hours or quiet-hours gate).
 // Everyone else and every other message: unchanged. Never throws into the webhook.
 //
-// v25 (IN REPO ONLY, NOT DEPLOYED: needs Marius's approval): CLIENT SUGGEST path.
+// v25 (approved by Marius via Hub Desk, 11 Dec 2026): CLIENT SUGGEST path.
 // When astrid_test_mode.client_suggest === true, a text from anyone who is NOT team gets an Astrid
 // DRAFT: it is logged against the inbox conversation with delivery "suggested" and appears in the
 // command centre (Astrid tab) for one-tap approval. Nothing is sent to the client from here.
-// STOP / opt-out words, non-text messages and team members never reach Astrid.
+// STOP/START words, rating replies, non-text messages, team members and muted, internal or test
+// contacts never reach Astrid. The draft runs in the background, so inbound handling is unchanged.
 // Rollback: client_suggest=false (instant) or redeploy v24.
 import { WA_PHONE_NUMBER_ID } from "./constants.ts";
 
@@ -39,7 +40,7 @@ export async function maybeAstridStaffTest(
     const { data: member } = await sb.from("wa_team_members").select("name, wa_id").eq("wa_id", from).eq("active", true).maybeSingle();
     const allow: string[] = Array.isArray(cfg.allow_names) ? cfg.allow_names : [];
     if (!member || !allow.includes(String(member.name))) {
-      if (!member && cfg.client_suggest === true) return await clientSuggest(sb, cfg, msg, inbound);
+      if (!member && cfg.client_suggest === true) return clientSuggestInBackground(sb, cfg, msg, inbound);
       return null;   // not allowlisted staff -> unchanged
     }
 
@@ -96,9 +97,24 @@ export async function maybeAstridStaffTest(
 // ---------- v25 client SUGGEST path (draft only, never sends) ----------
 const OPT_OUT = /^\s*(stop|unsubscribe|opt ?out|cancel|end|quit|stopall|uitteken|moenie)\s*[.!]?\s*$/i;
 
-async function clientSuggest(sb: SB, cfg: any, msg: Record<string, any>, inbound: any): Promise<Record<string, unknown> | null> {
+// Inbound storage, consent, ratings and team alerts have already run when this is called.
+// The draft runs in the background (EdgeRuntime.waitUntil) so the webhook answers Meta exactly
+// as fast as v24 did; any failure is logged and swallowed.
+function clientSuggestInBackground(sb: SB, cfg: any, msg: Record<string, any>, inbound: any): Record<string, unknown> | null {
   const text = String(msg.text?.body || "").trim();
   if (!text || OPT_OUT.test(text)) return null;
+  if (inbound?.consent) return null;                          // STOP / START words: consent handling only
+  if (inbound?.rating && inbound.rating.handled === true) return null;   // rating replies: rating flow only
+  const job = clientSuggest(sb, cfg, msg, inbound)
+    .then((r) => { if (r && r.astrid_client !== "drafted") console.error("astrid_client", JSON.stringify(r).slice(0, 200)); })
+    .catch((e) => console.error("astrid_client", String(e).slice(0, 200)));
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === "function") rt.waitUntil(job);
+  return { astrid_client: "queued" };
+}
+
+async function clientSuggest(sb: SB, cfg: any, msg: Record<string, any>, inbound: any): Promise<Record<string, unknown> | null> {
+  const text = String(msg.text?.body || "").trim();
   const convId = inbound?.conversation_id ?? null;
   if (!convId) return null;                                   // no inbox conversation -> nowhere to approve from
   const from = String(msg.from || "");
@@ -106,8 +122,8 @@ async function clientSuggest(sb: SB, cfg: any, msg: Record<string, any>, inbound
   if (inbound?.message_id) {
     const { data: inRow } = await sb.from("wa_messages").select("contact_id").eq("id", inbound.message_id).maybeSingle();
     if (inRow?.contact_id) {
-      const { data: c } = await sb.from("wa_contacts").select("first_name,last_name,muted,is_internal,is_test").eq("id", inRow.contact_id).maybeSingle();
-      if (c?.muted === true || c?.is_internal === true || c?.is_test === true) return null;
+      const { data: c } = await sb.from("wa_contacts").select("first_name,last_name,kind,muted,is_internal,is_test").eq("id", inRow.contact_id).maybeSingle();
+      if (c?.muted === true || c?.is_internal === true || c?.is_test === true || c?.kind === "staff" || c?.kind === "test") return null;
       name = [c?.first_name, c?.last_name].filter(Boolean).join(" ") || undefined;
     }
   }
