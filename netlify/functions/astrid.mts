@@ -160,6 +160,8 @@ export default async function handler(req: Request, context?: FnContext): Promis
     },
     isTest,
     pageUrl: clip(body.page_url, 300),
+    // The website widget shows Astrid's welcome (with her introduction) before the first question.
+    introShown: channel === "web" && body.intro_shown === true,
     delivery,
     adminBase: adminBaseOf(req.url),
     sourceRef: trusted ? clip(body.source_ref, 200) : "",

@@ -150,3 +150,28 @@ test('Gmail compose is opt-in: read-only stays the default', () => {
   assert.equal(G.canCompose(G.SCOPE + ' ' + G.COMPOSE_SCOPE), true);
   assert.equal(G.scopeAllowed(G.SCOPE + ' ' + G.COMPOSE_SCOPE, {}), false, 'compose is refused unless switched on');
 });
+
+test('Astrid introduces herself only in the first reply of a conversation', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const later = (text, lang = 'en') => core.shapeReply(text, { escalate: false, channel: 'web', lang, introduced: true });
+  const a = later("Hi, I'm Astrid, the Village Hub's AI assistant.\n\nThe day pass is R287.50 incl VAT.");
+  assert.doesNotMatch(a, /AI assistant|I'm Astrid/);
+  assert.match(a, /^Hi!\n\nThe day pass/);
+  assert.match(a, /Kind regards,\nAstrid$/);
+  const b = later("Hi Sam, it's Astrid, the Village Hub's AI assistant.\n\nBoardroom 1 is free.");
+  assert.match(b, /^Hi Sam!\n\nBoardroom 1 is free\./);
+  const c = later("Hallo, ek is Astrid, die Village Hub se KI-assistent.\n\nDie dagpas kos R287.50.", 'af');
+  assert.doesNotMatch(c, /KI-assistent/);
+  assert.match(c, /^Hallo!\n\n/);
+  assert.match(c, /Vriendelike groete,\nAstrid$/);
+  const d = later("Great question!\n\nI'm Astrid, the Village Hub's virtual AI assistant. The boardroom is free.");
+  assert.doesNotMatch(d, /AI assistant/);
+  assert.match(d, /The boardroom is free\./);
+  const plain = later('Hi again!\n\nYes, desks are free tomorrow.');
+  assert.match(plain, /^Hi again!\n\nYes, desks are free tomorrow\./);
+  const first = core.shapeReply("Hi, I'm Astrid, the Village Hub's AI assistant.\n\nThe day pass is R287.50.", { escalate: false, channel: 'web', lang: 'en' });
+  assert.match(first, /^Hi, I'm Astrid, the Village Hub's AI assistant\./);
+  assert.ok(core.staticPrompt({}).includes('ONLY in your first reply'));
+  assert.match(core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2027-01-19', introduced: true }), /ALREADY introduced/);
+  assert.match(core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2027-01-19' }), /this is your first reply/);
+});

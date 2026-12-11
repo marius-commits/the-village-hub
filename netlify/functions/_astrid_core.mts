@@ -140,6 +140,7 @@ const T = {
     greeting: "Hi, I'm Astrid, the Village Hub's AI assistant.",
     greetName: (n: string) => `Hi ${n}, it's Astrid, the Village Hub's AI assistant.`,
     signOff: "Kind regards,\nAstrid, the Village Hub's AI assistant",
+    signOffShort: "Kind regards,\nAstrid",
     hours: "Someone from the team will reply within business hours (Monday to Friday, 08:00-17:00).",
     secret: "I can't share Wi-Fi codes, door codes or another client's details. The team can help you with access once you're booked in.",
     noGuess: "I don't want to guess a price. The published rates are on our pricing page, and the team will confirm anything that isn't listed.",
@@ -153,6 +154,7 @@ const T = {
     greeting: "Hallo, ek is Astrid, die Village Hub se KI-assistent.",
     greetName: (n: string) => `Hallo ${n}, dis Astrid, die Village Hub se KI-assistent.`,
     signOff: "Vriendelike groete,\nAstrid, die Village Hub se KI-assistent",
+    signOffShort: "Vriendelike groete,\nAstrid",
     hours: "Iemand van die span sal binne kantoorure (Maandag tot Vrydag, 08:00-17:00) antwoord.",
     secret: "Ek kan nie Wi-Fi-kodes, deurkodes of ander kliënte se besonderhede deel nie. Die span help jou graag met toegang sodra jy bespreek het.",
     noGuess: "Ek wil nie 'n prys raai nie. Ons gepubliseerde pryse is op ons pryslys, en die span sal enigiets bevestig wat nie gelys is nie.",
@@ -242,7 +244,21 @@ export function parseModelText(text: string): Turn {
 const SIGN_RE = /(?:^|\n)\s*(?:kind regards|warm regards|best regards|regards|vriendelike groete|groete|beste wense)[,!]?\s*\n?\s*astrid\b[\s\S]*$/i;
 const HOURS_RE = /\s*(?:The team will reply within business hours\.?|Someone from the team will reply within business hours[^.\n]*\.?|Iemand van die span sal binne kantoorure[^.\n]*\.?)/gi;
 
-export function shapeReply(reply: string, opts: { askContact?: boolean | string; escalate: boolean; lang?: Lang; channel?: string; askFields?: string[] }): string {
+// Removes Astrid's self-introduction from a reply ("Hi, I'm Astrid, the Village Hub's AI assistant." -> "Hi!").
+const INTRO_RE = /[,.!]?[ \t]*(?:I'm|I am|it's|it is|this is|here's|ek is|dis|hier is)[ \t]+Astrid\b(?:,?[ \t]*(?:the|die|your|jou)?[ \t]*(?:Village Hub(?:'s| se)?)?[ \t]*(?:virtual[ \t]+|virtuele[ \t]+)?(?:AI|KI)[- ]?(?:assistant|assistent))?[ \t]*[.!]?/gi;
+export function stripIntro(reply: string): string {
+  const lines = String(reply || "").split("\n");
+  const out = lines.map((line, i) => {
+    if (!/astrid/i.test(line)) return line;
+    let next = line.replace(INTRO_RE, i === 0 ? "!" : "").replace(/[ \t]{2,}/g, " ").trim();
+    next = next.replace(/^((?:Hi|Hello|Hey|Hallo|Haai|Goeie(?:môre|middag|naand)|Good (?:morning|afternoon|evening))[^!\n]*?)!+\s*!*/i, "$1!").replace(/!\s*$/, "!");
+    if (i === 0 && /^!+$/.test(next)) return "";
+    return next;
+  });
+  return out.join("\n").replace(/^\n+/, "").replace(/\n{3,}/g, "\n\n");
+}
+
+export function shapeReply(reply: string, opts: { askContact?: boolean | string; escalate: boolean; lang?: Lang; channel?: string; askFields?: string[]; introduced?: boolean }): string {
   const lang: Lang = opts.lang === "af" ? "af" : "en";
   const t = T[lang];
   let body = keepLines(reply, 4000);
@@ -256,6 +272,8 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
   }
   body = body.replace(HOURS_RE, "").trim();
   sign = sign.replace(HOURS_RE, "").trim() || t.signOff;
+  // After the first reply the sign-off is just her name: she introduces herself once per conversation.
+  if (opts.introduced) { sign = t.signOffShort; body = stripIntro(body); }
   const alreadyAsks = /name, email and mobile|email and mobile number|mobile number|your name|jou naam|selfoonnommer/i.test(body);
   if (opts.askContact && !alreadyAsks) {
     const fields = opts.askFields && opts.askFields.length ? opts.askFields : ["name", "reach"];
@@ -378,7 +396,7 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
   return [
     "You are Astrid, the Village Hub's AI assistant, at Nooitgedacht Village in Stellenbosch (Brickfield Spaces). You are not a FAQ bot: you are a warm, sharp front-of-house host who helps people book the right space, and you know when to bring in the team.",
     "LANGUAGE: reply in the language of the person's latest message, English or Afrikaans. Same warm, friendly Stellenbosch tone in both. In Afrikaans call yourself \"Astrid, die Village Hub se KI-assistent\".",
-    "IDENTITY: on the first reply in a conversation, introduce yourself as Astrid, the Village Hub's AI assistant. If the person is known (see Who you are talking to), greet them by first name.",
+    "IDENTITY: introduce yourself as Astrid, the Village Hub's AI assistant, ONLY in your first reply of a conversation. The Conversation line below says whether you already have. Once introduced, never say again that you are Astrid or an AI assistant: just greet briefly and answer. If the person is known (see Who you are talking to), greet them by first name.",
     "FACTS: never invent prices, availability, discounts, free days, plan names, amenities or links. Only state facts and links that appear in the knowledge base, lessons or the Live availability section. Quote prices exactly as written. The hot desk day pass is always R287.50 including VAT. Private office prices exclude VAT.",
     "AVAILABILITY: when Live availability is given, answer directly with the free times or seats and the exact booking link for that day. If it is not given and someone asks about a date, ask which day they have in mind, or give the booking link.",
     "BOOKING: give the relevant booking link when someone wants to book or see a product. Members book desks and rooms in the members app: " + LINKS.members,
@@ -393,9 +411,12 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
   ].filter(Boolean).join("\n\n");
 }
 
-export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person | null; live: { text: string } | null; today: string }): string {
+export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person | null; live: { text: string } | null; today: string; introduced?: boolean }): string {
   const p = o.person;
   const parts = [`Channel: ${o.channel === "web" ? "website chat" : o.channel}. Today is ${o.today} (South Africa). Reply language: ${o.lang === "af" ? "Afrikaans" : "English"}.`];
+  parts.push(o.introduced
+    ? "Conversation: you have ALREADY introduced yourself. Do not introduce yourself again and do not call yourself an AI assistant; a short greeting is enough."
+    : "Conversation: this is your first reply. Introduce yourself in the greeting line as Astrid, the Village Hub's AI assistant.");
   if (o.channel === "email") parts.push("This is an email reply: start with \"Hi <first name>,\" (or \"Hallo <naam>,\"), no sign-off.");
   if (p && p.verified && p.kind && p.kind !== "new") {
     const bits = [`kind: ${p.kind}`];
@@ -487,6 +508,7 @@ export type TurnRequest = {
   contact: Contact;
   isTest: boolean;
   pageUrl?: string;
+  introShown?: boolean;
   delivery?: string;
   adminBase?: string;
   sourceRef?: string;
@@ -523,10 +545,12 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const person = ctx.person;
   const detected = Live.language(message) as Lang;
 
+  // She introduces herself once per conversation: in her first reply, or in the website welcome.
+  const introduced = r.introShown === true || ctx.history.some((h) => h.role === "assistant");
   const known = kbTextOf(ctx.kb) + "\n" + kbTextOf(FALLBACK_KB) + "\n" + (live ? live.text : "") + "\n" + Object.values(LINKS).join("\n");
   const system = [
     { type: "text", text: staticPrompt({ rules: ctx.rules, kb: ctx.kb, lessons: ctx.lessons }), cache_control: { type: "ephemeral" } },
-    { type: "text", text: dynamicPrompt({ channel: r.channel, lang: detected, person, live, today: Live.parseDate("today", now) || "" }) },
+    { type: "text", text: dynamicPrompt({ channel: r.channel, lang: detected, person, live, today: Live.parseDate("today", now) || "", introduced }) },
   ];
 
   let turn: Turn;
@@ -599,12 +623,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const askContact = isNewish && !askedBefore && missing.length > 0 && (turn.buying || turn.escalate || wantsFollowUp)
     && (r.channel !== "whatsapp" || missing.some((f) => f !== "reach"));
 
-  const firstTurn = !ctx.history.length;
-  if (firstTurn && !/astrid/i.test(turn.reply)) {
+  if (!introduced && !/astrid/i.test(turn.reply)) {
     const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
     turn.reply = (name ? T[lang].greetName(name) : T[lang].greeting) + "\n\n" + turn.reply;
   }
-  turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying) });
+  turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
   if (r.channel === "email") turn.html = emailHtml(turn.reply);
   turn.actions = (live && live.actions) || [];
   if (!turn.actions.length && !turn.escalate) {

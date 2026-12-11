@@ -526,7 +526,6 @@ h2 .hd-accent { color: #B08A2E; }
 @media (max-width: 1023px) {
   /* Speed 4 */
   .vh-gold-text { animation: none; background-position: 0 0; }
-  .vh-wa__btn::before { animation-iteration-count: 3; }
   .vh-ticker.is-off .vh-ticker__track { animation-play-state: paused; }
   /* hero tree: no stroke draw / grow on mobile, wrapper fades + scales only */
   .vh-hero-tree .vh-tree__ring, .vh-hero-tree .vh-tree__grow { animation: none !important; }
