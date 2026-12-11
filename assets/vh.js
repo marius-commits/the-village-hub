@@ -174,15 +174,7 @@
       w.addEventListener('scroll', onS, { passive: true }); onS();
     }
     $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
-    if (!$('.vh-wa') && !d.body.hasAttribute('data-no-wa')) {
-      var box = el('div', 'vh-wa');
-      box.innerHTML = '<div class="vh-wa__nudge"><button class="vh-wa__close" aria-label="Dismiss">×</button><b>Need help choosing?</b><br>Christel usually replies within the hour on weekdays.</div>' +
-        '<a class="vh-wa__btn" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '" aria-label="WhatsApp The Village Hub"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.371-.025-.52-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg></a>';
-      d.body.appendChild(box);
-      var dismissed = false; try { dismissed = sessionStorage.getItem('vh-nudge') === '1'; } catch (e) {}
-      if (!dismissed) setTimeout(function () { box.classList.add('is-nudging'); }, 14000);
-      $('.vh-wa__close', box).addEventListener('click', function () { box.classList.remove('is-nudging'); try { sessionStorage.setItem('vh-nudge', '1'); } catch (e) {} });
-    }
+    // The floating WhatsApp button and its nudge were retired: Astrid's launcher sits bottom-right instead.
     mountHolidayNotice();
     mountPromo();
     footerAccordion();
@@ -822,83 +814,8 @@
       } catch (err) {}
     }
 
-    var box = el('div', 'vh-help');
-    box.id = 'vh-help';
-    box.innerHTML =
-      '<div class="vh-help__pop" id="vh-help-pop" hidden>' +
-        '<p class="vh-help__pop-k">Call or email</p>' +
-        '<a data-vh-help-call href="tel:+27632603513">Call +27 63 260 3513</a>' +
-        '<a data-vh-help-mail href="mailto:hello@villagehub.co.za">hello@villagehub.co.za</a>' +
-      '</div>' +
-      '<a class="vh-help__wa" href="' + wa(message()) + '" target="_blank" rel="noopener">Need help? WhatsApp us</a>' +
-      '<button type="button" class="vh-help__more" aria-expanded="false" aria-controls="vh-help-pop">Call or email</button>';
-    d.body.appendChild(box);
-
-    var pop = $('#vh-help-pop', box);
-    var link = $('.vh-help__wa', box);
-    var more = $('.vh-help__more', box);
-
-    function refresh() { link.href = wa(message()); }
-    function baseBottom() {
-      var gap = 12;
-      var promo = $('.vh-promo');
-      if (promo && d.body.classList.contains('vh-promo-on') && promo.classList.contains('is-in')) {
-        var pr = promo.getBoundingClientRect();
-        if (pr.height > 20 && pr.top < w.innerHeight) gap = Math.round(Math.min(pr.height, w.innerHeight * 0.45) + 12);
-      }
-      return gap;
-    }
-    function place() {
-      var bottom = baseBottom();
-      box.style.bottom = bottom + 'px';
-      var wr = box.getBoundingClientRect();
-      var blocks = $$('#send, #next, #de-submit, input, textarea, select, label').filter(function (el) {
-        if (!el || el.closest('#vh-help') || el.hidden || !el.offsetParent) return false;
-        if (el.tagName === 'INPUT' && /hidden|radio|checkbox/i.test(el.type || '')) return false;
-        return true;
-      });
-      blocks.forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.width < 1 || r.bottom < 0 || r.top > w.innerHeight) return;
-        var clear = r.right < wr.left - 4 || r.left > wr.right + 4 || r.bottom < wr.top - 4 || r.top > wr.bottom + 4;
-        if (clear) return;
-        var needed = Math.round(w.innerHeight - r.top + 12);
-        if (needed > bottom) bottom = needed;
-      });
-      var max = Math.max(baseBottom(), w.innerHeight - box.offsetHeight - 80);
-      if (bottom > max) bottom = baseBottom();
-      box.style.bottom = bottom + 'px';
-    }
-    function setOpen(open) {
-      pop.hidden = !open;
-      more.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    more.addEventListener('click', function (e) {
-      e.stopPropagation();
-      setOpen(pop.hidden);
-    });
-    link.addEventListener('click', function () { refresh(); track('whatsapp', 'float'); });
-    $('[data-vh-help-call]', box).addEventListener('click', function () { track('call', 'popover'); });
-    $('[data-vh-help-mail]', box).addEventListener('click', function () { track('email', 'popover'); });
-    d.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
-
-    refresh();
-    // Lift the help chip with a transform when the enquiry form or plan finder is on screen.
-    // No scroll listener and no per-frame layout reads.
-    if ('IntersectionObserver' in w) {
-      var targets = $$('#interest form, #finder .pf, #app, #bk, #desk-enquiry, #stay-work-form');
-      if (targets.length) {
-        var ioHelp = new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) {
-            en.target.setAttribute('data-vh-help-hit', en.isIntersecting ? '1' : '0');
-          });
-          var lift = targets.some(function (node) { return node.getAttribute('data-vh-help-hit') === '1'; });
-          box.classList.toggle('vh-help--lift', lift);
-        }, { rootMargin: '0px 0px -55% 0px' });
-        targets.forEach(function (node) { ioHelp.observe(node); });
-      }
-    }
+    // The floating "Need help? WhatsApp us" pill was retired: Astrid is the first point of contact.
+    // Inline help links next to form errors still use placeIn().
 
     function placeIn(target) {
       if (!target) return;
@@ -1076,8 +993,16 @@
     });
   }
 
+  function astrid() {
+    if (d.getElementById('vh-astrid') || d.querySelector('script[src*="vh-astrid.js"]')) return;
+    if (location.pathname.indexOf('/admin') === 0 || location.pathname.indexOf('/ads-dashboard') === 0) return;
+    var s = d.createElement('script');
+    s.src = '/assets/vh-astrid.js?v=6';
+    s.defer = true;
+    d.body.appendChild(s);
+  }
   function boot() {
-    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView();
+    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView(); astrid();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
   w.VH = { wa: wa, plans: PLANS, scrollRail: scrollRail };

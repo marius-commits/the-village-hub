@@ -109,7 +109,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=10">
+  <link rel="stylesheet" href="/assets/vh.css?v=12">
   <style>
     html, body { overflow-x: hidden; max-width: 100vw; }
     body{ background:var(--vh-linen); }
@@ -142,7 +142,6 @@
     .opt:has(input:checked){ border-color:var(--vh-bark); background:#fbf6ee; }
     .opt input{ margin-top:3px; accent-color:#6B4423; flex:none; }
     .note{ border-left:3px solid var(--vh-gold); background:#fff; border-radius:8px; padding:.8rem 1rem; font-size:14px; color:#4a3f33; }
-    .vh-wa{ display:none !important; }
     .hp{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
     [hidden]{ display:none !important; }
     article p{ line-height:1.8; }
@@ -165,6 +164,7 @@
     gtag('js', new Date());
     gtag('config', 'AW-18265049370');
   </script>
+  <script src="/assets/vh-holidays.js?v=1"></script>
 </head>
 <body class="vh-page font-sans antialiased">
 
@@ -617,9 +617,11 @@
 
   function weekdays(n){
     var out = []; var d = sast(new Date()); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
+    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5 && !holiday(iso(d))) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
     return out;
   }
+  // SA public holidays: the floor is closed, like a weekend (assets/vh-holidays.js).
+  function holiday(d){ try{ return window.VHHolidays ? window.VHHolidays.name(d) : null; }catch(e){ return null; } }
   function isLimitedServiceDate(d){ return d >= '2026-12-19' && d <= '2027-01-03'; }
 
   // ---- step 1 ----
@@ -705,7 +707,9 @@
     if(c === 'day'){
       var limited = isLimitedServiceDate(v.date) ? ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za to open the door once your booking is confirmed.' : '';
       if(v.bookable_online === false){
-        $('#dayNote').innerHTML = '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
+        $('#dayNote').innerHTML = holiday(v.date)
+          ? '<strong>' + longDay(v.date) + ' is a public holiday (' + holiday(v.date) + ') and the floor is closed.</strong> Please choose another weekday.'
+          : '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
       } else {
         $('#dayNote').innerHTML = v.day.free
           ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> Come any time the front desk is open, 08:00 to 17:00.' + limited
@@ -904,12 +908,15 @@
   var asked = (q.get('plan') || q.get('option') || '').toLowerCase();
   var fromLink = ALIASES[asked] || Object.keys(PLANS).filter(function(k){ return k.toLowerCase() === asked; })[0];
   if(fromLink){ choose(fromLink); }
+  // ?plan=day&date=YYYY-MM-DD (Astrid's booking link) opens that exact day.
+  var askedDate = q.get('date');
+  if(fromLink && DAY[fromLink] && /^\d{4}-\d{2}-\d{2}$/.test(askedDate || '')){ try{ if(weekdays(12).indexOf(askedDate) >= 0) pickDate(askedDate); }catch(e){} }
   else if(draft && (PLANS[draft.choice] || DAY[draft.choice])){ choose(draft.choice); }
   else summary();
   if(fromLink && location.hash !== '#book'){ try{ $('#book').scrollIntoView(); }catch(e){} }
 })();
 </script>
-<script src="/assets/vh.js?v=19" defer></script>
+<script src="/assets/vh.js?v=25" defer></script>
 
 <script>
 (function () {
