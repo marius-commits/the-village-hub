@@ -57,6 +57,7 @@
     gtag('js', new Date());
     gtag('config', 'AW-18265049370');
   </script>
+  <script src="/assets/vh-holidays.js?v=1"></script>
 </head>
 <body class="vh-page font-sans antialiased">
 
@@ -300,7 +301,10 @@
   function duration(){ return parseInt($('#duration').value, 10); }
   function weekday(d){ return new Date(d + 'T12:00:00Z').getUTCDay(); }
   var VH_CLOSED = [{ from: '2026-12-19', to: '2027-01-03' }];
-  function isClosedDate(d){ return VH_CLOSED.some(function(r){ return d >= r.from && d <= r.to; }); }
+  // SA public holidays close the boardrooms too (assets/vh-holidays.js).
+  function holiday(d){ try{ return window.VHHolidays ? window.VHHolidays.name(d) : null; }catch(e){ return null; } }
+  function inClosure(d){ return VH_CLOSED.some(function(r){ return d >= r.from && d <= r.to; }); }
+  function isClosedDate(d){ return inClosure(d) || Boolean(holiday(d)); }
   function niceDate(d){ try{ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-ZA', { weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }); }catch(e){ return d; } }
 
   // Durations: 1 hour to 11 hours in half-hour steps.
@@ -326,7 +330,9 @@
   function isQuote(){ return Boolean(quoteWhy()); }
   function closedWhy(){
     var d = $('#date').value;
-    return d && isClosedDate(d) ? 'Boardrooms are closed from 19 December to 3 January. Desks stay open for self-service access. Please choose another date, or WhatsApp us on 063 260 3513.' : null;
+    if(!d || !isClosedDate(d)) return null;
+    if(!inClosure(d)) return niceDate(d) + ' is a public holiday (' + holiday(d) + ') and the boardrooms are closed. Please choose another date, or WhatsApp us on 063 260 3513.';
+    return 'Boardrooms are closed from 19 December to 3 January. Desks stay open for self-service access. Please choose another date, or WhatsApp us on 063 260 3513.';
   }
 
   function fits(room, start, dur){

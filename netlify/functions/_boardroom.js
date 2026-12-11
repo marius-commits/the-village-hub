@@ -199,7 +199,7 @@ function parse(payload, now) {
   if (p.date > sastDate(new Date(at.getTime() + BOOK_AHEAD_DAYS * 86400_000))) {
     return { error: 'We take bookings up to six months ahead. Please choose an earlier date.' };
   }
-  if (Closed.isClosedDate(p.date)) return { error: Closed.closedMessage() };
+  if (Closed.isClosedDate(p.date)) return { error: Closed.closedMessage(p.date) };
 
   const startMin = minutesOf(p.start);
   if (startMin === null || startMin % STEP_MIN !== 0) return { error: 'Please choose a start time on the hour or half hour.' };

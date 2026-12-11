@@ -36,7 +36,7 @@ export const FALLBACK_KB = [
     content:
       "Furnished private offices, prices exclude VAT, 3-month minimum then month-to-month. " +
       "2-seater R8,100 per month. 4-seater R15,070 per month. 6-seater R22,630 per month. 8-seater R30,240 per month. " +
-      "There is no 1-seater and no 3-seater. Book a tour: " + LINKS.office,
+      "A team of 3 takes the 4-seater. Book a tour: " + LINKS.office,
   },
   {
     slug: "day-pass", category: "desks", title: "Hot desk day pass", url: LINKS.hotDesk, priority: 10,
@@ -218,9 +218,12 @@ function list(items: string[], and: string): string {
   return items.length <= 1 ? items.join("") : items.slice(0, -1).join(", ") + " " + and + " " + items[items.length - 1];
 }
 
+// A request for a secret (the Wi-Fi password, a door code) or another client's details. Asking whether
+// there is good Wi-Fi is an amenities question, not this.
+export const SECRET_RE = /(?:wi-?fi|wifi|internet|network|netwerk)\s*(?:password|pass ?word|code|kode|wagwoord|login|key)|\bpassword\b|wagwoord|door ?code|deur ?kode|alarm ?code|gate ?code|hek ?kode|access code|toegangskode|other client|another member|ander kliënt|ander lid/;
 export function guardReply(reply: string, userMessage: string, kbText: string, lang: Lang = "en"): { reply: string; escalate: boolean; reason: string } {
   const ask = userMessage.toLowerCase();
-  if (/wi-?fi|password|wagwoord|door code|deurkode|alarm code|gate code|hekkode|other client|another member|ander kliënt/.test(ask)) {
+  if (SECRET_RE.test(ask)) {
     return { reply: T[lang].secret, escalate: true, reason: "Asked for a secret or another client's details" };
   }
   const allowed = allowedMoney(kbText);
@@ -304,7 +307,7 @@ export function parseModelText(text: string): Turn {
 
 // ---------- house style filters ----------
 const SENTENCE_SPLIT = /(?<=[.!?])\s+/;
-const NEVER_SAY = /(?:\b(?:I|we|ek|ons)\s+)?\b(?:(?:don't|do not|wouldn't|would not)\s+want\s+to\s+guess|(?:I'd|I would) rather not guess|wil\s+(?:liewer\s+)?nie\s+.{0,20}raai\s+nie|I hope this helps|please do not hesitate|don't hesitate to|as an AI(?: language model)?)\b[^.!?\n]*[.!?]?/gi;
+const NEVER_SAY = /(?:\b(?:I|we|ek|ons)\s+)?\b(?:(?:don't|do not|wouldn't|would not)\s+want\s+to\s+guess|(?:I'd|I would) rather not guess|wil\s+(?:liewer\s+)?nie\s+.{0,20}raai\s+nie|I hope this helps|please do not hesitate|don't hesitate to|as an AI(?: language model)?|there(?:'s| is) no (?:1|one|3|three)[- ]seater|we (?:don't|do not) have a (?:1|one|3|three)[- ]seater|(?:daar is )?geen (?:1|een|3|drie)[- ]sitplek)\b[^.!?\n]*[.!?]?/gi;
 const CONTACT_ASK = /\b(?:may I (?:have|get|ask for|grab)|could I (?:have|get|grab)|can I (?:have|get|grab)|please (?:share|send|let me know|give me) your|what(?:'s| is) your (?:name|email|e-mail|number|mobile|company)|your (?:full )?(?:name|email|e-mail(?: address)?|email address|mobile(?: number)?|cell(?: number)?|phone(?: number)?|contact (?:details|number)|company name)\b|mag ek (?:asseblief )?jou|jou (?:naam|e-?pos(?:adres)?|selfoon(?:nommer)?|nommer|maatskappy|kontakbesonderhede)\b)/i;
 export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = {}): string {
   const paras = String(reply || "").split(/\n{2,}/).map((para) => {
@@ -380,7 +383,8 @@ const GREET_WORDS = "hi|hii+|hello|hey|heya|hiya|howzit|heita|yo|good ?(?:mornin
 const GREET_RE = new RegExp("^(?:(?:" + GREET_WORDS + ")(?: (?:there|daar|astrid|all|everyone|team|julle|almal))?)(?: (?:how are you|how are you doing|hows it going|how is it going|hoe gaan dit|hoe gaan dit met jou))?$");
 const HELP_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|more|goeiemôre|good morning) )?(?:astrid )?(?:(?:can|could|will) (?:you|u) (?:please )?help(?: me| us)?(?: please| out)?|i need (?:some )?help|(?:please )?help(?: me)?(?: please)?|are you there|is anyone there|anyone there|(?:kan|sal) (?:jy|u) (?:my |ons )?(?:asseblief )?help|ek (?:het|soek) hulp(?: nodig)?|help (?:my )?asseblief|is daar iemand)$/;
 const THANKS_RE = /^(?:(?:ok|okay|great|perfect|awesome|cool|lekker|mooi|super)[ ,]*)?(?:thanks|thank you|thank you so much|thanks a lot|many thanks|cheers|dankie|baie dankie|dankie baie)(?: astrid)?$/;
-const VAGUE_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|goeiemôre|goeie môre|good morning)\s+)?(?:(?:i|we|ek|ons)\s+)?(?:(?:am|are|is)\s+)?(?:need|want|looking for|look for|im looking for|were looking for|soek|benodig|het)\s+(?:a|an|some|n|'n)?\s*(?:space|place|spot|room|plek|plekkie|ruimte|somewhere to work|place to work)(?:\s+nodig)?(?:\s.*)?$|what do you (?:offer|have|do)|what (?:services|options|spaces|kind of spaces?) do you|what can i (?:book|rent|hire)|wat bied (?:julle|jy|die hub)|wat het julle|watter (?:opsies|ruimtes|plekke)/;
+const VAGUE_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|goeiemôre|goeie môre|good morning)\s+)?(?:(?:i|we|ek|ons)\s+)?(?:(?:am|are|is)\s+)?(?:need|want|looking for|look for|im looking for|were looking for|soek|benodig|het)\s+(?:a|an|some|n|'n)?\s*(?:space|place|spot|room|plek|plekkie|ruimte|somewhere to work|place to work)(?:\s+nodig)?(?:\s.*)?$/;
+const OFFER_RE = /what do (?:you|u|yall|you guys) (?:offer|have|do)|what (?:services|options|spaces|kind of spaces?|products) do you|what can i (?:book|rent|hire)|wat bied (?:julle|jy|u|die hub)|wat het julle|watter (?:opsies|ruimtes|plekke|dienste)|wat kan ek (?:bespreek|huur)/;
 const AF_HELLO = /^(?:hallo|haai|hoi|goeie|goeiemôre|môre|more|middag|naand|dagsê|dag)\b|\b(?:kan jy|sal jy|ek het|ek soek|hulp|asseblief|dankie|hoe gaan dit|julle|almal|daar)\b/;
 
 const GREET_PREFIX = new RegExp("^(?:" + GREET_WORDS + ")(?: (?:there|daar|astrid|all|everyone|team|julle|almal))?(?: |$)");
@@ -444,7 +448,7 @@ export function fallbackAnswer(message: string, lang: Lang = Live.language(messa
     product = "private_office";
     reply = af
       ? "Ons gemeubileerde privaat kantore:\n\n- 2-sitplek: " + Live.withVat(8100) + " per maand\n- 4-sitplek: " + Live.withVat(15070) + " per maand\n- 6-sitplek: " + Live.withVat(22630) + " per maand\n- 8-sitplek: " + Live.withVat(30240) + " per maand\n\nHoeveel mense is julle, en wanneer wil julle intrek? Bespreek gerus self 'n toer:\n" + LINKS.office
-      : "Our furnished private offices:\n\n- 2-seater: " + Live.withVat(8100) + " a month\n- 4-seater: " + Live.withVat(15070) + " a month\n- 6-seater: " + Live.withVat(22630) + " a month\n- 8-seater: " + Live.withVat(30240) + " a month\n\nThere is no 3-seater. How many of you are there, and when would you like to move in? You can book a tour yourself here:\n" + LINKS.office;
+      : "Our furnished private offices:\n\n- 2-seater: " + Live.withVat(8100) + " a month\n- 4-seater: " + Live.withVat(15070) + " a month\n- 6-seater: " + Live.withVat(22630) + " a month\n- 8-seater: " + Live.withVat(30240) + " a month\n\nHow many of you are there, and when would you like to move in? You can book a tour yourself here:\n" + LINKS.office;
   } else if (p === "desk") {
     product = "hot_desk";
     reply = af
@@ -457,7 +461,7 @@ export function fallbackAnswer(message: string, lang: Lang = Live.language(messa
       : "We have the Village Boardroom (up to 12 people) and the Village Chamber (up to 10 people), booked by the hour.\n\nWhich day and time, and for how many people? I'll check right away if it's free.\n\n" + tx.bookSelf + "\n" + LINKS.bookBoardroom;
   } else if (p === "virtual") {
     product = "virtual_office";
-    reply = (af ? "'n Virtuele kantoor gee jou 'n professionele Stellenbosch-adres. Al die pakkette is hier, en jy kan self aansoek doen:" : "A virtual office gives you a professional Stellenbosch business address. All the plans are here, and you can sign up yourself:") + "\n\n" + LINKS.virtual;
+    reply = virtualPlans(lang);
   } else if (p === "visit") {
     reply = (af ? "Ons is by Nooitgedacht Village in Stellenbosch. Kom gerus kuier:" : "We're at Nooitgedacht Village in Stellenbosch. Come and see us:") + "\n\n" + LINKS.visit;
   } else if (handover || askedWhatTheyNeed(opts.history || [])) {
@@ -471,6 +475,187 @@ export function fallbackAnswer(message: string, lang: Lang = Live.language(messa
     lead: { ...emptyLead(), product } }, reply);
   turn.language = lang;
   return turn;
+}
+
+// ---------- topic answers ----------
+// Questions with one right answer get it straight away, in the person's language, with the
+// right booking page: no model, so no wrong price, no stray /pricing link and no English
+// slipping into an Afrikaans reply. Prices match the site and the Spacebring plans
+// (Village Wanderer R1,000, Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695).
+const OFFER_END = "2026-12-31"; // new-member offer on the site: 30% off 5/10-day plans, 50% off monthly desks
+const AMENITY_RE = /\b(?:parking|park|parkering|wi-?fi|wifi|internet|fibre|fiber|vesel|connection|aircon|air-?con|lugversorging|coffee|koffie|kitchen|kombuis)\b/i;
+const WEEK_RE = /\b(?:a week|per week|for (?:a|one|1) week|weekly|week pass|weekpas|vir 'n week|vir n week|vir een week|per week|weekliks|weeklikse|5 days|five days|5 dae|vyf dae)\b|\bweek\b/i;
+const NOT_A_WEEK = /\b(?:next|this|coming|following|volgende|hierdie|aanstaande)\s+week\b/i;
+const PEOPLE_RE = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|een|twee|drie|vier|vyf|ses|sewe|agt|nege|tien|elf|twaalf)\s*(?:people|persons|person|pax|guests|attendees|of us|mense|persone|gaste|van ons)\b|\b(?:for|vir)\s+(\d{1,2}|two|three|four|twee|drie|vier)\b(?![\d:\-–.\/]|\s*(?:-|to|tot|till)|\s*(?:hours?|ure|uur|days?|dae|weeks?|am|pm|h\b|:))/i;
+const NUMBER_WORDS: Record<string, number> = { one: 1, een: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vyf: 5, six: 6, ses: 6,
+  seven: 7, sewe: 7, eight: 8, agt: 8, nine: 9, nege: 9, ten: 10, tien: 10, eleven: 11, elf: 11, twelve: 12, twaalf: 12 };
+
+export function peopleIn(message: string): number | null {
+  const m = String(message || "").toLowerCase().match(PEOPLE_RE);
+  if (!m) return null;
+  const raw = m[1] || m[2];
+  const n = /^\d+$/.test(raw) ? Number(raw) : NUMBER_WORDS[raw];
+  return n && n > 0 && n <= 80 ? n : null;
+}
+function wv(n: number, lang: Lang) { return Live.withVat(n, lang); }
+function offerOn(today: string) { return Boolean(today) && today <= OFFER_END; }
+
+export function virtualPlans(lang: Lang): string {
+  if (lang === "af") return "Ons virtuele kantoor-pakkette (minimum 3 maande, daarna maand tot maand):\n\n" +
+    "- Village Address: " + wv(595, lang) + " per maand. 'n Stellenbosch-besigheidsadres met poshantering en een lessenaardag per maand\n" +
+    "- Village Virtual: " + wv(1095, lang) + " per maand. Plus 'n plaaslike nommer wat na jou foon aangestuur word, twee lessenaardae en een raadsaaluur\n" +
+    "- Village Virtual Pro: " + wv(1695, lang) + " per maand. Plus jou geregistreerde CIPC- en SARS-adres, drie lessenaardae en twee raadsaalure\n\n" +
+    "Teken self hier aan:\n" + LINKS.virtual;
+  return "Our virtual office plans (3-month minimum, then month to month):\n\n" +
+    "- Village Address: " + wv(595, lang) + " a month. A Stellenbosch business address with mail handling and one desk day a month\n" +
+    "- Village Virtual: " + wv(1095, lang) + " a month. Adds a local number forwarded to your phone, two desk days and a boardroom hour\n" +
+    "- Village Virtual Pro: " + wv(1695, lang) + " a month. Adds your registered CIPC and SARS address, three desk days and two boardroom hours\n\n" +
+    "Sign up yourself here:\n" + LINKS.virtual;
+}
+
+function overview(lang: Lang, today: string): string {
+  const offer = offerOn(today);
+  if (lang === "af") return "Hier is wat ons by die Hub in Nooitgedacht Village het:\n\n" +
+    "- Warm lessenaars en dagpasse: R287.50 ingesluit BTW per dag (ook per uur of halwe dag)\n" +
+    "- Vaste lessenaars: jou eie lessenaar, " + wv(3500, lang) + " per maand" + (offer ? " (50% af vir nuwe lede wat voor 31 Desember aansluit)" : "") + "\n" +
+    "- Privaat kantore: gemeubileer, vanaf " + wv(8100, lang) + " per maand\n" +
+    "- Raadsale: vanaf " + wv(350, lang) + " per uur\n" +
+    "- Virtuele kantoor: 'n Stellenbosch-besigheidsadres vanaf " + wv(595, lang) + " per maand\n\n" +
+    "Waarna soek jy, en vir hoeveel mense?";
+  return "Here's what we've got at the Hub, in Nooitgedacht Village:\n\n" +
+    "- Hot desks and day passes: R287.50 incl VAT a day (or by the hour and half day)\n" +
+    "- Dedicated desks: your own desk, " + wv(3500, lang) + " a month" + (offer ? " (50% off for new members who join by 31 December)" : "") + "\n" +
+    "- Private offices: furnished, from " + wv(8100, lang) + " a month\n" +
+    "- Boardrooms: from " + wv(350, lang) + " an hour\n" +
+    "- Virtual office: a Stellenbosch business address from " + wv(595, lang) + " a month\n\n" +
+    "Which one sounds like you, and for how many people?";
+}
+
+function amenities(message: string, lang: Lang): { reply: string; page: string } {
+  const p = Live.productOf(message);
+  const page = p === "boardroom" ? LINKS.bookBoardroom : p === "office" ? LINKS.office : p === "virtual" ? LINKS.virtual : LINKS.hotDesk;
+  const both = /park/i.test(message) && /wi-?fi|wifi|internet|fib|vesel/i.test(message);
+  if (lang === "af") return { page, reply: (both ? "Ja en ja!" : "Goeie nuus!") + "\n\n" +
+    "- Parkering: gratis, veilige parkering op die perseel in die Nooitgedacht Village-landgoed, vir jou en jou gaste\n" +
+    "- Wi-Fi: vinnige vesel-Wi-Fi by elke sitplek (jou toegang kom saam met jou bespreking)\n" +
+    "- Koffie en tee is ook op ons\n\n" +
+    (p === "boardroom" ? "Bespreek self jou vertrek hier:" : p === "office" ? "Bespreek self 'n toer hier:" : p === "virtual" ? "Teken self hier aan:" : "Reg om in te skuif? Bespreek self jou lessenaar hier:") + "\n" + page };
+  return { page, reply: (both ? "Yes and yes!" : "Good news on that front!") + "\n\n" +
+    "- Parking: free, secure parking on site in the Nooitgedacht Village estate, for you and your guests\n" +
+    "- Wi-Fi: fast fibre Wi-Fi at every seat (your login comes with your booking)\n" +
+    "- Coffee and tea are on us too\n\n" +
+    (p === "boardroom" ? "Book your room yourself here:" : p === "office" ? "Book a tour yourself here:" : p === "virtual" ? "Sign up yourself here:" : "Ready to settle in? Book your desk yourself here:") + "\n" + page };
+}
+
+function weekDesk(lang: Lang, today: string): string {
+  const link = LINKS.hotDesk + "?plan=wanderer#book";
+  const offer = offerOn(today);
+  if (lang === "af") return "Vir 'n week by 'n warm lessenaar is daar twee maklike opsies:\n\n" +
+    "- Vyf dagpasse, dag vir dag bespreek (Village Nomad): 5 x R287.50 = R1,437.50 ingesluit BTW\n" +
+    "- Village Wanderer, 5 lessenaardae per maand: " + wv(1000, lang) + " per maand\n\n" +
+    (offer ? "Nuwe lede wat voor 31 Desember 2026 aansluit, kry 30% af op die Wanderer:\n" + wv(700, lang) + " per maand\n\n" : "") +
+    "Die Wanderer is die slimmer keuse as jy volgende maand weer kom. Bespreek self hier:\n" + link;
+  return "For a week at a hot desk, there are two easy ways to do it:\n\n" +
+    "- Five day passes, booked day by day (Village Nomad): 5 x R287.50 = R1,437.50 incl VAT\n" +
+    "- Village Wanderer, 5 desk days a month: " + wv(1000, lang) + " a month\n\n" +
+    (offer ? "New members who sign up by 31 December 2026 get 30% off the Wanderer:\n" + wv(700, lang) + " a month\n\n" : "") +
+    "The Wanderer is the smarter pick if you'll be back next month too. Book yourself here:\n" + link;
+}
+
+// Meeting space for a group: the smallest room that fits, then the next size up with live times.
+function roomForGroup(n: number, lang: Lang, live: { text: string; product?: string; actions?: Action[] } | null): string {
+  const af = lang === "af";
+  const liveText = live && live.product === "boardroom" ? live.text.trim() : "";
+  const link = (live && live.product === "boardroom" && live.actions && live.actions[0] && live.actions[0].url) || LINKS.bookBoardroom;
+  const parts: string[] = [];
+  if (n <= 4) {
+    const small = n <= 2 ? { seats: af ? "2-sitplek" : "2-seater", rate: 80 } : { seats: af ? "3-4-sitplek" : "3-4 seater", rate: 120 };
+    parts.push(af
+      ? `Vir ${n} mense is ons knusste opsie 'n klein vergaderkantoor:\n\n- ${small.seats} vergaderkantoor: ${wv(small.rate, lang)} per uur (minimum 1 uur)\n\nBespreek dit self in die Village Hub-app:\n${LINKS.members}`
+      : `For ${n} people, our cosiest option is a small meeting office:\n\n- ${small.seats} meeting office: ${wv(small.rate, lang)} per hour (1-hour minimum)\n\nBook it yourself in the Village Hub app:\n${LINKS.members}`);
+    parts.push(af
+      ? `Lus vir die volle raadsaal-gevoel? Die Village Chamber sit tot 10 mense:\n${wv(350, lang)} per uur`
+      : `Fancy the full boardroom feel? The Village Chamber seats up to 10:\n${wv(350, lang)} per hour`);
+  } else if (n <= 10) {
+    parts.push(af
+      ? `Vir ${n} mense pas die Village Chamber (tot 10 mense) perfek:\n${wv(350, lang)} per uur (minimum 1 uur)\n\nMeer spasie nodig? Die Village Boardroom sit tot 12:\n${wv(390, lang)} per uur`
+      : `For ${n} people, the Village Chamber (up to 10) is the perfect fit:\n${wv(350, lang)} per hour (1-hour minimum)\n\nNeed more room? The Village Boardroom seats up to 12:\n${wv(390, lang)} per hour`);
+  } else {
+    parts.push(af
+      ? `Vir ${n} mense is die Village Boardroom (tot 12 mense) reg vir julle:\n${wv(390, lang)} per uur (minimum 1 uur)`
+      : `For ${n} people, the Village Boardroom (up to 12) is the one for you:\n${wv(390, lang)} per hour (1-hour minimum)`);
+  }
+  if (liveText) parts.push((af ? "Dit is wat die besprekingskalender nou wys:" : "Here's what the booking calendar shows right now:") + "\n\n" + liveText);
+  else parts.push(af ? "Watter dag en tyd het julle in gedagte? Sê vir my, dan kyk ek dadelik wat oop is." : "Which day and time do you have in mind? Tell me and I'll check what's free right away.");
+  parts.push((af ? "Bespreek self die raadsale hier:" : "Book the boardrooms yourself here:") + "\n" + link);
+  return parts.join("\n\n");
+}
+
+function dayOverview(date: string, lang: Lang, desk: { text: string } | null, rooms: { text: string } | null): string {
+  const af = lang === "af";
+  const hol = Live.holidayText(date, lang);
+  const head = af ? `Hier is ${Live.dayTextIn(date, lang)} in 'n neutedop:` : `Here's ${Live.dayTextIn(date, lang)} at a glance:`;
+  const parts = [head];
+  if (hol) parts.push(af ? `Dis 'n openbare vakansiedag (${hol}), so die Hub is daardie dag toe.` : `It's a public holiday (${hol}), so the Hub is closed that day.`);
+  parts.push((af ? "Warm lessenaars" : "Hot desks") + "\n" + (desk ? desk.text.trim() : (af ? "Kyk wat oop is en bespreek self hier:\n" : "See what's free and book yourself here:\n") + LINKS.hotDesk));
+  parts.push((af ? "Raadsale" : "Boardrooms") + "\n" + (rooms ? rooms.text.trim() : (af ? "Kyk wat oop is en bespreek self hier:\n" : "See what's free and book yourself here:\n") + LINKS.bookBoardroom));
+  parts.push(af
+    ? "Ons ure:\nDie ontvangs is Maandag tot Vrydag oop, 08:00-17:00, en toe op naweke en openbare vakansiedae. Die raadsale is van 19 Desember tot 3 Januarie gesluit; lessenaars bly oop (behalwe op vakansiedae)."
+    : "Opening hours:\nThe front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. The boardrooms are closed from 19 December to 3 January; desks stay open (except on public holidays).");
+  return parts.join("\n\n");
+}
+
+export type TopicResult = { turn: Turn; live: any } | null;
+// The topic for a message, or null for the model to answer. Never for small talk or a handover.
+export async function topicAnswer(message: string, lang: Lang, o: { now: Date; io: any; live: any }): Promise<TopicResult> {
+  const sig = Live.signals(message);
+  if (sig.frustrated || sig.negotiating || sig.wants_person || sig.admin) return null;
+  const t = String(message || "").toLowerCase().replace(/[’]/g, "'");
+  const words = t.split(/\s+/).filter(Boolean).length;
+  const today = Live.sastToday(o.now);
+  const p = Live.productOf(message);
+  const date = Live.parseDate(message, o.now);
+  const mk = (reply: string, product: string, actions: Action[] = [], live: any = null): TopicResult => {
+    const turn = normalize({ reply, confidence: 0.95, escalate: false, reason: "", model: "topic", lead: { ...emptyLead(), product } }, reply);
+    turn.language = lang;
+    turn.actions = actions;
+    return { turn, live };
+  };
+  // "Parking and good wifi?": the amenities, then the booking page. Never a code, never a contact ask.
+  if (AMENITY_RE.test(t) && !SECRET_RE.test(t) && !date && words <= 16 && !/\b(?:price|cost|how much|hoeveel|kos)\b/.test(t)) {
+    const a = amenities(message, lang);
+    return mk(a.reply, productEnum(message), [{ label: lang === "af" ? "Bespreek self" : "Book now", url: a.page }]);
+  }
+  // "What do you offer?": a short overview and one question.
+  if (OFFER_RE.test(t) && words <= 16) {
+    return mk(overview(lang, today), "", lang === "af"
+      ? [{ label: "Warm lessenaar", url: LINKS.hotDesk }, { label: "Raadsaal", url: LINKS.bookBoardroom }, { label: "Privaat kantoor", url: LINKS.office }, { label: "Virtuele kantoor", url: LINKS.virtual }]
+      : [{ label: "Hot desk", url: LINKS.hotDesk }, { label: "Boardroom", url: LINKS.bookBoardroom }, { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
+  }
+  // "Hoeveel kos 'n lessenaar vir 'n week?": a week at a desk is a price question, not a date.
+  if (p === "desk" && WEEK_RE.test(t) && !NOT_A_WEEK.test(t) && !date) {
+    return mk(weekDesk(lang, today), "hot_desk", [{ label: lang === "af" ? "Bespreek 'n lessenaar" : "Book a desk", url: LINKS.hotDesk + "?plan=wanderer#book" }]);
+  }
+  // Virtual office: always the prices and the page.
+  if (p === "virtual" && words <= 25) {
+    return mk(virtualPlans(lang), "virtual_office", [{ label: lang === "af" ? "Virtuele kantoor" : "Virtual office plans", url: LINKS.virtual }]);
+  }
+  // A meeting for a group: the smallest room that fits (never "there is no 3-seater").
+  const n = peopleIn(message);
+  if (p === "boardroom" && n && n <= 12) {
+    const live = o.live && o.live.product === "boardroom" ? o.live : null;
+    return mk(roomForGroup(n, lang, live), n <= 4 ? "meeting_room" : "boardroom", (live && live.actions) || [{ label: lang === "af" ? "Bespreek 'n raadsaal" : "Book a boardroom", url: LINKS.bookBoardroom }], live);
+  }
+  // A date with no product ("Are you open on 16 Dec?"): desks, boardrooms and the hours for that day.
+  if (date && !p && date >= today && o.io) {
+    const [desk, rooms] = await Promise.all([
+      Live.lookup(message, o.now, o.io, { product: "desk", date, lang }).catch(() => null),
+      Live.lookup(message, o.now, o.io, { product: "boardroom", date, lang }).catch(() => null),
+    ]);
+    const actions = [...((desk && desk.actions) || []).slice(0, 1), ...((rooms && rooms.actions) || []).slice(0, 1)];
+    return mk(dayOverview(date, lang, desk, rooms), "", actions, desk || rooms);
+  }
+  return null;
 }
 
 // ---------- context ----------
@@ -537,6 +722,12 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
     "SMALL TALK: if someone only greets you, says thanks or asks whether you can help, reply warmly with a bit of personality and ask what they need: a hot desk or day pass, the boardroom or a meeting room, a private office, a virtual office, or something else. Never escalate small talk and never ask for contact details then.",
     "CLARIFY FIRST: when the request is vague ('I need a space', 'what do you offer?'), ask ONE short, friendly question to pin it down: desk, boardroom, private office or virtual office; how many people; and when. Then point to the right page.",
     "CLOSED DAYS: desks and boardrooms are closed on weekends and South African public holidays. When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
+    "DATES: a question about a day (e.g. 'are you open on 16 Dec?') covers desks, boardrooms and the opening hours or holiday closure for that day, not only one product.",
+    "ROOM SIZE: for a meeting, offer the smallest room that fits the group: 1-2 people the 2-seater meeting office (R80 excl VAT an hour), 3-4 people the 3-4 seater meeting office (R120 excl VAT an hour), up to 10 the Village Chamber, up to 12 the Village Boardroom. For private offices, offer the smallest office that seats the team (3 people: the 4-seater). Never tell anyone what size we do NOT have (never say 'there is no 3-seater').",
+    "AMENITIES: questions about parking, Wi-Fi or coffee are amenities questions: free secure parking on site, fast fibre Wi-Fi at every seat, coffee and tea included. Then point to the booking page. Only the Wi-Fi password or a door code is private.",
+    "WEEKS: 'a desk for a week' is a price question, not a date: five day passes (5 x R287.50 = R1,437.50 incl VAT) or the Village Wanderer plan (5 desk days a month, R1,000 excl VAT). Link the desk page.",
+    "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",
+    "AFRIKAANS: when replying in Afrikaans, write every sentence in Afrikaans (BTW, not VAT; ingesluit/uitgesluit BTW). Product names like Village Nomad stay as they are.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,
     "SELF-BOOKING FIRST: your job is to get people to the right page so they book themselves. After an answer with a booking link, never ask for their name, company, email, phone or date. Ask for contact details ONLY when they want a person: a tour or viewing, a custom quote, a team member to call them, or a handover. Never ask a member or a known contact for details you already have.",
@@ -551,9 +742,14 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
   ].filter(Boolean).join("\n\n");
 }
 
-export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person | null; live: { text: string } | null; today: string; introduced?: boolean }): string {
+export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person | null; live: { text: string } | null; today: string; introduced?: boolean; asked?: string }): string {
   const p = o.person;
-  const parts = [`Channel: ${o.channel === "web" ? "website chat" : o.channel}. Today is ${o.today} (South Africa). Reply language: ${o.lang === "af" ? "Afrikaans" : "English"}.`];
+  const todayText = o.today ? `${Live.dayTextIn(o.today, "en")} (${o.today})` : "unknown";
+  const parts = [`Channel: ${o.channel === "web" ? "website chat" : o.channel}. Today is ${todayText}, South African time. Reply language: ${o.lang === "af" ? "Afrikaans" : "English"}.`];
+  if (o.asked) {
+    const hol = Live.publicHoliday(o.asked);
+    parts.push(`The date in their message means ${Live.dayTextIn(o.asked, "en")} (${o.asked})${o.asked === o.today ? ", which is TODAY" : ""}${hol ? ", a South African public holiday (" + hol + "): desks and boardrooms are closed" : ""}. Use exactly this date; never work dates out yourself. "This Friday" asked on a Friday means today; "next Friday" means the Friday of next week.`);
+  }
   parts.push(o.introduced
     ? "Conversation: you have ALREADY introduced yourself. Do not introduce yourself again and do not call yourself an AI assistant; a short greeting is enough."
     : "Conversation: this is your first reply. Introduce yourself in the greeting line as Astrid, the Village Hub's virtual AI assistant.");
@@ -693,10 +889,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const secret = logSecret();
   const message = r.message;
   const sig = Live.signals(message);
+  const detected = Live.language(message) as Lang;
 
   // Context, availability and (for email) the Spacebring member check run together.
   const ioP = liveIoOf();
-  const liveP = ioP.then((io) => (io ? Live.lookup(message, now, io) : null)).catch(() => null);
+  const liveP = ioP.then((io) => (io ? Live.lookup(message, now, io, { lang: detected }) : null)).catch(() => null);
   const memberP = r.channel === "email" && r.contact.email ? memberByEmail(r.contact.email) : Promise.resolve(false);
   const ctx = await loadContext(secret, { channel: r.channel, externalRef: r.externalRef, contact: r.contact });
   let live = await liveP;
@@ -707,27 +904,36 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     const product = Live.productOf(message) || Live.productOf(earlier);
     const date = Live.parseDate(message, now) || Live.parseDate(earlier, now);
     const io = await ioP;
-    if (io && (product === "boardroom" || product === "desk") && date && (Live.productOf(message) || Live.parseDate(message, now))) {
-      live = await Live.lookup(message, now, io, { product, date }).catch(() => null);
+    // A date-only follow-up with no product is a day overview (topic below); a product or a time follows on.
+    const followUp = Live.productOf(message) || (!Live.parseDate(message, now) && Live.parseTimeRange(message));
+    if (io && (product === "boardroom" || product === "desk") && date && followUp) {
+      live = await Live.lookup(message, now, io, { product, date, lang: detected }).catch(() => null);
     }
   }
   const knownMember = await memberP;
   const person = ctx.person;
-  const detected = Live.language(message) as Lang;
 
   // She introduces herself once per conversation: in her first reply, or in the website welcome.
   const introduced = r.introShown === true || ctx.history.some((h) => h.role === "assistant");
   const known = kbTextOf(ctx.kb) + "\n" + kbTextOf(FALLBACK_KB) + "\n" + (live ? live.text : "") + "\n" + Object.values(LINKS).join("\n");
   const system = [
     { type: "text", text: staticPrompt({ rules: ctx.rules, kb: ctx.kb, lessons: ctx.lessons }), cache_control: { type: "ephemeral" } },
-    { type: "text", text: dynamicPrompt({ channel: r.channel, lang: detected, person, live, today: Live.parseDate("today", now) || "", introduced }) },
+    { type: "text", text: dynamicPrompt({ channel: r.channel, lang: detected, person, live, today: Live.parseDate("today", now) || "", introduced,
+      asked: Live.parseDate(message, now) || "" }) },
   ];
 
   let turn: Turn;
   const talk = smallTalk(message);
+  const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {
+    console.error("astrid topic failed:", String(err && (err as Error).message || err).slice(0, 160));
+    return null;
+  });
+  if (topic && topic.live) live = topic.live;
   const fb = (reason: string) => { const t = fallbackAnswer(message, detected, { live, history: ctx.history }); if (reason) t.reason = t.reason ? t.reason + ". " + reason : reason; return t; };
   if (talk) {
     turn = smallTalkTurn(talk.kind, detected === "af" ? "af" : talk.lang);
+  } else if (topic) {
+    turn = topic.turn;
   } else if (!gatewayReady()) {
     turn = fb("AI model not configured");
   } else {
@@ -752,17 +958,24 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   turn.language = lang;
 
   turn.reply = fixPricingLinks(turn.reply, message);
-  const safe = guardReply(turn.reply, message, known, lang);
+  // Topic answers are our own wording and prices: they skip the model checks.
+  const safe = turn.model === "topic" ? { reply: turn.reply, escalate: false, reason: "" } : guardReply(turn.reply, message, known, lang);
   if (safe.reason) {
     turn.reply = safe.reply;
     turn.reason = turn.reason || safe.reason;
     if (safe.escalate) { turn.escalate = true; turn.handover.category = turn.handover.category || "unsure"; }
-  } else if (replyHasStrayLink(turn.reply, known) || replyAddsUnlistedFact(turn.reply, known)) {
+  } else if (turn.model !== "topic" && (replyHasStrayLink(turn.reply, known) || replyAddsUnlistedFact(turn.reply, known))) {
     const canned = fallbackAnswer(message, lang, { live, history: ctx.history });
     canned.reason = "Replaced a reply that went beyond the knowledge base";
     canned.lead = turn.lead.product ? turn.lead : canned.lead;
     canned.contact = turn.contact;
     turn = canned;
+  }
+
+  // A virtual office answer always carries the prices and the page.
+  if (Live.productOf(message) === "virtual" && !turn.escalate && turn.model !== "topic") {
+    if (!/R595/.test(turn.reply)) turn.reply = turn.reply.trim() + "\n\n" + virtualPlans(lang);
+    else if (!turn.reply.includes(LINKS.virtual)) turn.reply = turn.reply.trim() + "\n\n" + (lang === "af" ? "Teken self hier aan:" : "Sign up yourself here:") + "\n" + LINKS.virtual;
   }
 
   // Smart handover: the signals in the words decide too, not only the model.
@@ -812,7 +1025,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
   if (!introduced && !/astrid/i.test(turn.reply)) {
     turn.reply = (name ? T[lang].greetName(name) : T[lang].greeting) + "\n\n" + turn.reply;
-  } else if (introduced && (turn.model === "fallback" || turn.model === "small-talk") && !/^(?:hi|hello|hey|hallo|haai|good|goeie|môre)\b/i.test(turn.reply) && !/^(?:my pleasure|plesier)/i.test(turn.reply)) {
+  } else if (introduced && (turn.model === "fallback" || turn.model === "small-talk" || turn.model === "topic") && !/^(?:hi|hello|hey|hallo|haai|good|goeie|môre)\b/i.test(turn.reply) && !/^(?:my pleasure|plesier)/i.test(turn.reply)) {
     turn.reply = T[lang].hi(name) + "\n\n" + turn.reply;
   }
   turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
@@ -821,7 +1034,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   // button only for the product asked about (or a date-only follow-up to it).
   const asked = Live.productOf(message);
   const liveFits = live && (!asked || asked === live.product);
-  turn.actions = talk ? [] : (liveFits && live!.actions) || [];
+  turn.actions = talk ? [] : turn.model === "topic" ? turn.actions : (liveFits && live!.actions) || [];
   if (!talk && !turn.actions.length && !turn.escalate) {
     const p = asked;
     if (p === "desk") turn.actions = [{ label: lang === "af" ? "Bespreek 'n dagpas" : "Book a day pass", url: LINKS.hotDesk + "?plan=day#book" }];

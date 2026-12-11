@@ -164,6 +164,7 @@
     gtag('js', new Date());
     gtag('config', 'AW-18265049370');
   </script>
+  <script src="/assets/vh-holidays.js?v=1"></script>
 </head>
 <body class="vh-page font-sans antialiased">
 
@@ -602,9 +603,11 @@
 
   function weekdays(n){
     var out = []; var d = sast(new Date()); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
+    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5 && !holiday(iso(d))) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
     return out;
   }
+  // SA public holidays: the floor is closed, like a weekend (assets/vh-holidays.js).
+  function holiday(d){ try{ return window.VHHolidays ? window.VHHolidays.name(d) : null; }catch(e){ return null; } }
   function isLimitedServiceDate(d){ return d >= '2026-12-19' && d <= '2027-01-03'; }
 
   // ---- step 1 ----
@@ -689,7 +692,9 @@
     if(c === 'day'){
       var limited = isLimitedServiceDate(v.date) ? ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za to open the door once your booking is confirmed.' : '';
       if(v.bookable_online === false){
-        $('#dayNote').innerHTML = '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
+        $('#dayNote').innerHTML = holiday(v.date)
+          ? '<strong>' + longDay(v.date) + ' is a public holiday (' + holiday(v.date) + ') and the floor is closed.</strong> Please choose another weekday.'
+          : '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
       } else {
         $('#dayNote').innerHTML = v.day.free
           ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> Come any time the front desk is open, 08:00 to 17:00.' + limited

@@ -320,7 +320,7 @@ test('a private office question links the private offices page, never /pricing',
 test('handover is a last resort: clarify first, hand over when asked for a person', async () => {
   const core = await import('../netlify/functions/_astrid_core.mts');
   core.setLiveIo(false);
-  const unclear = await webTurn(core, 'Tell me about parking for my car', { introShown: true });
+  const unclear = await webTurn(core, 'Tell me about your loyalty programme', { introShown: true });
   assert.equal(unclear.escalate, false);
   assert.match(unclear.reply, /which of these is it about\?/);
   const person = await webTurn(core, 'Can I speak to a real person please?', { introShown: true });
@@ -543,7 +543,7 @@ test('contact details are asked for only when a person must follow up: a tour, a
 test('a vague question gets one short, friendly question, then the right page', async () => {
   const core = await import('../netlify/functions/_astrid_core.mts');
   core.setLiveIo(false);
-  for (const vague of ['I need a space', 'what do you offer?', 'We are looking for a place to work', 'Hi, what do you have?', 'Ek soek n plek']) {
+  for (const vague of ['I need a space', 'We are looking for a place to work', 'Ek soek n plek']) {
     const turn = await laterTurn(core, vague);
     assert.equal(turn.model, 'small-talk', vague);
     assert.equal((turn.reply.match(/\?/g) || []).length, 1, vague + ': exactly one question');
@@ -619,4 +619,245 @@ test('SA public holidays are treated like weekends, with the next open weekday l
   const xmas = await Live.lookup('boardroom on 25 December', DEC15, io);
   assert.match(xmas.text, /Christmas Day/);
   assert.equal(xmas.date, '2027-01-04');
+});
+
+// ---------- Round 5 ----------
+const FRI = new Date('2026-12-11T08:00:00Z'); // Friday 10:00 SAST
+const WED = new Date('2026-12-09T08:00:00Z'); // Wednesday
+const SAT = new Date('2026-12-12T08:00:00Z'); // Saturday
+const ioAt = (now, boardroomBookings = []) => ({
+  desk: () => ({ spacebringReady: () => true, now: () => now, select: async () => [], getResource: async () => ({}), listBookings: async () => [] }),
+  boardroom: () => ({ spacebringReady: () => true, now: () => now, select: async () => [], listBookings: async () => boardroomBookings }),
+});
+const AF_ONLY = (reply, what) => assert.doesNotMatch(reply,
+  /\b(?:the|and|per month|a month|incl VAT|excl VAT|Kind regards|Book|here|week at|desk days|people)\b/, what + ': no English mixed into Afrikaans');
+
+test('(h) "parking and good wifi?" is an amenities answer, never an access code or a contact ask', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const q of ['parking and good wifi?', 'Do you have parking and good wifi?', 'Is the wifi fast?']) {
+    const turn = await laterTurn(core, q);
+    assert.equal(turn.model, 'topic', q);
+    assert.equal(turn.escalate, false, q);
+    assert.match(turn.reply, /free, secure parking on site/, q);
+    assert.match(turn.reply, /fast fibre Wi-Fi at every seat/, q);
+    assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch\n/, q + ': the booking page on its own line');
+    assert.doesNotMatch(turn.reply, /can't share|codes/i, q + ': not the privacy answer');
+    assert.doesNotMatch(turn.reply, CONTACT_RE, q);
+    styleOk(turn.reply);
+  }
+  const both = await laterTurn(core, 'parking and good wifi?');
+  assert.match(both.reply, /^Hi!\n\nYes and yes!/);
+  const room = await laterTurn(core, 'Is there parking at the boardroom?');
+  assert.match(room.reply, /book-boardroom/);
+  const af = await laterTurn(core, 'Is daar parkering en goeie wifi?');
+  assert.equal(af.language, 'af');
+  assert.match(af.reply, /gratis, veilige parkering/);
+  assert.match(af.reply, /Vriendelike groete/);
+  // The password itself is still private.
+  const secret = await laterTurn(core, 'What is the wifi password?');
+  assert.match(secret.reply, /can't share Wi-Fi codes/);
+  assert.equal(core.SECRET_RE.test('parking and good wifi?'), false);
+  assert.equal(core.SECRET_RE.test('whats the wifi code'), true);
+});
+
+test("(i) 'Hoeveel kos 'n lessenaar vir 'n week?' is a weekly price, fully in Afrikaans", async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(ioAt(FRI));
+  const q = "Hoeveel kos 'n lessenaar vir 'n week?";
+  assert.equal(Live.parseDate(q, FRI), null, 'a week is not a date');
+  const turn = await laterTurn(core, q, { now: FRI });
+  core.setLiveIo(false);
+  assert.equal(turn.model, 'topic');
+  assert.equal(turn.language, 'af');
+  assert.match(turn.reply, /^Hallo!\n\nVir 'n week by 'n warm lessenaar/);
+  assert.match(turn.reply, /5 x R287\.50 = R1,437\.50 ingesluit BTW/);
+  assert.match(turn.reply, /Village Wanderer, 5 lessenaardae per maand: R1,000 uitgesluit BTW \(R1,150 ingesluit BTW\)/);
+  assert.match(turn.reply, /R700 uitgesluit BTW \(R805 ingesluit BTW\)/, 'the new-member offer until 31 December');
+  assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch\?plan=wanderer#book\n/);
+  assert.match(turn.reply, /Vriendelike groete,\nAstrid$/);
+  AF_ONLY(turn.reply, q);
+  assert.equal(turn.actions[0].label, "Bespreek 'n lessenaar");
+  assert.doesNotMatch(turn.reply, CONTACT_RE);
+  // English, and after the offer ends.
+  const en = await laterTurn(core, 'How much is a desk for a week?', { now: new Date('2027-01-19T08:00:00Z') });
+  assert.match(en.reply, /R1,437\.50 incl VAT/);
+  assert.match(en.reply, /R1,000 excl VAT \(R1,150 incl VAT\) a month/);
+  assert.doesNotMatch(en.reply, /30% off/);
+});
+
+test('(k) a meeting for 2 gets the smallest room that fits, never "no 3-seater"', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const two = await laterTurn(core, 'Do you have a meeting room for 2 people?');
+  assert.equal(two.model, 'topic');
+  assert.match(two.reply, /For 2 people, our cosiest option is a small meeting office/);
+  assert.match(two.reply, /2-seater meeting office: R80 excl VAT \(R92 incl VAT\) per hour/);
+  assert.match(two.reply, /Village Chamber seats up to 10/);
+  assert.doesNotMatch(two.reply, /3-seater|no \d-seater|don't have/i);
+  assert.match(two.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/book-boardroom\n/);
+  const three = await laterTurn(core, 'boardroom for three people');
+  assert.match(three.reply, /3-4 seater meeting office: R120 excl VAT \(R138 incl VAT\)/);
+  const eight = await laterTurn(core, 'meeting space for 8 people');
+  assert.match(eight.reply, /For 8 people, the Village Chamber \(up to 10\) is the perfect fit/);
+  const af = await laterTurn(core, 'Het julle n vergaderkamer vir twee mense?');
+  assert.match(af.reply, /2-sitplek vergaderkantoor: R80 uitgesluit BTW \(R92 ingesluit BTW\) per uur/);
+  AF_ONLY(af.reply, 'af meeting room');
+  // "for 10-12" is a time, not ten people.
+  assert.equal(core.peopleIn('boardroom on Friday for 10-12'), null);
+  assert.equal(core.peopleIn('boardroom for 2 hours'), null);
+  assert.equal(core.peopleIn('boardroom for 2'), 2);
+  // With a date it adds the live calendar for that day.
+  core.setLiveIo(ioAt(FRI));
+  const live = await laterTurn(core, 'Is a meeting room free for 2 people on Tuesday 10-12?', { now: FRI });
+  core.setLiveIo(false);
+  assert.match(live.reply, /2-seater meeting office/);
+  assert.match(live.reply, /Requested 10:00-12:00: FREE/);
+  assert.match(live.reply, /book-boardroom\?date=2026-12-15/);
+  // A model reply that says "there is no 3-seater" loses that sentence.
+  assert.doesNotMatch(core.houseStyle('Our offices come in 2, 4, 6 and 8 seats. There is no 3-seater. A team of 3 takes the 4-seater.'), /no 3-seater/);
+});
+
+test('(c) "What do you offer?" gives a short overview, then one question', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const q of ['What do you offer?', 'Hi, what do you have?', 'what can I book?']) {
+    const turn = await laterTurn(core, q, { now: FRI });
+    assert.equal(turn.model, 'topic', q);
+    for (const item of [/Hot desks and day passes: R287\.50 incl VAT a day/, /Dedicated desks: your own desk, R3,500 excl VAT \(R4,025 incl VAT\) a month/,
+      /Private offices: furnished, from R8,100 excl VAT \(R9,315 incl VAT\) a month/, /Boardrooms: from R350 excl VAT \(R402\.50 incl VAT\) an hour/,
+      /Virtual office: a Stellenbosch business address from R595 excl VAT \(R684\.25 incl VAT\) a month/]) assert.match(turn.reply, item, q);
+    assert.equal((turn.reply.match(/\?/g) || []).length, 1, q + ': one pinpoint question');
+    assert.match(turn.reply, /for how many people\?/, q);
+    assert.equal(turn.actions.length, 4, q + ': a button per product');
+    assert.doesNotMatch(turn.reply, CONTACT_RE, q);
+    styleOk(turn.reply);
+  }
+  const af = await laterTurn(core, 'Wat bied julle?', { now: FRI });
+  assert.match(af.reply, /Warm lessenaars en dagpasse/);
+  assert.match(af.reply, /vir hoeveel mense\?/);
+  AF_ONLY(af.reply, 'af overview');
+});
+
+test('(g) virtual office replies always carry the prices and the page', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const q of ['Tell me about the virtual office', 'Do you do virtual offices?', 'I want to sign up for a virtual office']) {
+    const turn = await laterTurn(core, q);
+    for (const price of [/Village Address: R595 excl VAT \(R684\.25 incl VAT\) a month/, /Village Virtual: R1,095 excl VAT \(R1,259\.25 incl VAT\) a month/,
+      /Village Virtual Pro: R1,695 excl VAT \(R1,949\.25 incl VAT\) a month/]) assert.match(turn.reply, price, q);
+    assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/virtual-office-stellenbosch\n/, q);
+    assert.doesNotMatch(turn.reply, CONTACT_RE, q);
+  }
+  // A long, specific question goes to the model; if it leaves the prices out, they are added.
+  const long = 'We are a small accounting firm from Paarl and want a proper Stellenbosch address for our letterheads and Google profile, can your virtual office do that for us?';
+  const turn = await laterTurn(core, long, { model: scripted('Hi!\n\nYes, a virtual office gives you a real Stellenbosch business address for exactly that.\n---ASTRID---\n{"confidence":0.9,"escalate":false}') });
+  assert.match(turn.reply, /real Stellenbosch business address for exactly that/);
+  assert.match(turn.reply, /R595 excl VAT/);
+  assert.match(turn.reply, /virtual-office-stellenbosch/);
+});
+
+test('(e) relative dates follow the SAST calendar: "this Friday" on a Friday is today', async () => {
+  assert.equal(Live.parseDate('Is the boardroom free this Friday?', FRI), '2026-12-11');
+  assert.equal(Live.parseDate('boardroom on Friday?', FRI), '2026-12-11');
+  assert.equal(Live.parseDate('next Friday', FRI), '2026-12-18');
+  assert.equal(Live.parseDate('hierdie Vrydag', FRI), '2026-12-11');
+  assert.equal(Live.parseDate('volgende Vrydag', FRI), '2026-12-18');
+  assert.equal(Live.parseDate('this Friday', WED), '2026-12-11');
+  assert.equal(Live.parseDate('next Friday', WED), '2026-12-18', 'next week\'s Friday');
+  assert.equal(Live.parseDate('next Monday', SAT), '2026-12-14');
+  assert.equal(Live.parseDate('this Friday', SAT), '2026-12-18');
+  // 00:30 SAST on Friday is still Thursday in UTC: SAST wins.
+  assert.equal(Live.parseDate('this Friday', new Date('2026-12-10T22:30:00Z')), '2026-12-11');
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const prompt = core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2026-12-11', introduced: true, asked: '2026-12-11' });
+  assert.match(prompt, /Today is Friday, 11 December 2026 \(2026-12-11\)/);
+  assert.match(prompt, /means Friday, 11 December 2026 \(2026-12-11\), which is TODAY/);
+  const hol = core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2026-12-11', asked: '2026-12-16' });
+  assert.match(hol, /public holiday \(Day of Reconciliation\): desks and boardrooms are closed/);
+  // The live answer for "this Friday" asked on a Friday is today's calendar.
+  core.setLiveIo(ioAt(FRI));
+  const turn = await laterTurn(core, 'Is the boardroom free this Friday 14-16?', { now: FRI });
+  core.setLiveIo(false);
+  assert.match(turn.reply, /book-boardroom\?date=2026-12-11/);
+});
+
+test('(f) a question about 16 Dec covers desks, boardrooms and the hours, not only boardrooms', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(ioAt(DEC15));
+  try {
+    for (const q of ['Are you open on 16 Dec?', 'What about 16 December?', '16 Dec?']) {
+      const turn = await laterTurn(core, q, { now: DEC15 });
+      assert.equal(turn.model, 'topic', q);
+      assert.match(turn.reply, /Wednesday, 16 December 2026 at a glance/, q);
+      assert.match(turn.reply, /public holiday \(Day of Reconciliation\), so the Hub is closed that day/, q);
+      assert.match(turn.reply, /Hot desks on Thursday, 17 December 2026/, q);
+      assert.match(turn.reply, /Boardrooms on Thursday, 17 December 2026/, q);
+      assert.match(turn.reply, /Opening hours:\nThe front desk is open Monday to Friday, 08:00-17:00/, q);
+      assert.deepEqual(turn.actions.map((a) => a.url), ['https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2026-12-17#book', 'https://www.villagehub.co.za/book-boardroom?date=2026-12-17'], q);
+      assert.doesNotMatch(turn.reply, CONTACT_RE, q);
+      styleOk(turn.reply);
+    }
+    // An open day: both products live for that day.
+    const open = await laterTurn(core, 'What about 17 December?', { now: DEC15 });
+    assert.doesNotMatch(open.reply, /It's a public holiday/);
+    assert.match(open.reply, /Hot desks on Thursday, 17 December 2026/);
+    // During the boardroom closure the desks stay open (except public holidays).
+    const closure = await laterTurn(core, 'Are you open on 22 December?', { now: DEC15 });
+    assert.match(closure.reply, /Hot desks on Tuesday, 22 December 2026/);
+    assert.match(closure.reply, /boardrooms are closed/);
+    assert.match(closure.reply, /Boardrooms on Monday, 4 January 2027/);
+    const af = await laterTurn(core, 'Is julle oop op 16 Desember?', { now: DEC15 });
+    assert.equal(af.language, 'af');
+    assert.match(af.reply, /Woensdag 16 Desember 2026 in 'n neutedop/);
+    assert.match(af.reply, /openbare vakansiedag \(Versoeningsdag\)/);
+    assert.match(af.reply, /Warm lessenaars op Donderdag 17 Desember 2026/);
+    assert.match(af.reply, /Raadsale op Donderdag 17 Desember 2026/);
+    AF_ONLY(af.reply, 'af day overview');
+  } finally {
+    core.setLiveIo(false);
+  }
+});
+
+test('booking pages block SA public holidays, plus the boardroom closure 19 Dec - 3 Jan', () => {
+  const Closed = require('../netlify/functions/_closed_days.js');
+  const D = require('../netlify/functions/_deskday.js');
+  const B = require('../netlify/functions/_boardroom.js');
+  const BA = require('../netlify/functions/_boardroom_availability.js');
+  assert.equal(Closed.holidayName('2026-12-16'), 'Day of Reconciliation');
+  assert.equal(Closed.isDeskClosedDate('2026-12-16'), true);
+  assert.equal(Closed.isDeskClosedDate('2026-12-17'), false);
+  assert.equal(Closed.isDeskClosedDate('2026-12-22'), false, 'desks stay open in the boardroom closure');
+  assert.equal(Closed.isDeskClosedDate('2027-01-01'), true);
+  assert.equal(D.isOpenDay('2026-12-16'), false);
+  assert.equal(D.isOpenDay('2027-03-26'), false, 'Good Friday');
+  assert.equal(D.isOpenDay('2026-12-17'), true);
+  const desk = D.slotFor({ product: 'day', date: '2026-12-16' }, DEC15);
+  assert.match(desk.error, /public holiday \(Day of Reconciliation\)/);
+  assert.equal(B.isClosedDate('2026-12-16'), true);
+  assert.equal(B.isClosedDate('2026-12-22'), true);
+  assert.equal(B.isClosedDate('2027-01-04'), false);
+  assert.equal(B.isClosedDate('2027-04-27'), true, 'Freedom Day');
+  assert.match(B.parse({ date: '2026-12-16' }, DEC15).error, /public holiday \(Day of Reconciliation\)/);
+  assert.match(B.parse({ date: '2026-12-22' }, DEC15).error, /closed from 19 December to 3 January/);
+  assert.equal(BA.dayView('2026-12-16', { live: true, rooms: { boardroom: [], chamber: [] } }, DEC15).bookable_online, false);
+
+  // The pages load the same holiday list in the browser and use it.
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const win = {};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../assets/vh-holidays.js'), 'utf8'), { window: win });
+  assert.equal(win.VHHolidays.name('2026-12-16'), 'Day of Reconciliation');
+  for (let d = Date.parse('2026-01-01'); d <= Date.parse('2028-12-31'); d += 86400000) {
+    const day = new Date(d).toISOString().slice(0, 10);
+    assert.equal(win.VHHolidays.name(day), Live.publicHoliday(day), day);
+  }
+  const desks = fs.readFileSync(require.resolve('../hot-desk-stellenbosch.html'), 'utf8');
+  const rooms = fs.readFileSync(require.resolve('../book-boardroom.html'), 'utf8');
+  for (const [name, html] of [['hot desk', desks], ['boardroom', rooms]]) {
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.match(head, /<script src="\/assets\/vh-holidays\.js\?v=\d+"><\/script>/, name + ': loaded before the page scripts');
+  }
+  assert.match(desks, /if\(w >= 1 && w <= 5 && !holiday\(iso\(d\)\)\) out\.push/, 'the desk day picker skips holidays');
+  assert.match(rooms, /function isClosedDate\(d\)\{ return inClosure\(d\) \|\| Boolean\(holiday\(d\)\); \}/, 'the boardroom form blocks holidays');
 });
