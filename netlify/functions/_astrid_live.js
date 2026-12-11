@@ -1,6 +1,7 @@
 // Astrid's live answers and reading of a message.
 //
 //   parseDate      "tomorrow", "Friday", "15 Dec", "môre", "2026-12-15" -> YYYY-MM-DD (SAST)
+//   parseTimeRange "10-12", "09:00 till 13:00", "2pm to 4pm" -> { start_min, end_min }
 //   productOf      boardroom / desk / office / virtual / visit, from the words used
 //   language       en or af, from the words used
 //   signals        frustration, price negotiation, asks for a person, buying interest
@@ -85,12 +86,33 @@ function parseDate(text, now = new Date()) {
   return null;
 }
 
+// A time window in a message: "10-12", "10:00-12:00", "from 09:00 till 13:00", "2pm to 4pm", "9 tot 1".
+// Hours without am/pm before 07:00 are read as afternoon (meetings run 07:00-20:00).
+function parseTimeRange(text) {
+  const t = String(text || '').toLowerCase().replace(/[–—]/g, '-').replace(/\b(?:between|tussen)\s+(\S+)\s+(?:and|en)\s+(\S+)/g, '$1-$2');
+  const re = /(?:^|[^\d\-\/:])(\d{1,2})(?:[:h.](\d{2}))?\s*(am|pm)?\s*(?:-|to|till|until|til|tot)\s*(\d{1,2})(?:[:h.](\d{2}))?\s*(am|pm)?(?![\d\-\/])(?!\s*(?:people|pax|persons|guests|mense|gaste|seats|plekke|hours|ure|days|dae))/;
+  const m = t.match(re);
+  if (!m) return null;
+  const toMin = (h, mm, ap, other) => {
+    let hour = +h;
+    if (ap === 'pm' && hour < 12) hour += 12;
+    if (ap === 'am' && hour === 12) hour = 0;
+    if (!ap && !other && hour < 7) hour += 12;
+    return hour * 60 + (mm ? +mm : 0);
+  };
+  const start = toMin(m[1], m[2], m[3], null);
+  let end = toMin(m[4], m[5], m[6] || (m[3] === 'pm' && +m[4] < 12 ? 'pm' : null), null);
+  if (end <= start && end < 12 * 60) end += 12 * 60;
+  if (start < 0 || end > 24 * 60 || end <= start || end - start > 14 * 60) return null;
+  return { start_min: start, end_min: end };
+}
+
 function productOf(text) {
   const t = String(text || '').toLowerCase();
-  if (/boardroom|board room|meeting room|vergaderkamer|raadsaal|chamber|meeting space/.test(t)) return 'boardroom';
-  if (/virtual office|virtuele kantoor|business address|registered address|besigheidsadres/.test(t)) return 'virtual';
-  if (/private office|privaat kantoor|\boffice for\b|\b\d+[- ]?seater\b|kantoor/.test(t)) return 'office';
-  if (/day pass|hot ?desk|\bdesk\b|lessenaar|dagpas|werkplek|cowork|co-work|half day|by the hour/.test(t)) return 'desk';
+  if (/board ?rooms?|meeting ?rooms?|vergaderkamer|raadsa(a)?l|chamber|meeting space|\bmeeting\b|vergadering/.test(t)) return 'boardroom';
+  if (/virtual office|virtuele kantoor|business address|registered address|besigheidsadres|\bvirtual\b|virtuele/.test(t)) return 'virtual';
+  if (/private offices?|privaat kantore?|\boffices? for\b|\b\d+[- ]?seater\b|kantore?\b|\boffices?\b/.test(t)) return 'office';
+  if (/day ?pass(es)?|hot ?desks?|\bdesks?\b|lessenaars?|dagpas|werkplek|cowork|co-work|half day|by the hour|\bseats?\b|workspace/.test(t)) return 'desk';
   if (/\bvisit\b|\btour\b|come (in|by|see)|kom kyk|besoek|toer|viewing/.test(t)) return 'visit';
   return null;
 }
@@ -132,6 +154,14 @@ function money(n) {
   const [whole, cents] = fixed.split('.');
   return 'R' + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (cents ? '.' + cents : '');
 }
+// "R390 per hour excl VAT (R448.50 incl VAT)": the site's price plus what the client actually pays.
+function withVat(n) { return `${money(n)} excl VAT (${money(Math.round(n * 115) / 100)} incl VAT)`; }
+// Next weekday after a date (skips Saturday and Sunday).
+function nextWeekday(date) {
+  let d = addDays(date, 1);
+  for (let i = 0; i < 4 && [0, 6].includes(D.weekday(d)); i++) d = addDays(d, 1);
+  return d;
+}
 
 // Free windows between open and close, after removing busy intervals.
 function freeWindows(busy, fromMin, toMin) {
@@ -157,46 +187,65 @@ function withTimeout(promise, ms) {
     .finally(() => clearTimeout(timer));
 }
 
-async function boardroomBlock(date, now, io) {
+async function boardroomBlock(date, now, io, want) {
   if (date < B.sastDate(now)) return null;
-  const result = await BA.busy(date, io.boardroom());
-  const view = BA.dayView(date, result, now);
-  const link = `${SITE}/book-boardroom?date=${date}`;
-  const lines = [`Boardrooms on ${dayText(date)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`];
+  let result = await BA.busy(date, io.boardroom());
+  let view = BA.dayView(date, result, now);
+  const lines = [];
+  let day = date;
   if (!view.bookable_online) {
-    lines.push('Not bookable online that day (weekend or closed day). The team can arrange Saturday events on request.');
-  } else {
-    const from = Math.max(B.OPEN_MIN, view.earliest_minutes || 0);
-    for (const room of view.rooms) {
-      const free = freeWindows(room.busy, from, B.CLOSE_MIN);
-      const text = free.length ? free.map(([s, e]) => `${B.hhmm(s)}-${B.hhmm(e)}`).join(', ') : 'fully booked';
-      lines.push(`- ${room.title} (up to ${room.capacity} people, ${money(room.rate)} per hour excl VAT): free ${text}. Book: ${link}&room=${room.key}`);
+    lines.push(`${dayText(date)}: the boardrooms are not bookable online (weekend or closed day). Saturday corporate events can be arranged with the team.`);
+    day = nextWeekday(date);
+    result = await BA.busy(day, io.boardroom());
+    view = BA.dayView(day, result, now);
+    if (!view.bookable_online) return { product: 'boardroom', date, live: result.live, text: lines.join('\n'), actions: [] };
+    lines.push(`Next bookable day instead:`);
+  }
+  const link = `${SITE}/book-boardroom?date=${day}`;
+  lines.push(`Boardrooms on ${dayText(day)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`);
+  const from = Math.max(B.OPEN_MIN, view.earliest_minutes || 0);
+  const ask = want && day === date ? want : null;
+  for (const room of view.rooms) {
+    const free = freeWindows(room.busy, from, B.CLOSE_MIN);
+    const text = free.length ? free.map(([s, e]) => `${B.hhmm(s)}-${B.hhmm(e)}`).join(', ') : 'fully booked';
+    let asked = '';
+    if (ask) {
+      const inHours = ask.start_min >= from && ask.end_min <= B.CLOSE_MIN;
+      const clash = room.busy.some((b) => b.start_min < ask.end_min && b.end_min > ask.start_min);
+      asked = ` Requested ${B.hhmm(ask.start_min)}-${B.hhmm(ask.end_min)}: ${!inHours ? 'outside bookable hours (07:00-20:00)' : clash ? 'TAKEN' : 'FREE'}.`;
     }
+    lines.push(`- ${room.title} (up to ${room.capacity} people, ${withVat(room.rate)} per hour, 1-hour minimum): free ${text}.${asked} Book: ${link}&room=${room.key}`);
   }
   return {
-    product: 'boardroom', date, live: result.live, text: lines.join('\n'),
-    actions: view.bookable_online ? [{ label: 'Book a boardroom for ' + dayText(date), url: link }] : [],
+    product: 'boardroom', date: day, live: result.live, text: lines.join('\n'),
+    actions: [{ label: 'Book a boardroom for ' + dayText(day), url: link }],
   };
 }
 
 async function deskBlock(date, now, io) {
   if (date < D.sastDate(now)) return null;
-  const result = await DA.busy(date, io.desk());
-  const view = DA.dayView(date, result, now);
-  const link = `${SITE}/hot-desk-stellenbosch?plan=day&date=${date}#book`;
-  const lines = [`Hot desks on ${dayText(date)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`];
+  let result = await DA.busy(date, io.desk());
+  let view = DA.dayView(date, result, now);
+  const lines = [];
+  let day = date;
   if (!view.bookable_online) {
-    lines.push('The floor is closed that day (weekend or public holiday). Desks are open Monday to Friday, 08:00-17:00.');
-  } else {
-    lines.push(`- Seats still free for the full day: ${view.remaining} of ${D.FLOOR_SEATS}.`);
-    lines.push(`- Full day (Village Nomad day pass): ${view.day.free ? 'available' : 'not available'}, R287.50 incl VAT. Book: ${link}`);
-    const halves = view.half.options.filter(o => o.free).map(o => o.label);
-    lines.push(`- Half day (R150 excl VAT): ${halves.length ? halves.join(', ') : 'none left'}.`);
-    lines.push(`- By the hour (R60 per hour excl VAT): ${view.hour.starts.length ? 'from ' + view.hour.starts[0].start : 'none left'}.`);
+    lines.push(`${dayText(date)}: the coworking floor is closed (weekend or public holiday). Desks are open Monday to Friday, 08:00-17:00.`);
+    day = nextWeekday(date);
+    result = await DA.busy(day, io.desk());
+    view = DA.dayView(day, result, now);
+    if (!view.bookable_online) return { product: 'desk', date, live: result.live, text: lines.join('\n'), actions: [] };
+    lines.push('Next open day instead:');
   }
+  const link = `${SITE}/hot-desk-stellenbosch?plan=day&date=${day}#book`;
+  lines.push(`Hot desks on ${dayText(day)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`);
+  lines.push(`- Seats still free for the full day: ${view.remaining} of ${D.FLOOR_SEATS}.`);
+  lines.push(`- Full day (Village Nomad day pass): ${view.day.free ? 'available' : 'fully booked'}, R287.50 incl VAT. Book: ${link}`);
+  const halves = view.half.options.filter(o => o.free).map(o => o.label);
+  lines.push(`- Half day, 4 hours (${withVat(150)}): ${halves.length ? halves.join(', ') : 'none left'}.`);
+  lines.push(`- By the hour (${withVat(60)} per hour): ${view.hour.starts.length ? 'from ' + view.hour.starts[0].start : 'none left'}.`);
   return {
-    product: 'desk', date, live: result.live, text: lines.join('\n'),
-    actions: view.bookable_online && view.day.free ? [{ label: 'Book a day pass for ' + dayText(date), url: link }] : [],
+    product: 'desk', date: day, live: result.live, text: lines.join('\n'),
+    actions: view.day.free ? [{ label: 'Book a day pass for ' + dayText(day), url: link }] : [{ label: 'See desk times', url: link }],
   };
 }
 
@@ -207,7 +256,7 @@ async function lookup(text, now = new Date(), io, opts = {}) {
   const date = opts.date || parseDate(text, now);
   if (!date || !io) return null;
   try {
-    const run = product === 'boardroom' ? boardroomBlock(date, now, io) : deskBlock(date, now, io);
+    const run = product === 'boardroom' ? boardroomBlock(date, now, io, opts.time || parseTimeRange(text)) : deskBlock(date, now, io);
     return await withTimeout(run, opts.timeoutMs || LOOKUP_TIMEOUT_MS);
   } catch (err) {
     console.error('astrid live lookup failed:', String(err && err.message || err).slice(0, 160));
@@ -215,4 +264,4 @@ async function lookup(text, now = new Date(), io, opts = {}) {
   }
 }
 
-module.exports = { parseDate, productOf, language, signals, lookup, freeWindows, money, SITE };
+module.exports = { parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };

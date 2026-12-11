@@ -1,4 +1,4 @@
-/* Astrid, the Village Hub's AI assistant. One chat on every public page, and the first point of contact.
+/* Astrid, the Village Hub's virtual AI assistant. One chat on every public page, and the first point of contact.
    Her launcher sits bottom-right (where the WhatsApp button used to be); the chat opens as a pop-up panel above it.
    Replies stream in as they are written; booking buttons come from live availability.
    The conversation survives page changes (sessionStorage), so a visitor can follow a link and come back. */
@@ -90,10 +90,10 @@
   root.id = 'vh-astrid';
   root.innerHTML =
     '<button type="button" class="vh-astrid__hello" hidden>Questions? Ask Astrid</button>' +
-    '<button type="button" class="vh-astrid__btn" aria-expanded="false" aria-controls="vh-astrid-panel" aria-label="Chat with Astrid, the Village Hub\'s AI assistant">' +
+    '<button type="button" class="vh-astrid__btn" aria-expanded="false" aria-controls="vh-astrid-panel" aria-label="Chat with Astrid, the Village Hub\'s virtual AI assistant">' +
     '<img src="' + AVATAR + '" width="52" height="52" alt="" decoding="async"><b aria-hidden="true">&times;</b></button>' +
-    '<section class="vh-astrid__panel" id="vh-astrid-panel" hidden role="dialog" aria-modal="false" aria-label="Astrid, the Village Hub\'s AI assistant">' +
-    '<header class="vh-astrid__head"><img class="vh-astrid__av" src="' + AVATAR + '" width="42" height="42" alt="Astrid"><div class="vh-astrid__who"><b>Astrid</b><span>The Village Hub · AI assistant · replies instantly</span></div><button type="button" class="vh-astrid__x" aria-label="Close chat">×</button></header>' +
+    '<section class="vh-astrid__panel" id="vh-astrid-panel" hidden role="dialog" aria-modal="false" aria-label="Astrid, the Village Hub\'s virtual AI assistant">' +
+    '<header class="vh-astrid__head"><img class="vh-astrid__av" src="' + AVATAR + '" width="42" height="42" alt="Astrid"><div class="vh-astrid__who"><b>Astrid</b><span>The Village Hub · virtual AI assistant · replies instantly</span></div><button type="button" class="vh-astrid__x" aria-label="Close chat">×</button></header>' +
     '<div class="vh-astrid__log" id="vh-astrid-log" aria-live="polite"></div>' +
     '<div class="vh-astrid__chips" role="group" aria-label="Quick questions">' +
     CHIPS.map(function (c, i) { return '<button type="button" data-chip="' + i + '">' + c.label + '</button>'; }).join('') + '</div>' +
@@ -213,7 +213,7 @@
     if (!log.children.length) {
       restore();
       if (!history.length) {
-        var hi = "Hi, I'm Astrid, the Village Hub's AI assistant.\n\nAsk me about desks, boardrooms, offices or a visit. I can check what's free today.";
+        var hi = "Hi, I'm Astrid, the Village Hub's virtual AI assistant.\n\nI can check what's free and help you book a hot desk, the boardroom, a private office or a virtual office. What can I help you with today?";
         addMsg('bot', hi);
       }
     }
@@ -225,7 +225,7 @@
     root.classList.remove('vh-astrid--open');
     d.body.classList.remove('vh-astrid-open');
     btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-label', 'Chat with Astrid, the Village Hub\'s AI assistant');
+    btn.setAttribute('aria-label', 'Chat with Astrid, the Village Hub\'s virtual AI assistant');
     btn.focus();
   }
   btn.addEventListener('click', function () { panel.hidden ? openPanel() : closePanel(); });

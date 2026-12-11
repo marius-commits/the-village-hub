@@ -69,8 +69,9 @@ test('a failing calendar never breaks the reply', async () => {
 test('Afrikaans fallback, email HTML and channel sign-offs', async () => {
   const core = await import('../netlify/functions/_astrid_core.mts');
   const af = core.fallbackAnswer('Hoeveel kos n dagpas?', 'af');
-  assert.match(af.reply, /Astrid/);
   assert.match(af.reply, /R287[.,]50/);
+  assert.match(af.reply, /hot-desk-stellenbosch/);
+  assert.equal(af.escalate, false);
   const html = core.emailHtml('Hi Sam,\n\nThe day pass is\nR287.50 incl VAT\n\nSee you soon');
   assert.match(html, /<br><br>/);
   assert.doesNotMatch(html, /<p>/);
@@ -169,9 +170,164 @@ test('Astrid introduces herself only in the first reply of a conversation', asyn
   assert.match(d, /The boardroom is free\./);
   const plain = later('Hi again!\n\nYes, desks are free tomorrow.');
   assert.match(plain, /^Hi again!\n\nYes, desks are free tomorrow\./);
-  const first = core.shapeReply("Hi, I'm Astrid, the Village Hub's AI assistant.\n\nThe day pass is R287.50.", { escalate: false, channel: 'web', lang: 'en' });
-  assert.match(first, /^Hi, I'm Astrid, the Village Hub's AI assistant\./);
+  const first = core.shapeReply("Hi, I'm Astrid, the Village Hub's virtual AI assistant.\n\nThe day pass is R287.50.", { escalate: false, channel: 'web', lang: 'en' });
+  assert.match(first, /^Hi, I'm Astrid, the Village Hub's virtual AI assistant\./);
+  assert.match(first, /Kind regards,\nAstrid, the Village Hub's virtual AI assistant$/);
   assert.ok(core.staticPrompt({}).includes('ONLY in your first reply'));
   assert.match(core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2027-01-19', introduced: true }), /ALREADY introduced/);
   assert.match(core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2027-01-19' }), /this is your first reply/);
+});
+
+// ---------- Round 2: greetings, no /pricing, live availability, handover as a last resort ----------
+
+// Runs one website turn with no AI model and no log service, so the deterministic paths are tested.
+async function webTurn(core, message, extra = {}) {
+  const saved = { secret: process.env.ASTRID_LOG_SECRET, base: process.env.ANTHROPIC_BASE_URL, key: process.env.ANTHROPIC_API_KEY };
+  delete process.env.ASTRID_LOG_SECRET; delete process.env.ANTHROPIC_BASE_URL; delete process.env.ANTHROPIC_API_KEY;
+  try {
+    const r = await core.runTurn({ channel: 'web', externalRef: 't-' + Math.random(), message, contact: { name: '', email: '', phone: '' }, isTest: true, now: NOW, ...extra });
+    return r.turn;
+  } finally {
+    for (const [k, env] of [['secret', 'ASTRID_LOG_SECRET'], ['base', 'ANTHROPIC_BASE_URL'], ['key', 'ANTHROPIC_API_KEY']]) {
+      if (saved[k] == null) delete process.env[env]; else process.env[env] = saved[k];
+    }
+  }
+}
+function noFallbackSmell(reply) {
+  assert.doesNotMatch(reply, /\/pricing/, 'never links /pricing');
+  assert.doesNotMatch(reply, /don't want to guess|wil nie .* raai nie/i);
+  assert.doesNotMatch(reply, /mobile number|email address|selfoonnommer|your name|jou naam/i, 'no contact ask up front');
+  assert.doesNotMatch(reply, /business hours|kantoorure/i, 'no handover');
+}
+const deskIo = (bookings = []) => ({
+  desk: () => ({ spacebringReady: () => true, now: () => NOW, select: async () => [], getResource: async () => ({}), listBookings: async () => bookings }),
+  boardroom: () => ({ spacebringReady: () => true, now: () => NOW, select: async () => [], listBookings: async () => [] }),
+});
+
+test('a greeting gets a warm reply that asks what they need, with no handover', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const hi of ['Hi', 'hello', 'Hey there!', 'Good morning']) {
+    const turn = await webTurn(core, hi);
+    assert.equal(turn.escalate, false, hi);
+    assert.match(turn.reply, /^Hi, I'm Astrid, the Village Hub's virtual AI assistant\.\n\n/, hi);
+    assert.match(turn.reply, /What can I help you with today\?/, hi);
+    assert.match(turn.reply, /- A hot desk or day pass\n- The boardroom or a meeting room\n- A private office\n- A virtual office\n- Something else/, hi);
+    noFallbackSmell(turn.reply);
+  }
+  // Later in the conversation she doesn't introduce herself again.
+  const again = await webTurn(core, 'Hi', { introShown: true });
+  assert.match(again.reply, /^Hi!\n\n/);
+  assert.doesNotMatch(again.reply, /AI assistant/);
+});
+
+test('"can you help?" is small talk, not a fallback', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const ask of ['Can you help?', 'hi, can you help me please', 'I need help']) {
+    const turn = await webTurn(core, ask, { introShown: true });
+    assert.equal(turn.escalate, false, ask);
+    assert.match(turn.reply, /that's what I'm here for/, ask);
+    assert.match(turn.reply, /Something else/, ask);
+    noFallbackSmell(turn.reply);
+  }
+  assert.equal(core.smallTalk('Can I speak to a real person?'), null, 'asking for a person is not small talk');
+  assert.equal(core.smallTalk('hi, is a desk free tomorrow?'), null, 'a real question is not small talk');
+});
+
+test('an Afrikaans greeting gets an Afrikaans reply', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const hi of ['Môre', 'Goeiemôre!', 'Hallo, kan jy help?']) {
+    const turn = await webTurn(core, hi);
+    assert.equal(turn.escalate, false, hi);
+    assert.equal(turn.language, 'af', hi);
+    assert.match(turn.reply, /^Hallo, ek is Astrid, die Village Hub se virtuele KI-assistent\.\n\n/, hi);
+    assert.match(turn.reply, /Iets anders/, hi);
+    assert.match(turn.reply, /Vriendelike groete/, hi);
+    noFallbackSmell(turn.reply);
+  }
+});
+
+test('"Do you have desks tomorrow?" reads the live desk calendar', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  assert.equal(Live.productOf('Do you have desks tomorrow?'), 'desk');
+  core.setLiveIo(deskIo());
+  const turn = await webTurn(core, 'Do you have desks tomorrow?');
+  assert.equal(turn.escalate, false);
+  assert.match(turn.reply, /booking calendar/);
+  assert.match(turn.reply, /Wednesday|2027-01-20|20 Jan/);
+  assert.match(turn.reply, /Seats still free for the full day: \d+ of \d+/);
+  assert.match(turn.reply, /R287\.50 incl VAT/);
+  assert.match(turn.reply, /hot-desk-stellenbosch\?plan=day&date=2027-01-20#book/);
+  assert.equal(turn.actions[0].url, 'https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2027-01-20#book');
+  noFallbackSmell(turn.reply);
+
+  // On a Friday, "tomorrow" is Saturday: closed, so she offers Monday.
+  const fri = new Date('2027-01-22T08:00:00Z');
+  const block = await Live.lookup('any desks tomorrow?', fri, { desk: () => ({ ...deskIo().desk(), now: () => fri }) });
+  assert.match(block.text, /closed/);
+  assert.match(block.text, /Next open day instead/);
+  assert.equal(block.date, '2027-01-25');
+  core.setLiveIo(false);
+});
+
+test('"is the boardroom free Friday 10-12?" answers FREE or TAKEN from the calendar', async () => {
+  assert.deepEqual(Live.parseTimeRange('is the boardroom free Friday 10-12?'), { start_min: 600, end_min: 720 });
+  assert.deepEqual(Live.parseTimeRange('from 09:00 till 13:00'), { start_min: 540, end_min: 780 });
+  assert.deepEqual(Live.parseTimeRange('2pm to 4pm'), { start_min: 840, end_min: 960 });
+  assert.deepEqual(Live.parseTimeRange('tussen 9 en 11'), { start_min: 540, end_min: 660 });
+  assert.equal(Live.parseTimeRange('a room for 10-12 people'), null);
+  // Friday 22 Jan 10:00-11:00 SAST is booked in one room.
+  let call = 0;
+  const io = { boardroom: () => ({ spacebringReady: () => true, now: () => NOW, select: async () => [],
+    listBookings: async ({ resourceRef }) => (call++ === 0 ? [{ startDate: '2027-01-22T08:00:00Z', endDate: '2027-01-22T09:00:00Z', resourceRef }] : []) }) };
+  const r = await Live.lookup('is the boardroom free Friday 10-12?', NOW, io);
+  assert.equal(r.date, '2027-01-22');
+  assert.match(r.text, /Requested 10:00-12:00: TAKEN/);
+  assert.match(r.text, /Requested 10:00-12:00: FREE/);
+  assert.match(r.text, /R390 excl VAT \(R448\.50 incl VAT\)/);
+  assert.equal(r.actions[0].url, 'https://www.villagehub.co.za/book-boardroom?date=2027-01-22');
+
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(io);
+  call = 0;
+  const turn = await webTurn(core, 'Is the boardroom free Friday 10-12?');
+  assert.equal(turn.escalate, false);
+  assert.match(turn.reply, /TAKEN/);
+  assert.match(turn.reply, /book-boardroom\?date=2027-01-22/);
+  noFallbackSmell(turn.reply);
+  core.setLiveIo(false);
+});
+
+test('a private office question links the private offices page, never /pricing', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const turn = await webTurn(core, 'Do you have private offices for a team of 4?');
+  assert.equal(turn.escalate, false);
+  assert.equal(turn.lead.product, 'private_office');
+  assert.match(turn.reply, /4-seater: R15,070 excl VAT \(R17,330\.50 incl VAT\)/);
+  assert.match(turn.reply, /https:\/\/www\.villagehub\.co\.za\/private-offices-stellenbosch/);
+  noFallbackSmell(turn.reply);
+  // Model output or KB text that points at /pricing is rewritten to the product page.
+  assert.equal(core.fixPricingLinks('See https://www.villagehub.co.za/pricing#offices'), 'See https://www.villagehub.co.za/private-offices-stellenbosch');
+  assert.equal(core.fixPricingLinks('Rates: /pricing#desks'), 'Rates: https://www.villagehub.co.za/hot-desk-stellenbosch');
+  assert.equal(core.fixPricingLinks('Book: https://www.villagehub.co.za/pricing', 'boardroom tomorrow'), 'Book: https://www.villagehub.co.za/book-boardroom');
+  assert.doesNotMatch(core.fixPricingLinks('Full price list:\nhttps://www.villagehub.co.za/pricing\n\nThanks'), /pricing/);
+  assert.equal(core.guardReply('It costs R999.', 'How much is a private office?', 'R8,100').escalate, false, 'an unknown price is not a handover');
+});
+
+test('handover is a last resort: clarify first, hand over when asked for a person', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const unclear = await webTurn(core, 'Tell me about parking for my car', { introShown: true });
+  assert.equal(unclear.escalate, false);
+  assert.match(unclear.reply, /which of these is it about\?/);
+  const person = await webTurn(core, 'Can I speak to a real person please?', { introShown: true });
+  assert.equal(person.escalate, true);
+  assert.match(person.reply, /passed your message on to the team/);
+  assert.match(person.reply, /business hours/);
+  // A reply without the structured marker is no longer a handover.
+  assert.equal(core.parseModelText('Hi!\n\nThe boardroom is free.').escalate, false);
+  assert.equal(core.parseModelText('Hi!\n\n---ASTRID---\n{"confidence":0.3}').escalate, false, 'low confidence alone is not a handover');
 });

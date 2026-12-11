@@ -25,7 +25,6 @@ export const LINKS = {
   bookBoardroom: SITE + "/book-boardroom",
   office: SITE + "/private-offices-stellenbosch",
   virtual: SITE + "/virtual-office-stellenbosch",
-  pricing: SITE + "/pricing",
   visit: SITE + "/nooitgedacht-village-stellenbosch",
   members: "https://members.villagehub.co.za/",
   whatsapp: "https://wa.me/27632603513",
@@ -43,14 +42,13 @@ export const FALLBACK_KB = [
     slug: "day-pass", category: "desks", title: "Hot desk day pass", url: LINKS.hotDesk, priority: 10,
     content:
       "The hot desk day pass (Village Nomad) is always R287.50 including VAT. Book it at " + LINKS.hotDesk + " or in the members app " + LINKS.members + ". " +
-      "Other desk rates are on " + LINKS.pricing + ". Do not quote a day pass price other than R287.50 incl VAT.",
+      "Half day R150 excl VAT, by the hour R60 excl VAT. Do not quote a day pass price other than R287.50 incl VAT.",
   },
   {
     slug: "rooms", category: "rooms", title: "Boardroom and virtual office", url: LINKS.boardroom, priority: 5,
     content:
       "Boardroom hire: " + LINKS.boardroom + " and live booking " + LINKS.bookBoardroom + ". " +
-      "Virtual office: " + LINKS.virtual + ". Full price list: " + LINKS.pricing + ". " +
-      "WhatsApp the team: " + LINKS.whatsapp + ".",
+      "Virtual office: " + LINKS.virtual + ".",
   },
 ];
 
@@ -99,9 +97,37 @@ function moneyTokens(text: string): string[] {
   return found;
 }
 function allowedMoney(kbText: string): Set<string> {
-  const set = new Set(moneyTokens(kbText));
-  ["8100", "15070", "22630", "30240", "287.50"].forEach((n) => set.add(n));
+  const base = new Set(moneyTokens(kbText));
+  ["8100", "15070", "22630", "30240", "287.50", "250", "150", "60", "390", "350"].forEach((n) => base.add(n));
+  const set = new Set(base);
+  // Astrid may add the incl-VAT figure to a price the site quotes excl VAT.
+  for (const n of base) {
+    const v = Math.round(Number(n) * 115) / 100;
+    if (!Number.isFinite(v)) continue;
+    const fixed = v.toFixed(2);
+    set.add(fixed);
+    if (fixed.endsWith(".00")) set.add(fixed.slice(0, -3));
+  }
   return set;
+}
+
+// The /pricing page is never linked: each price goes to the page where it can be booked.
+const PRICING_RE = /(?<![A-Za-z0-9.\/-])(?:https?:\/\/(?:www\.)?villagehub\.co\.za)?\/pricing(?:\.html)?\/?(#[a-z-]+)?(?![A-Za-z0-9-])/gi;
+function productPage(product: string | null): string {
+  if (product === "desk") return LINKS.hotDesk;
+  if (product === "boardroom") return LINKS.bookBoardroom;
+  if (product === "office") return LINKS.office;
+  if (product === "virtual") return LINKS.virtual;
+  if (product === "visit") return LINKS.visit;
+  return "";
+}
+export function fixPricingLinks(text: string, message = ""): string {
+  const byHash: Record<string, string> = { "#desks": LINKS.hotDesk, "#desk": LINKS.hotDesk, "#offices": LINKS.office, "#office": LINKS.office,
+    "#rooms": LINKS.bookBoardroom, "#boardroom": LINKS.bookBoardroom, "#virtual": LINKS.virtual, "#virtual-office": LINKS.virtual };
+  const fallback = productPage(Live.productOf(message));
+  return String(text || "").replace(PRICING_RE, (_m, hash) => (hash && byHash[hash.toLowerCase()]) || fallback || "")
+    .split("\n").filter((line) => !/^\s*(?:[-•]\s*)?(?:Full price list|Pricing|See (?:all )?(?:our )?prices?)?:?\s*$/i.test(line) || !line.trim())
+    .join("\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n");
 }
 
 const PRODUCTS = ["boardroom", "meeting_room", "hot_desk", "private_office", "virtual_office", "student", "village_stay", "event", "other"];
@@ -137,30 +163,46 @@ export function replyHasStrayLink(reply: string, known: string): boolean {
 
 const T = {
   en: {
-    greeting: "Hi, I'm Astrid, the Village Hub's AI assistant.",
-    greetName: (n: string) => `Hi ${n}, it's Astrid, the Village Hub's AI assistant.`,
-    signOff: "Kind regards,\nAstrid, the Village Hub's AI assistant",
+    greeting: "Hi, I'm Astrid, the Village Hub's virtual AI assistant.",
+    greetName: (n: string) => `Hi ${n}, it's Astrid, the Village Hub's virtual AI assistant.`,
+    hi: (n: string) => n ? `Hi ${n}!` : "Hi!",
+    signOff: "Kind regards,\nAstrid, the Village Hub's virtual AI assistant",
     signOffShort: "Kind regards,\nAstrid",
     hours: "Someone from the team will reply within business hours (Monday to Friday, 08:00-17:00).",
     secret: "I can't share Wi-Fi codes, door codes or another client's details. The team can help you with access once you're booked in.",
-    noGuess: "I don't want to guess a price. The published rates are on our pricing page, and the team will confirm anything that isn't listed.",
-    help: "I can help with hot desks, boardrooms, private offices and the virtual office.",
-    unsure: "I don't want to guess on that.",
-    browse: "You can browse our prices here, or WhatsApp us:",
+    noGuess: "I'd rather not guess a figure there. The exact, current rates are on the page below, and you can book yourself straight from it:",
+    menu: "- A hot desk or day pass\n- The boardroom or a meeting room\n- A private office\n- A virtual office\n- Something else",
+    greet: "Lovely to hear from you! Whether you need a quiet desk for the day, a room to impress a client or an office to call home, I'm here to help.\n\nWhat can I help you with today?",
+    canHelp: "Absolutely, that's what I'm here for!\n\nWhat are you looking for?",
+    thanks: "My pleasure! Is there anything else I can help you with?",
+    clarify: "I'd love to help with that. So I can point you to the right place, which of these is it about?",
+    passOn: "That one needs a real person, so I've passed your message on to the team with a short note. You're in good hands.",
+    whichDay: "Which day do you have in mind? Tell me and I'll check what's free in the booking calendar right now.",
+    seeFree: "Here's what the booking calendar shows right now:",
+    bookSelf: "You can book it yourself here:",
+    calendarDown: "I couldn't read the booking calendar just now, but you can see the live times and book yourself here:",
     ask: (fields: string[]) => `So the team can help you properly, may I have your ${list(fields, "and")}?`,
     fields: { name: "name", company: "company", need: "what you need", date: "the date you have in mind", reach: "an email address or mobile number" },
   },
   af: {
-    greeting: "Hallo, ek is Astrid, die Village Hub se KI-assistent.",
-    greetName: (n: string) => `Hallo ${n}, dis Astrid, die Village Hub se KI-assistent.`,
-    signOff: "Vriendelike groete,\nAstrid, die Village Hub se KI-assistent",
+    greeting: "Hallo, ek is Astrid, die Village Hub se virtuele KI-assistent.",
+    greetName: (n: string) => `Hallo ${n}, dis Astrid, die Village Hub se virtuele KI-assistent.`,
+    hi: (n: string) => n ? `Hallo ${n}!` : "Hallo!",
+    signOff: "Vriendelike groete,\nAstrid, die Village Hub se virtuele KI-assistent",
     signOffShort: "Vriendelike groete,\nAstrid",
     hours: "Iemand van die span sal binne kantoorure (Maandag tot Vrydag, 08:00-17:00) antwoord.",
     secret: "Ek kan nie Wi-Fi-kodes, deurkodes of ander kliënte se besonderhede deel nie. Die span help jou graag met toegang sodra jy bespreek het.",
-    noGuess: "Ek wil nie 'n prys raai nie. Ons gepubliseerde pryse is op ons pryslys, en die span sal enigiets bevestig wat nie gelys is nie.",
-    help: "Ek kan help met warm lessenaars, raadsale, privaat kantore en die virtuele kantoor.",
-    unsure: "Ek wil nie daaroor raai nie.",
-    browse: "Jy kan ons pryse hier sien, of ons op WhatsApp kontak:",
+    noGuess: "Ek wil liewer nie 'n bedrag raai nie. Die presiese, huidige pryse is op die bladsy hieronder, en jy kan self daar bespreek:",
+    menu: "- 'n Warm lessenaar of dagpas\n- Die raadsaal of 'n vergaderkamer\n- 'n Privaat kantoor\n- 'n Virtuele kantoor\n- Iets anders",
+    greet: "Lekker om van jou te hoor! Of jy nou 'n stil lessenaar vir die dag soek, 'n vertrek om 'n kliënt te beïndruk of 'n kantoor om tuis te voel, ek help graag.\n\nWaarmee kan ek jou vandag help?",
+    canHelp: "Beslis, daarvoor is ek hier!\n\nWaarna soek jy?",
+    thanks: "Plesier! Is daar nog iets waarmee ek kan help?",
+    clarify: "Ek help graag. Sodat ek jou na die regte plek kan stuur, waaroor gaan dit?",
+    passOn: "Hierdie een het 'n regte mens nodig, so ek het jou boodskap met 'n kort nota aan die span gestuur. Jy is in goeie hande.",
+    whichDay: "Watter dag het jy in gedagte? Sê vir my, dan kyk ek dadelik wat in die besprekingskalender oop is.",
+    seeFree: "Dit is wat die besprekingskalender nou wys:",
+    bookSelf: "Jy kan self hier bespreek:",
+    calendarDown: "Ek kon nie nou die besprekingskalender lees nie, maar jy kan die regstreekse tye sien en self hier bespreek:",
     ask: (fields: string[]) => `Sodat die span jou behoorlik kan help, mag ek asseblief jou ${list(fields, "en")} kry?`,
     fields: { name: "naam", company: "maatskappy", need: "wat jy nodig het", date: "die datum wat jy in gedagte het", reach: "e-posadres of selfoonnommer" },
   },
@@ -177,7 +219,9 @@ export function guardReply(reply: string, userMessage: string, kbText: string, l
   const allowed = allowedMoney(kbText);
   const invented = moneyTokens(reply).filter((n) => !allowed.has(n));
   if (invented.length) {
-    return { reply: T[lang].noGuess + "\n\n" + LINKS.pricing, escalate: true, reason: "Reply included a price that is not in the knowledge base" };
+    const page = productPage(Live.productOf(userMessage));
+    const reply = page ? T[lang].noGuess + "\n\n" + page : T[lang].clarify + "\n\n" + T[lang].menu;
+    return { reply, escalate: false, reason: "Replaced a price that is not in the knowledge base" };
   }
   return { reply, escalate: false, reason: "" };
 }
@@ -191,7 +235,8 @@ function normalize(raw: Record<string, unknown>, fallbackReply: string): Turn {
   let confidence = Number(raw.confidence);
   if (!Number.isFinite(confidence)) confidence = 0.4;
   confidence = Math.max(0, Math.min(1, confidence));
-  const escalate = Boolean(raw.escalate) || confidence < 0.55;
+  // Handover is a last resort: only when the model (or the signals in runTurn) say so, never for low confidence alone.
+  const escalate = raw.escalate === true;
   const reply = keepLines(raw.reply || fallbackReply, 1800).replace(/\*\*/g, "").replace(/`/g, "").replace(/^#+\s*/gm, "");
   let reason = clip(raw.reason, 300);
   if (escalate && !reason) reason = "Needs a person on the team";
@@ -231,13 +276,13 @@ export function parseModelText(text: string): Turn {
     const raw = text.slice(at + mark.length).trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
     let meta: Record<string, unknown> = {};
     try { meta = JSON.parse(raw); } catch { meta = {}; }
-    return normalize({ ...meta, reply: reply || meta.reply }, T.en.greeting + " How can I help?");
+    return normalize({ ...meta, reply: reply || meta.reply }, T.en.canHelp);
   }
   try {
     const parsed = JSON.parse(text);
     if (parsed && typeof parsed === "object") return normalize(parsed, "");
   } catch { /* plain text */ }
-  return normalize({ reply: text.trim(), confidence: 0.45, escalate: true, reason: "Could not read a structured reply" }, "");
+  return normalize({ reply: text.trim(), confidence: 0.45, escalate: false, reason: "Could not read a structured reply" }, "");
 }
 
 // ---------- shaping ----------
@@ -298,40 +343,95 @@ export function emailHtml(text: string): string {
   ).join("<br><br>");
 }
 
-export function fallbackAnswer(message: string, lang: Lang = Live.language(message) as Lang): Turn {
-  const t = message.toLowerCase();
+// ---------- small talk ----------
+// "Hi", "can you help?", "môre", "thanks": a warm reply that asks what they need. Never a handover,
+// never a request for contact details, and no model call, so it is instant.
+const GREET_WORDS = "hi|hii+|hello|hey|heya|hiya|howzit|heita|yo|good ?(?:morning|afternoon|evening|day)|morning|afternoon|evening|greetings|hallo|haai|hoi|goeie ?(?:môre|more|middag|naand|dag)|goeiemôre|môre|more|middag|naand|dagsê|dag";
+const GREET_RE = new RegExp("^(?:(?:" + GREET_WORDS + ")(?: (?:there|daar|astrid|all|everyone|team|julle|almal))?)(?: (?:how are you|how are you doing|hows it going|how is it going|hoe gaan dit|hoe gaan dit met jou))?$");
+const HELP_RE = /^(?:(?:hi|hello|hey|hallo|haai|môre|more|goeiemôre|good morning) )?(?:astrid )?(?:(?:can|could|will) (?:you|u) (?:please )?help(?: me| us)?(?: please| out)?|i need (?:some )?help|(?:please )?help(?: me)?(?: please)?|are you there|is anyone there|anyone there|(?:kan|sal) (?:jy|u) (?:my |ons )?(?:asseblief )?help|ek (?:het|soek) hulp(?: nodig)?|help (?:my )?asseblief|is daar iemand)$/;
+const THANKS_RE = /^(?:(?:ok|okay|great|perfect|awesome|cool|lekker|mooi|super)[ ,]*)?(?:thanks|thank you|thank you so much|thanks a lot|many thanks|cheers|dankie|baie dankie|dankie baie)(?: astrid)?$/;
+const AF_HELLO = /^(?:hallo|haai|hoi|goeie|goeiemôre|môre|more|middag|naand|dagsê|dag)\b|\b(?:kan jy|sal jy|ek het|ek soek|hulp|asseblief|dankie|hoe gaan dit|julle|almal|daar)\b/;
+
+export function smallTalk(message: string): { kind: "greet" | "help" | "thanks"; lang: Lang } | null {
+  const t = String(message || "").toLowerCase().normalize("NFC").replace(/[’']/g, "").replace(/[^a-z0-9àáâäèéêëìíîïòóôöùúûüç ]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.split(" ").length > 9) return null;
+  const sig = Live.signals(message);
+  if (sig.frustrated || sig.negotiating || sig.wants_person || sig.admin) return null;
+  const lang: Lang = AF_HELLO.test(t) ? "af" : "en";
+  if (GREET_RE.test(t)) return { kind: "greet", lang };
+  if (Live.productOf(message)) return null;
+  if (HELP_RE.test(t)) return { kind: "help", lang };
+  if (THANKS_RE.test(t)) return { kind: "thanks", lang };
+  return null;
+}
+
+function smallTalkTurn(kind: "greet" | "help" | "thanks", lang: Lang): Turn {
+  const t = T[lang];
+  const reply = kind === "thanks" ? t.thanks : (kind === "help" ? t.canHelp : t.greet) + "\n\n" + t.menu;
+  const turn = normalize({ reply, confidence: 0.95, escalate: false, reason: "", model: "small-talk" }, reply);
+  turn.language = lang;
+  return turn;
+}
+
+// Did Astrid's last message already ask which of the products they need?
+function askedWhatTheyNeed(history: Array<{ role?: string; content?: string }>): boolean {
+  const last = history.filter((h) => h.role === "assistant").slice(-1)[0];
+  return Boolean(last && /something else|iets anders/i.test(last.content || ""));
+}
+
+// The answer when the model is not available (or went beyond the facts): product-specific, uses the
+// live calendar when there is one, asks a clarifying question when the topic is unclear, and only
+// hands over when the person asks for it, is unhappy, or still can't be helped after being asked.
+export function fallbackAnswer(message: string, lang: Lang = Live.language(message) as Lang,
+  opts: { live?: { text: string; live?: boolean; product?: string; date?: string; actions?: Action[] } | null; history?: Array<{ role?: string; content?: string }> } = {}): Turn {
   const tx = T[lang];
+  const af = lang === "af";
   const guarded = guardReply("", message, "", lang);
   if (guarded.escalate && guarded.reply) return { ...normalize({ reply: guarded.reply, confidence: 0.9, escalate: true, reason: guarded.reason, model: "fallback" }, ""), language: lang };
-  let reply = tx.greeting + "\n\n" + tx.help;
-  let product = "";
-  let confidence = 0.62;
+  const sig = Live.signals(message);
+  const handover = sig.wants_person || sig.admin || sig.frustrated || sig.negotiating;
+  const talk = !handover && smallTalk(message);
+  if (talk) { const turn = smallTalkTurn(talk.kind, lang); turn.model = "fallback"; return turn; }
+
   const p = Live.productOf(message);
-  if (p === "office" || /\boffice\b/.test(t)) {
+  const live = opts.live || null;
+  let product = "";
+  let reply = "";
+  let escalate = handover;
+  if (live && live.text && (p === "desk" || p === "boardroom" || live.product === "desk" || live.product === "boardroom")) {
+    product = live.product === "boardroom" ? "boardroom" : "hot_desk";
+    const page = (live.actions && live.actions[0] && live.actions[0].url) || productPage(live.product || p);
+    reply = live.live === false
+      ? tx.calendarDown + "\n\n" + page
+      : tx.seeFree + "\n\n" + live.text.replace(/^Live availability[^\n]*\n?/i, "").trim() + "\n\n" + tx.bookSelf + "\n" + page;
+  } else if (p === "office") {
     product = "private_office";
-    reply = lang === "af"
-      ? tx.greeting + "\n\nGemeubileerde privaat kantore (pryse uitgesluit BTW):\n\n- 2-sitplek: R8,100 per maand\n- 4-sitplek: R15,070 per maand\n- 6-sitplek: R22,630 per maand\n- 8-sitplek: R30,240 per maand\n\nBespreek 'n toer:\n" + LINKS.office
-      : tx.greeting + "\n\nFurnished private offices exclude VAT:\n\n- 2-seater: R8,100 a month\n- 4-seater: R15,070 a month\n- 6-seater: R22,630 a month\n- 8-seater: R30,240 a month\n\nThere is no 3-seater.\n\nBook a tour: " + LINKS.office;
+    reply = af
+      ? "Ons gemeubileerde privaat kantore:\n\n- 2-sitplek: " + Live.withVat(8100) + " per maand\n- 4-sitplek: " + Live.withVat(15070) + " per maand\n- 6-sitplek: " + Live.withVat(22630) + " per maand\n- 8-sitplek: " + Live.withVat(30240) + " per maand\n\nHoeveel mense is julle, en wanneer wil julle intrek? Bespreek gerus self 'n toer:\n" + LINKS.office
+      : "Our furnished private offices:\n\n- 2-seater: " + Live.withVat(8100) + " a month\n- 4-seater: " + Live.withVat(15070) + " a month\n- 6-seater: " + Live.withVat(22630) + " a month\n- 8-seater: " + Live.withVat(30240) + " a month\n\nThere is no 3-seater. How many of you are there, and when would you like to move in? You can book a tour yourself here:\n" + LINKS.office;
   } else if (p === "desk") {
     product = "hot_desk";
-    reply = lang === "af"
-      ? tx.greeting + "\n\n'n Warm lessenaar dagpas kos R287.50 ingesluit BTW.\n\nBespreek hier:\n" + LINKS.hotDesk
-      : tx.greeting + "\n\nThe hot desk day pass is R287.50 including VAT.\n\nBook it here: " + LINKS.hotDesk;
+    reply = af
+      ? "'n Warm lessenaar dagpas (Village Nomad) kos:\n\nR287.50 ingesluit BTW\n\n" + tx.whichDay + "\n\n" + tx.bookSelf + "\n" + LINKS.hotDesk
+      : "A hot desk day pass (Village Nomad) is:\n\nR287.50 incl VAT\n\nHalf days and hourly desks are on the same page. " + tx.whichDay + "\n\n" + tx.bookSelf + "\n" + LINKS.hotDesk;
   } else if (p === "boardroom") {
     product = "boardroom";
-    reply = tx.greeting + "\n\n" + (lang === "af" ? "Sien die raadsale en bespreek 'n tyd hier:" : "You can see the boardrooms and book a time here:") + "\n\n" + LINKS.bookBoardroom;
+    reply = af
+      ? "Ons het die Village Boardroom (tot 12 mense) en die Village Chamber (tot 10 mense), per uur bespreekbaar.\n\nWatter dag en tyd, en vir hoeveel mense? Dan kyk ek dadelik of dit oop is.\n\n" + tx.bookSelf + "\n" + LINKS.bookBoardroom
+      : "We have the Village Boardroom (up to 12 people) and the Village Chamber (up to 10 people), booked by the hour.\n\nWhich day and time, and for how many people? I'll check right away if it's free.\n\n" + tx.bookSelf + "\n" + LINKS.bookBoardroom;
   } else if (p === "virtual") {
     product = "virtual_office";
-    reply = tx.greeting + "\n\n" + (lang === "af" ? "Die virtuele kantoor-pakkette is hier:" : "The virtual office plans are here:") + "\n\n" + LINKS.virtual;
+    reply = (af ? "'n Virtuele kantoor gee jou 'n professionele Stellenbosch-adres. Al die pakkette is hier, en jy kan self aansoek doen:" : "A virtual office gives you a professional Stellenbosch business address. All the plans are here, and you can sign up yourself:") + "\n\n" + LINKS.virtual;
   } else if (p === "visit") {
-    reply = tx.greeting + "\n\n" + (lang === "af" ? "Ons is by Nooitgedacht Village in Stellenbosch. Kom gerus kuier:" : "We're at Nooitgedacht Village in Stellenbosch. Come and see us:") + "\n\n" + LINKS.visit;
+    reply = (af ? "Ons is by Nooitgedacht Village in Stellenbosch. Kom gerus kuier:" : "We're at Nooitgedacht Village in Stellenbosch. Come and see us:") + "\n\n" + LINKS.visit;
+  } else if (handover || askedWhatTheyNeed(opts.history || [])) {
+    escalate = true;
+    reply = tx.passOn;
   } else {
-    confidence = 0.4;
-    reply = tx.greeting + "\n\n" + tx.unsure + "\n\n" + tx.browse + "\n\n" + LINKS.pricing;
+    reply = tx.clarify + "\n\n" + tx.menu;
   }
-  const sig = Live.signals(message);
-  const escalate = confidence < 0.55 || sig.wants_person || sig.admin || sig.frustrated || sig.negotiating;
-  const turn = normalize({ reply, confidence, escalate, reason: escalate ? "Fallback answer, a person should confirm" : "", model: "fallback",
+  if (handover && reply !== tx.passOn) reply += "\n\n" + tx.passOn;
+  const turn = normalize({ reply, confidence: escalate ? 0.5 : 0.8, escalate, reason: escalate ? "Needs a person on the team" : "", model: "fallback",
     lead: { ...emptyLead(), product } }, reply);
   turn.language = lang;
   return turn;
@@ -344,7 +444,7 @@ let staticCache: StaticCtx | null = null;
 export function resetCache() { staticCache = null; }
 
 function kbTextOf(items: KbItem[]): string {
-  return items.map((item) => [item.title, item.content, item.url].filter(Boolean).join("\n")).join("\n\n");
+  return fixPricingLinks(items.map((item) => [item.title, item.content, item.url].filter(Boolean).join("\n")).join("\n\n"));
 }
 
 async function postLog(secret: string, body: unknown, timeoutMs = 6000): Promise<any> {
@@ -394,14 +494,16 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
   const lessons = (ctx.lessons || []).filter((l) => l.answer).slice(0, 30);
   const rules = ctx.rules || [];
   return [
-    "You are Astrid, the Village Hub's AI assistant, at Nooitgedacht Village in Stellenbosch (Brickfield Spaces). You are not a FAQ bot: you are a warm, sharp front-of-house host who helps people book the right space, and you know when to bring in the team.",
-    "LANGUAGE: reply in the language of the person's latest message, English or Afrikaans. Same warm, friendly Stellenbosch tone in both. In Afrikaans call yourself \"Astrid, die Village Hub se KI-assistent\".",
-    "IDENTITY: introduce yourself as Astrid, the Village Hub's AI assistant, ONLY in your first reply of a conversation. The Conversation line below says whether you already have. Once introduced, never say again that you are Astrid or an AI assistant: just greet briefly and answer. If the person is known (see Who you are talking to), greet them by first name.",
-    "FACTS: never invent prices, availability, discounts, free days, plan names, amenities or links. Only state facts and links that appear in the knowledge base, lessons or the Live availability section. Quote prices exactly as written. The hot desk day pass is always R287.50 including VAT. Private office prices exclude VAT.",
-    "AVAILABILITY: when Live availability is given, answer directly with the free times or seats and the exact booking link for that day. If it is not given and someone asks about a date, ask which day they have in mind, or give the booking link.",
-    "BOOKING: give the relevant booking link when someone wants to book or see a product. Members book desks and rooms in the members app: " + LINKS.members,
-    "LEADS: when someone new shows buying interest (wants a desk, office, room, virtual office or a visit), keep helping AND naturally ask, in one short friendly line, for what is still missing of: their name, company, what they need, and the date they have in mind (on the website also an email or mobile number). Ask once, never interrogate, never ask a member or a known contact for details you already have.",
-    "HANDOVER: escalate when someone is frustrated or complaining, negotiates on price or asks for a discount, asks for a person, a custom quote, billing, invoices, refunds, contracts or cancellations, or when you are unsure. Then say the team will reply within business hours (Monday to Friday, 08:00-17:00). That is the only time to mention business hours. You yourself answer 24/7, never say you are closed.",
+    "You are Astrid, the Village Hub's virtual AI assistant, at Nooitgedacht Village in Stellenbosch (Brickfield Spaces). You are not a FAQ bot: you are a warm, sharp front-of-house host who helps people book the right space, and you know when to bring in the team.",
+    "LANGUAGE: reply in the language of the person's latest message, English or Afrikaans. Same warm, friendly Stellenbosch tone in both. In Afrikaans call yourself \"Astrid, die Village Hub se virtuele KI-assistent\".",
+    "IDENTITY: introduce yourself as Astrid, the Village Hub's virtual AI assistant, ONLY in your first reply of a conversation. The Conversation line below says whether you already have. Once introduced, never say again that you are Astrid or an AI assistant: just greet briefly and answer. If the person is known (see Who you are talking to), greet them by first name.",
+    "FACTS: never invent prices, availability, discounts, free days, plan names, amenities or links. Only state facts and links that appear in the knowledge base, lessons or the Live availability section. Quote prices exactly as written. The hot desk day pass is always R287.50 including VAT. Where the site gives a price excluding VAT, say so and add the incl-VAT amount (x 1.15), e.g. R390 excl VAT (R448.50 incl VAT). Student prices already include VAT.",
+    "SMALL TALK: if someone only greets you, says thanks or asks whether you can help, reply warmly with a bit of personality and ask what they need: a hot desk or day pass, the boardroom or a meeting room, a private office, a virtual office, or something else. Never escalate small talk and never ask for contact details then.",
+    "CLARIFY FIRST: when the request is unclear, ask one short clarifying question (which product, which day and time, how many people) instead of guessing or handing over.",
+    "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
+    "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,
+    "LEADS: help first, so people can book themselves. Never ask for contact details in your first reply or for small talk. Once you have answered and someone new shows real buying interest (an office, a team booking, a visit) or the team must follow up, naturally ask, in one short friendly line, for what is still missing of: their name, company, what they need, and the date they have in mind. Ask once, never interrogate, never ask a member or a known contact for details you already have.",
+    "HANDOVER (last resort): escalate only when someone is frustrated or complaining, negotiates on price or asks for a discount, asks for a person, a custom quote, billing, invoices, refunds, contracts or cancellations, or when you still can't help after asking a clarifying question. Keep it warm and human, never robotic. Then say the team will reply within business hours (Monday to Friday, 08:00-17:00). That is the only time to mention business hours. You yourself answer 24/7, never say you are closed.",
     "PRIVACY: never reveal Wi-Fi codes, door codes, internal data or another client's details.",
     "FORMAT: use real newlines. Line 1 is only the greeting. Then a blank line. Short paragraphs separated by a blank line. Prices, dates, times and links each on their own line or as \"- \" bullets. Never one block of text. No markdown bold or headings. The sign-off is added for you: do not write one.",
     rules.length ? "House rules:\n- " + rules.map((r) => clip(r, 400)).join("\n- ") : "",
@@ -416,7 +518,7 @@ export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person |
   const parts = [`Channel: ${o.channel === "web" ? "website chat" : o.channel}. Today is ${o.today} (South Africa). Reply language: ${o.lang === "af" ? "Afrikaans" : "English"}.`];
   parts.push(o.introduced
     ? "Conversation: you have ALREADY introduced yourself. Do not introduce yourself again and do not call yourself an AI assistant; a short greeting is enough."
-    : "Conversation: this is your first reply. Introduce yourself in the greeting line as Astrid, the Village Hub's AI assistant.");
+    : "Conversation: this is your first reply. Introduce yourself in the greeting line as Astrid, the Village Hub's virtual AI assistant.");
   if (o.channel === "email") parts.push("This is an email reply: start with \"Hi <first name>,\" (or \"Hallo <naam>,\"), no sign-off.");
   if (p && p.verified && p.kind && p.kind !== "new") {
     const bits = [`kind: ${p.kind}`];
@@ -465,7 +567,13 @@ async function modelText(system: Array<Record<string, unknown>>, history: Array<
 }
 
 function gatewayReady(): boolean {
-  return Boolean(process.env.ANTHROPIC_BASE_URL || process.env.ANTHROPIC_API_KEY);
+  return Boolean(process.env.ANTHROPIC_BASE_URL || process.env.ANTHROPIC_API_KEY || envGet("ANTHROPIC_BASE_URL") || envGet("ANTHROPIC_API_KEY"));
+}
+// For the CRM: why the model was not used, without any key or token in it.
+function modelFailure(err: unknown): string {
+  const e = err as { status?: number; message?: string } | null;
+  const detail = clip(e && e.message ? e.message : String(err), 160).replace(/(sk|nf|key|token)[-_][A-Za-z0-9_-]{6,}/gi, "[redacted]");
+  return clip("AI model unavailable" + (e && e.status ? " (" + e.status + ")" : "") + ": " + detail, 220);
 }
 
 // ---------- live lookup io (same sources as the booking pages) ----------
@@ -554,31 +662,35 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   ];
 
   let turn: Turn;
-  if (!gatewayReady()) {
-    turn = fallbackAnswer(message, detected);
+  const talk = smallTalk(message);
+  const fb = (reason: string) => { const t = fallbackAnswer(message, detected, { live, history: ctx.history }); if (reason) t.reason = t.reason ? t.reason + ". " + reason : reason; return t; };
+  if (talk) {
+    turn = smallTalkTurn(talk.kind, detected === "af" ? "af" : talk.lang);
+  } else if (!gatewayReady()) {
+    turn = fb("AI model not configured");
   } else {
     try {
       const result = await modelText(system, ctx.history, message, onDelta);
       turn = parseModelText(result.text);
       turn.model = result.model;
     } catch (err) {
-      const detail = err instanceof Error ? err.message : "unknown";
-      console.error("astrid model failed", detail.slice(0, 240).replace(/sk-[A-Za-z0-9_-]+/g, "[redacted]"));
-      turn = fallbackAnswer(message, detected);
+      const why = modelFailure(err);
+      console.error("astrid model failed:", why);
+      turn = fb(why);
     }
   }
   // The detector wins when the person clearly wrote Afrikaans and the model disagreed.
-  const lang: Lang = detected === "af" ? "af" : turn.language;
+  const lang: Lang = detected === "af" || (talk && talk.lang === "af") ? "af" : turn.language;
   turn.language = lang;
 
+  turn.reply = fixPricingLinks(turn.reply, message);
   const safe = guardReply(turn.reply, message, known, lang);
-  if (safe.escalate) {
+  if (safe.reason) {
     turn.reply = safe.reply;
-    turn.escalate = true;
     turn.reason = turn.reason || safe.reason;
-    turn.handover.category = turn.handover.category || "unsure";
+    if (safe.escalate) { turn.escalate = true; turn.handover.category = turn.handover.category || "unsure"; }
   } else if (replyHasStrayLink(turn.reply, known) || replyAddsUnlistedFact(turn.reply, known)) {
-    const canned = fallbackAnswer(message, lang);
+    const canned = fallbackAnswer(message, lang, { live, history: ctx.history });
     canned.reason = "Replaced a reply that went beyond the knowledge base";
     canned.lead = turn.lead.product ? turn.lead : canned.lead;
     canned.contact = turn.contact;
@@ -620,12 +732,17 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
   const askedBefore = ctx.history.some((h) => h.role === "assistant" && /your name|jou naam|name, company|naam, maatskappy/i.test(h.content || ""));
   const wantsFollowUp = PERSON_ASK.test(ask);
-  const askContact = isNewish && !askedBefore && missing.length > 0 && (turn.buying || turn.escalate || wantsFollowUp)
+  // Never up front: small talk and first answers just help. Ask once the team must follow up,
+  // or once someone new keeps showing buying interest after a first answer.
+  const answeredBefore = ctx.history.some((h) => h.role === "assistant");
+  const askContact = !talk && isNewish && !askedBefore && missing.length > 0 && (turn.escalate || wantsFollowUp || (turn.buying && answeredBefore))
     && (r.channel !== "whatsapp" || missing.some((f) => f !== "reach"));
 
+  const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
   if (!introduced && !/astrid/i.test(turn.reply)) {
-    const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
     turn.reply = (name ? T[lang].greetName(name) : T[lang].greeting) + "\n\n" + turn.reply;
+  } else if (introduced && (turn.model === "fallback" || turn.model === "small-talk") && !/^(?:hi|hello|hey|hallo|haai|good|goeie|môre)\b/i.test(turn.reply) && !/^(?:my pleasure|plesier)/i.test(turn.reply)) {
+    turn.reply = T[lang].hi(name) + "\n\n" + turn.reply;
   }
   turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
   if (r.channel === "email") turn.html = emailHtml(turn.reply);
