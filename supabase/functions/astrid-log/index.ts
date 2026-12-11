@@ -162,9 +162,12 @@ const LIVE_TTL_MS = 12 * 60 * 1000;
 const PUBLIC_ROOMS: Record<string, { id: string; name: string }> = {
   boardroom: { id: "4df41e21-761b-4d05-88e8-6b698a980a0a", name: "Village Boardroom" },
   chamber: { id: "5fe3771b", name: "Village Chamber" },
-  office2: { id: "825443dc-1758-4044-902a-d90a5a47a635", name: "Small office (2-seater)" },
   office4: { id: "5c6e56a4-bdac-42b6-9db2-1a622068ff9f", name: "Small office (3-4 seater)" },
+  office14: { id: "1018507a-c709-45f1-859e-ec1849e6f6d3", name: "Office 14 (4-seater meeting office, no screen or AV)" },
 };
+// 11 Dec 2026: the 2-seater small office (825443dc...) was taken off (admins only). Never list or check it.
+const RETIRED_ROOMS = new Set(["825443dc-1758-4044-902a-d90a5a47a635"]);
+const ROOM_ALIASES: Record<string, string> = { office2: "office14", "2seater": "office14" };
 let liveCache: { at: number; text: string; items: any[] } | null = null;
 
 function sbAuth(): string | null {
@@ -216,8 +219,10 @@ async function buildLive() {
     const m = r.money; if (!m?.enabled || !Array.isArray(m.tiers) || r.archived) continue;
     const ty = r.type;
     if (!["room", "hotDesk", "equipment"].includes(ty)) continue;
+    if (RETIRED_ROOMS.has(r.id) || (r.visibility && r.visibility !== "public") || /2\s*-\s*seater/i.test(String(r.title || ""))) continue;
     let title = String(r.title || "").replace(/^[^\w(]+/u, "").replace(/^R[\d,]+\s*\/\s*[A-Za-z ]+-\s*/, "").replace(/\s*-\s*R[\d,]+\s*\/.*$/, "").trim();
     if (title === title.toUpperCase()) title = title.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    if (/^office 14$/i.test(title)) title = "Office 14 (4-seater meeting office, no screen or AV, 1-hour minimum)";
     // lockers/equipment: only the nomad day locker is a clear per-day price; others are member/monthly items
     if (ty === "equipment" && !/nomad locker/i.test(title)) continue;
     const tiers = m.tiers;
@@ -246,8 +251,10 @@ async function liveSpacebring(): Promise<{ text: string; items: any[]; cached: b
   }
 }
 async function liveAvailability(b: any) {
-  const room = PUBLIC_ROOMS[String(b.room || "").toLowerCase()];
-  if (!room) return json({ ok: false, error: "room must be boardroom|chamber|office2|office4" }, 400);
+  const key0 = String(b.room || "").toLowerCase().replace(/[\s_-]/g, "");
+  const key = ROOM_ALIASES[key0] ?? key0;
+  const room = PUBLIC_ROOMS[key];
+  if (!room) return json({ ok: false, error: "room must be boardroom|chamber|office4|office14" }, 400);
   const st = Date.parse(b.start), en = Date.parse(b.end);
   if (!Number.isFinite(st) || !Number.isFinite(en) || en <= st || en - st > 12 * 3600e3) return json({ ok: false, error: "start/end ISO with offset, end after start, max 12h" }, 400);
   let id = room.id;
@@ -302,7 +309,7 @@ async function context(b: any) {
     if (!person.verified) { person.first_name = null; person.member_since = null; person.last_seen = null; person.open_lead = null; }
   } catch (e) { console.error("astrid person", String(e).slice(0, 200)); }
   return {
-    ok: true, version: 7, assistant_name: name, intro, modes: cfg.modes ?? { web: "live", whatsapp: "off", email: "off" },
+    ok: true, version: 9, assistant_name: name, intro, modes: cfg.modes ?? { web: "live", whatsapp: "off", email: "off" },
     business_hours: "Mon-Fri 08:00-17:00 SAST", rules: RULES.map((r) => r.replace("{intro}", intro)),
     ...(light ? {} : { kb, lessons }), conversation_id, history, person,
   };

@@ -127,6 +127,8 @@ function parseTimeRange(text) {
 
 function productOf(text) {
   const t = String(text || '').toLowerCase();
+  // Office 14 is a bookable meeting room, not a monthly private office.
+  if (/\boffice\s*14\b|kantoor\s*14/.test(t)) return 'boardroom';
   if (/board ?rooms?|meeting ?rooms?|vergaderkamer|raadsa(a)?l|chamber|meeting space|\bmeeting\b|vergadering/.test(t)) return 'boardroom';
   if (/virtual office|virtuele kantoor|business address|registered address|besigheidsadres|\bvirtual\b|virtuele/.test(t)) return 'virtual';
   if (/private offices?|privaat kantore?|\boffices? for\b|\b\d+[- ]?seater\b|kantore?\b|\boffices?\b/.test(t)) return 'office';
@@ -253,6 +255,36 @@ function withTimeout(promise, ms) {
     .finally(() => clearTimeout(timer));
 }
 
+// Office 14 replaced the hourly 2-seater (825443dc...), which is no longer public.
+const OFFICE_14 = {
+  key: 'office14',
+  title: 'Office 14 (4-seater meeting office, no screen or AV)',
+  capacity: 4,
+  rate: 120,
+  resourceRef: '1018507a-c709-45f1-859e-ec1849e6f6d3',
+};
+const RETIRED_ROOM_IDS = new Set(['825443dc-1758-4044-902a-d90a5a47a635']);
+
+async function addOffice14(view, date, io) {
+  view.rooms = (view.rooms || []).filter((room) => !RETIRED_ROOM_IDS.has(room.resourceRef) && !/2-seater/i.test(room.title || ''));
+  if (!io || typeof io.listBookings !== 'function' || (io.spacebringReady && !io.spacebringReady())) return;
+  const from = B.instant(date, 0).toISOString();
+  const to = B.instant(date, 24 * 60).toISOString();
+  let list = [];
+  try {
+    list = await io.listBookings({ resourceRef: OFFICE_14.resourceRef, from, to }) || [];
+  } catch (err) {
+    console.error('astrid office 14 availability:', err.message);
+    return;
+  }
+  const dayStart = B.instant(date, 0).getTime();
+  const clip = (iso) => Math.max(0, Math.min(24 * 60, Math.round((new Date(iso).getTime() - dayStart) / 60000)));
+  const busy = list.filter((b) => b && b.startDate && b.endDate && !b.deleteDate).map((b) => ({
+    start_min: clip(b.startDate), end_min: clip(b.endDate),
+  }));
+  view.rooms.push({ key: OFFICE_14.key, title: OFFICE_14.title, capacity: OFFICE_14.capacity, rate: OFFICE_14.rate, busy });
+}
+
 async function boardroomBlock(date, now, io, want, lang = 'en') {
   if (date < B.sastDate(now)) return null;
   const af = lang === 'af';
@@ -266,6 +298,7 @@ async function boardroomBlock(date, now, io, want, lang = 'en') {
   }
   const result = await BA.busy(day, io.boardroom());
   const view = BA.dayView(day, result, now);
+  await addOffice14(view, day, io.boardroom());
   if (!view.bookable_online) return { product: 'boardroom', date, live: result.live, text: lines.join('\n'), actions: [] };
   const link = `${SITE}/book-boardroom?date=${day}`;
   lines.push(af

@@ -571,7 +571,7 @@ function roomForGroup(n: number, lang: Lang, live: { text: string; product?: str
   const link = (live && live.product === "boardroom" && live.actions && live.actions[0] && live.actions[0].url) || LINKS.bookBoardroom;
   const parts: string[] = [];
   if (n <= 4) {
-    const small = n <= 2 ? { seats: af ? "2-sitplek" : "2-seater", rate: 80 } : { seats: af ? "3-4-sitplek" : "3-4 seater", rate: 120 };
+    const small = { seats: af ? "4-sitplek" : "4-seater", rate: 120 }; // 11 Dec 2026: 2-seater (R80) taken off; Office 14 is the 4-seater meeting office (no screen or AV)
     parts.push(af
       ? `Vir ${n} mense is ons knusste opsie 'n klein vergaderkantoor:\n\n- ${small.seats} vergaderkantoor: ${wv(small.rate, lang)} per uur (minimum 1 uur)\n\nBespreek dit self in die Village Hub-app:\n${LINKS.members}`
       : `For ${n} people, our cosiest option is a small meeting office:\n\n- ${small.seats} meeting office: ${wv(small.rate, lang)} per hour (1-hour minimum)\n\nBook it yourself in the Village Hub app:\n${LINKS.members}`);
@@ -725,7 +725,7 @@ export function staticPrompt(ctx: { rules?: string[]; kb?: KbItem[]; lessons?: A
     "CLARIFY FIRST: when the request is vague ('I need a space', 'what do you offer?'), ask ONE short, friendly question to pin it down: desk, boardroom, private office or virtual office; how many people; and when. Then point to the right page.",
     "CLOSED DAYS: desks and boardrooms are closed on weekends and South African public holidays. When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
     "DATES: a question about a day (e.g. 'are you open on 16 Dec?') covers desks, boardrooms and the opening hours or holiday closure for that day, not only one product.",
-    "ROOM SIZE: for a meeting, offer the smallest room that fits the group: 1-2 people the 2-seater meeting office (R80 excl VAT an hour), 3-4 people the 3-4 seater meeting office (R120 excl VAT an hour), up to 10 the Village Chamber, up to 12 the Village Boardroom. For private offices, offer the smallest office that seats the team (3 people: the 4-seater). Never tell anyone what size we do NOT have (never say 'there is no 3-seater').",
+    "ROOM SIZE: for a meeting, offer the smallest room that fits the group: 1-4 people Office 14 (4-seater meeting office, no screen or AV, R120 excl VAT an hour) or the 3-4 seater small office (R120 excl VAT an hour); the 2-seater meeting office is no longer available; 5-10 people the Village Chamber, up to 12 the Village Boardroom. For private offices, offer the smallest office that seats the team (3 people: the 4-seater). Never tell anyone what size we do NOT have (never say 'there is no 3-seater').",
     "AMENITIES: questions about parking, Wi-Fi or coffee are amenities questions: free secure parking on site, fast fibre Wi-Fi at every seat, coffee and tea included. Then point to the booking page. Only the Wi-Fi password or a door code is private.",
     "WEEKS: 'a desk for a week' is a price question, not a date: five day passes (5 x R287.50 = R1,437.50 incl VAT) or the Village Wanderer plan (5 desk days a month, R1,000 excl VAT). Link the desk page.",
     "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",

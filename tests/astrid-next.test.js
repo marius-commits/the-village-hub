@@ -19,6 +19,7 @@ test('dates in English and Afrikaans resolve to SAST calendar days', () => {
 
 test('product, language and handover signals', () => {
   assert.equal(Live.productOf('Can I book the boardroom for 8 people?'), 'boardroom');
+  assert.equal(Live.productOf('is Office 14 free tomorrow 10-11'), 'boardroom');
   assert.equal(Live.productOf('I need a hot desk for the day'), 'desk');
   assert.equal(Live.language('Goeiemôre, is daar môre n lessenaar beskikbaar asseblief?'), 'af');
   assert.equal(Live.language('Hi, is there a desk available tomorrow please?'), 'en');
@@ -692,16 +693,16 @@ test('(k) a meeting for 2 gets the smallest room that fits, never "no 3-seater"'
   const two = await laterTurn(core, 'Do you have a meeting room for 2 people?');
   assert.equal(two.model, 'topic');
   assert.match(two.reply, /For 2 people, our cosiest option is a small meeting office/);
-  assert.match(two.reply, /2-seater meeting office: R80 excl VAT \(R92 incl VAT\) per hour/);
+  assert.match(two.reply, /4-seater meeting office: R120 excl VAT \(R138 incl VAT\) per hour/);
   assert.match(two.reply, /Village Chamber seats up to 10/);
   assert.doesNotMatch(two.reply, /3-seater|no \d-seater|don't have/i);
   assert.match(two.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/book-boardroom\n/);
   const three = await laterTurn(core, 'boardroom for three people');
-  assert.match(three.reply, /3-4 seater meeting office: R120 excl VAT \(R138 incl VAT\)/);
+  assert.match(three.reply, /4-seater meeting office: R120 excl VAT \(R138 incl VAT\)/);
   const eight = await laterTurn(core, 'meeting space for 8 people');
   assert.match(eight.reply, /For 8 people, the Village Chamber \(up to 10\) is the perfect fit/);
   const af = await laterTurn(core, 'Het julle n vergaderkamer vir twee mense?');
-  assert.match(af.reply, /2-sitplek vergaderkantoor: R80 uitgesluit BTW \(R92 ingesluit BTW\) per uur/);
+  assert.match(af.reply, /4-sitplek vergaderkantoor: R120 uitgesluit BTW \(R138 ingesluit BTW\) per uur/);
   AF_ONLY(af.reply, 'af meeting room');
   // "for 10-12" is a time, not ten people.
   assert.equal(core.peopleIn('boardroom on Friday for 10-12'), null);
@@ -711,7 +712,7 @@ test('(k) a meeting for 2 gets the smallest room that fits, never "no 3-seater"'
   core.setLiveIo(ioAt(FRI));
   const live = await laterTurn(core, 'Is a meeting room free for 2 people on Tuesday 10-12?', { now: FRI });
   core.setLiveIo(false);
-  assert.match(live.reply, /2-seater meeting office/);
+  assert.match(live.reply, /4-seater meeting office/);
   assert.match(live.reply, /Requested 10:00-12:00: FREE/);
   assert.match(live.reply, /book-boardroom\?date=2026-12-15/);
   // A model reply that says "there is no 3-seater" loses that sentence.
