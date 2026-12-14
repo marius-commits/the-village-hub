@@ -437,6 +437,72 @@ test('a gate-code failure never blocks the Wi-Fi code or the confirmation', asyn
   assert.ok((db.wifi_events_log || []).some(r => r.event === 'gate_enqueue_failed'));
 });
 
+function testRecipients() {
+  db.wa_settings[0].value = { ...db.wa_settings[0].value, test_email: 'owner-test@example.co.za', test_whatsapp: '+27820001111' };
+}
+function storedTestVoucher(over) {
+  return {
+    id: 'vtest', booking_ref: 'TEST-100', is_test: true, status: 'queued', email_status: 'pending', email_attempts: 0,
+    voucher_code: 'code1', validity_minutes: 1440, contact_email: 'guest@example.co.za', contact_phone: '0821234567',
+    send_to: '0821234567', channel: 'whatsapp', member_name: 'Thandi Mokoena', resource_title: 'Village Nomad (One Day Pass)',
+    resource_type: 'hotDesk', booking_start: '2026-12-10T04:30:00Z', booking_end: '2026-12-10T19:00:00Z',
+    created_at: '2026-12-10T01:20:00.000Z', wa_message_id: null, updated_at: NOW,
+    wa_vars: {
+      first_name: 'Thandi', booking_item: 'a hot desk', booking_date: '10 December',
+      wifi_line: 'line', wifi_code: 'code1',
+      arrival_info: '📶 Wi-Fi: *The Village Hub Guest* · 🔑 Code: *code1*',
+      arrival_info_warm: '📶 Wi-Fi: *The Village Hub Guest*  🔑 Code: *code1*',
+      arrival_info_net: '📶 Wi-Fi: *The Village Hub Guest*',
+      arrival_extra: '🔑 Code: *code1*',
+    },
+    ...over,
+  };
+}
+
+test('a TEST booking is built from the stored row and sent only to the test recipients, with the gate code', async () => {
+  testRecipients();
+  net.bookings = [];
+  net.gate.jobs = [readyJob(1, '48291')];
+  db.wa_wifi_vouchers = [storedTestVoucher()];
+  await call({ mode: 'send_emails' });
+  assert.equal(toClients().length, 1);
+  const m = toClients()[0];
+  assert.deepEqual(m.to, ['owner-test@example.co.za']);
+  assert.equal(m.bcc, undefined);
+  assert.ok(m.html.includes('48291'));
+  assert.ok(m.text.includes('48291'));
+  assert.doesNotMatch(JSON.stringify(m), /guest@example\.co\.za/);
+  assert.equal(net.wa.length, 1);
+  assert.equal(net.wa[0].to, '27820001111');
+  assert.equal(waCode(), '🔑 Code: *code1* Estate gate code: 48291');
+  assert.doesNotMatch(JSON.stringify(net.wa[0]), /0821234567|27821234567/);
+  assert.equal(modes('mark_notified').length, 1);
+  assert.equal(modes('mark_notified')[0].body.booking_ref, 'TEST-100');
+});
+
+test('a TEST booking that is still waiting does not ask Spacebring and does not message the guest', async () => {
+  testRecipients();
+  net.bookings = [];
+  net.gate.jobs = [{ person_index: 1, first_name: 'Thandi', last_name: 'Mokoena', status: 'running', code: null, window: WINDOW, pass_url: null }];
+  db.wa_wifi_vouchers = [storedTestVoucher({ created_at: ago(5) })];
+  const r = await call({ mode: 'send_emails' });
+  assert.equal(r.results[0].status, 'waiting_for_gate');
+  assert.equal(toClients().length, 0);
+  assert.equal(net.wa.length, 0);
+  assert.equal(db.wa_wifi_vouchers[0].email_status, 'pending');
+  assert.equal(modes('release').length, 0);
+});
+
+test('a TEST booking with no test recipient is not sent to the guest', async () => {
+  net.bookings = [];
+  db.wa_wifi_vouchers = [storedTestVoucher()];
+  await call({ mode: 'send_emails' });
+  assert.equal(toClients().length, 0);
+  assert.equal(net.wa.length, 0);
+  assert.equal(db.wa_wifi_vouchers[0].email_status, 'error');
+  assert.equal(db.wa_wifi_vouchers[0].email_error, 'test recipient not configured');
+});
+
 test('no gate section, and the same email as a booking that did not ask, when gate_codes is null or 0', async () => {
   const wifi = { network: 'The Village Hub Guest', code: 'code1', validity: '1 day' };
   const plain = M.confirmationEmail(M.describeBooking(webBooking(1), { kind: 'desk', row: deskRow(1) }), wifi);
