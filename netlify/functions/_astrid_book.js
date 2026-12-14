@@ -713,6 +713,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   grab(draft, trimmed, now);
   if (route) applyRouteSlots(draft, route.slots, route.intent === 'modify_booking');
+  if (/\b(?:half day|halwe dag)\b/i.test(trimmed)) applyChange(draft, trimmed, now);
   if (draft.kind === 'desk' && draft.product === 'hour' && !statedHourCount(trimmed)) draft.duration_minutes = '';
   if (draft.kind === 'boardroom' && wasMeeting && lengthRevision(trimmed) && !draft.meeting_type) draft.meeting_type = 'other';
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');

@@ -1406,7 +1406,7 @@ function guideReply(message: string, _now: Date): TopicResult | null {
     return { turn, live: null };
   };
   if (/\b(?:deposit|deposito)\b/.test(t) && /\b(?:refund|terug|back|money|geld)\b/.test(t)) return hand("I'm sorry. A deposit refund is something Christel handles, and I will hand this to her.", "billing");
-  if (/\b(?:double[\s-]?charg|charged twice|billed twice|twee keer)\b/.test(t)) return hand("I'm sorry you were charged twice. I'll hand the billing to Christel.", "billing");
+  if (/double[\s-]?charg|charg(?:e|ed)(?:\s+\w+){0,3}\s+twice|billed(?:\s+\w+){0,3}\s+twice|twee keer/.test(t)) return hand("I'm sorry you were charged twice. I'll hand the billing to Christel.", "billing");
   if (/\b(?:wi-?fi|wifi)\b/.test(t) && /\b(?:not work|doesn'?t|didn'?t|never work|slow|down|complaint|kla|sleg|werk nie|probleem)\b/.test(t)) return hand("I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.", "complaint");
   if (/\b(?:noise|noisy|loud|geraas|lawaai)\b/.test(t)) return hand("I'm sorry about the noise. I'll hand this to Christel.", "complaint");
   if (/\b(?:idiot|stupid|useless|moron|hate you|idioot|dom|vrot)\b/.test(t)) return hand("I'm sorry that landed badly. I'll hand this to Christel.", "complaint");

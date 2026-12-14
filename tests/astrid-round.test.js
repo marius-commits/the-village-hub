@@ -717,6 +717,10 @@ test('round 21: offices, handover, christmas, hourly, slots', async () => {
     assert.match(person.turn.reply, /Christel/);
     assert.equal(person.turn.escalate, true);
     assert.doesNotMatch(person.turn.reply, /I can help with a desk, a room/);
+    const twice = await core.runTurn({ channel: 'web', externalRef: 'r21-twice', message: 'You charged me twice on my invoice', contact: {}, isTest: true, introShown: true, now });
+    assert.match(twice.turn.reply, /charged twice/);
+    assert.match(twice.turn.reply, /Christel/);
+    assert.equal(twice.turn.escalate, true);
     const wifi = await core.runTurn({ channel: 'web', externalRef: 'r21-wifi', message: 'The wifi did not work all morning', contact: {}, isTest: true, introShown: true, now });
     assert.match(wifi.turn.reply, /sorry/i);
     assert.match(wifi.turn.reply, /Christel/);
@@ -738,7 +742,7 @@ test('round 21: offices, handover, christmas, hourly, slots', async () => {
     assert.equal(hour.draft.product, 'hour');
     assert.equal(hour.draft.duration_minutes, '');
     assert.match(hour.reply, /How many hours/);
-    const half = await Book.bookingTurn("nee wag, ek neem eerder 'n halwe dag in die middag", { kind: 'desk', product: 'day', date: '2027-01-20', pending: 'billing' }, { now });
+    const half = await Book.bookingTurn("nee wag, ek neem eerder 'n halwe dag in die middag", { kind: 'desk', product: 'day', date: '2027-01-20', pending: 'billing' }, { now, route: { source: 'llm', intent: 'modify_booking', slots: { product: 'day' } } });
     assert.equal(half.draft.product, 'half');
     assert.equal(half.draft.half, 'afternoon');
     assert.notEqual(half.draft, null);
