@@ -104,6 +104,11 @@ export function rateLimited(key: string, now = Date.now()): boolean {
 
 export function previewChannelTest(url: string, wantsTest: boolean): boolean {
   if (!wantsTest) return false;
+  const ctx = String(process.env.CONTEXT || "");
+  // Netlify sets CONTEXT=production on the live site. This path is deploy previews,
+  // branch deploys, and local dev only. A production context is refused even if the URL looks like a preview.
+  if (ctx === "production") return false;
+  if (ctx && ctx !== "deploy-preview" && ctx !== "branch-deploy" && ctx !== "dev") return false;
   try {
     const parsed = new URL(url);
     if (parsed.searchParams.get("astrid_test") !== "1") return false;

@@ -60,9 +60,10 @@ function clockIn(text) {
   if (m) { const h = wordHour(m[1]); if (h) return businessTime(h, h, 15); }
   m = t.match(/\bhalf (?!past\b)([a-z]+|\d{1,2})\b/);
   if (m) { const h = wordHour(m[1]); if (h) return businessTime(h, h === 1 ? 12 : h - 1, 30); }
-  m = t.match(/\b([a-z]+|\d{1,2})-uur\b/);
+  const hourWord = 'een|twee|drie|vier|vyf|ses|sewe|agt|nege|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2}';
+  m = t.match(new RegExp('\\b(' + hourWord + ')-uur\\b'));
   if (m) { const h = wordHour(m[1]); if (h) return businessTime(h, h, 0); }
-  m = t.match(/\b([a-z]+|\d{1,2})\s+uur\b/);
+  m = t.match(new RegExp('\\b(' + hourWord + ')\\s+uur\\b'));
   if (m) { const h = wordHour(m[1]); if (h) return businessTime(h, h, 0); }
   m = t.match(/\b([a-z]+|\d{1,2})\s*o'?clock\b/);
   if (m) { const h = wordHour(m[1]); if (h) return businessTime(h, h, 0); }
@@ -105,6 +106,19 @@ function statedHourCount(text) {
   const t = String(text || '');
   return /\b(?:\d{1,2}|one|een|two|twee|three|drie|four|vier|five|vyf|six|ses|seven|sewe|eight|agt)\s*(?:hours?|hrs?|ure|uur)\b/i.test(t)
     || (/\b\d{1,2}\s*h\b/i.test(t) && !/\d\s*h\s*\d/.test(t));
+}
+function withoutStartClause(text) {
+  return String(text || '')
+    .replace(/\b(?:om|vanaf|van|from|at|teen|begin(?:s)?|starting|starts)\s+\d{1,2}(?::\d{2})?(?:\s*(?:uur|am|pm))?\b/gi, ' ')
+    .replace(/\b(?:om|vanaf|van|from|at|teen)\s+(?:een|twee|drie|vier|vyf|ses|sewe|agt|nege|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*uur\b/gi, ' ');
+}
+function choosingHourly(text) {
+  return /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(String(text || '')) && !statedHourCount(withoutStartClause(text));
+}
+function explicitStart(text) {
+  const t = String(text || '');
+  if (/\b(?:om|vanaf|van|from|at|teen|begin(?:s)?|start(?:s|ing)?)\b/i.test(t) || /\b\d{1,2}\s*:\s*\d{2}\b/.test(t) || /\b\d{1,2}\s*(?:am|pm)\b/i.test(t)) return clockIn(t) || '';
+  return '';
 }
 function lengthRevision(text) {
   return /\b(?:extend|extension|longer|shorter|shorten|lengthen|stretch|langer|korter|verleng|verkort)\b/i.test(String(text || '')) && Boolean(hoursIn(text));
@@ -703,6 +717,8 @@ async function bookingTurn(message, draftIn, opts = {}) {
   if (opts.files && opts.files.length) {
     draft.files = (draft.files || []).concat(opts.files.map((f) => ({ name: f.name, mime: f.mime || f.type, bytes: f.data ? String(f.data).length : (f.bytes || 0) })));
   }
+  const startBefore = draft.start || '';
+  const pendingBefore = missingKey(draft);
   const before = [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const durBefore = draft.duration_minutes;
   const wasMeeting = draft.pending === 'meeting';
@@ -712,9 +728,22 @@ async function bookingTurn(message, draftIn, opts = {}) {
     Intent.applyRevision(draft, trimmed);
   }
   grab(draft, trimmed, now);
+  const durAfterGrab = draft.duration_minutes;
   if (route) applyRouteSlots(draft, route.slots, route.intent === 'modify_booking');
   if (/\b(?:half day|halwe dag)\b/i.test(trimmed)) applyChange(draft, trimmed, now);
-  if (draft.kind === 'desk' && draft.product === 'hour' && !statedHourCount(trimmed)) draft.duration_minutes = '';
+  const spokenStart = explicitStart(trimmed) || (pendingBefore === 'start' ? (clockIn(trimmed) || '') : '');
+  if (spokenStart && draft.kind === 'desk') draft.start = spokenStart;
+  else if (draft.kind === 'desk' && !explicitStart(trimmed)) draft.start = startBefore;
+  const durSource = withoutStartClause(trimmed);
+  if (draft.kind === 'desk' && draft.product === 'hour' && statedHourCount(durSource)) {
+    const said = hoursIn(durSource);
+    if (said === 4) {
+      draft.product = 'half';
+      draft.duration_minutes = '';
+      draft.switchedToHalf = true;
+    } else if (said && said >= 1 && said <= 12) draft.duration_minutes = String(said * 60);
+  } else if (draft.kind === 'desk' && choosingHourly(trimmed)) draft.duration_minutes = '';
+  else if (draft.kind === 'desk' && draft.product === 'hour') draft.duration_minutes = durAfterGrab;
   if (draft.kind === 'boardroom' && wasMeeting && lengthRevision(trimmed) && !draft.meeting_type) draft.meeting_type = 'other';
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const noted = draft.kind === 'boardroom' && durBefore && draft.duration_minutes && durBefore !== draft.duration_minutes;

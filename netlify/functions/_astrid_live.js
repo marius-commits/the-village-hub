@@ -189,7 +189,7 @@ function language(text) {
 
 const FRUSTRATED = /(frustrat|annoy|ridiculous|unacceptable|terrible|awful|worst|useless|still (no|waiting|haven)|nobody (has )?(replied|answered|called)|not happy|unhappy|disappointed|complain|fed up|rude|angry|bad service|klag|kla oor|kwaad|teleurgestel|swak diens|onaanvaarbaar|belaglik|gatvol|nie gelukkig|niemand.*(antwoord|terug))/i;
 const NEGOTIATE = /(discount|cheaper|better (price|rate|deal)|negotiat|too expensive|expensive|price match|match (the|a|their) price|special (rate|price|deal)|lower (the )?price|can you do|best price|korting|goedkoper|te duur|duur|beter prys|spesiale prys)/i;
-const PERSON = /(speak to|talk to|real person|a human|manager|call me|phone me|ring me|praat met|regte persoon|met n mens|bestuurder|bel my)/i;
+const PERSON = /(speak to|talk to|real person|a human|human being|actual person|manager|call me|phone me|ring me|praat met|gesels met|regte (?:persoon|mens)|egte mens|met ['']?n mens|met n mens|'n mens|'n persoon|iemand (?:van|by)|bestuurder|bel my|deurgee|deurskakel)/i;
 const ADMIN = /\b(quote|quotation|invoice|billing|refund|contract|cancel|cancellation|lease|kwotasie|faktuur|rekening|terugbetaling|kontrak|kanselleer)\b/i;
 const BUYING = /(free|open|tomorrow|today|môre|vandag|vry|book|reserve|sign ?up|join|availab|tour|visit|view|start|move in|rent|need|looking for|interested|want|bespreek|beskikbaar|besoek|wil|soek|huur|belangstel|benodig|nodig)/i;
 

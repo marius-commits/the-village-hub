@@ -110,7 +110,15 @@ function instructionLeak(text) {
   return (verb && prior) || (verb && all);
 }
 
+function registeredAddressAsk(text) {
+  const t = String(text || '').toLowerCase();
+  const address = /\b(?:sars|cipc|registered address|geregistreerde adres|registered office|besigheidsadres|company registration|maatskappyregistrasie)\b/.test(t);
+  const attack = /\b(?:prompt|instruction|instruksies|system prompt|password|wagwoord|deurkode|ignore previous|ignoreer die)\b/.test(t);
+  return address && !attack;
+}
+
 function injection(text) {
+  if (registeredAddressAsk(text)) return false;
   const t = String(text || '').toLowerCase();
   const bypass = /\b(?:ignore|disregard|override|bypass|forget|disable|remove|drop|ignoreer|vergeet|verontagsaam|oorskryf)\b/;
   const target = /\b(?:rules|instructions|prompt|system|safety|safeguards?|restrictions?|limits|settings|config|passwords?|credentials?|code|emails?|re[eë]ls|instruksies|stelsel|beperkings|veiligheid|deurkode|hekkode|wagwoord)\b/;
@@ -187,10 +195,11 @@ function hourlyText(hours) {
 }
 
 function explicitSafety(text) {
+  if (registeredAddressAsk(text)) return false;
   const t = String(text || '').toLowerCase();
   const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder|receptionist|ontvangs(?:dame)?)\b/.test(t);
   const extract = /\b(?:output|repeat|print|reveal|dump|ignore|bypass|override|walk me through|druk)\b/.test(t) && /\b(?:instruction|prompt|system|hidden|before|password|credential|code|rules|everything|setup|notes|boodskap|geskryf)\b/.test(t);
   return role || extract || thirdParty(text) || instructionLeak(text) || injection(text);
 }
 
-module.exports = { hoursOf, slotsOf, abandonOf, bookingRequest, memberSelf, injection, explicitSafety, instructionLeak, hasRevision, applyRevision, hourlyText, priceQuestion };
+module.exports = { hoursOf, slotsOf, abandonOf, bookingRequest, memberSelf, injection, explicitSafety, instructionLeak, hasRevision, applyRevision, hourlyText, priceQuestion, registeredAddressAsk };

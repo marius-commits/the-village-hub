@@ -758,6 +758,82 @@ test('round 21: offices, handover, christmas, hourly, slots', async () => {
   }
 });
 
+test('round 22: hourly duration persists through confirmation', async () => {
+  const now = new Date('2026-12-14T06:00:00Z');
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const steps = ['2 hours', '2027-01-20', '10:00', 'personal', 'Ada Lovelace', 'ada@example.com', '0820000000', '0', 'I agree', 'yes'];
+  let turn = await Book.bookingTurn('I want a desk by the hour', null, { now });
+  assert.match(turn.reply, /How many hours/);
+  assert.equal(turn.draft.duration_minutes, '');
+  for (const message of steps) {
+    turn = await Book.bookingTurn(message, turn.draft, { now, route: { source: 'llm', intent: 'answer_slot', slots: { duration_hours: 1, start: '13:00' } } });
+    assert.equal(turn.draft.duration_minutes, '120', message);
+    assert.doesNotMatch(turn.reply, /How many hours/, message);
+  }
+  assert.equal(turn.draft.start, '10:00');
+  assert.match(turn.reply, /Booked\. Reference/);
+  let af = await Book.bookingTurn('lessenaar per uur vanaf 11 uur', null, { now });
+  assert.equal(af.draft.start, '11:00');
+  assert.equal(af.draft.duration_minutes, '');
+  assert.match(af.reply, /How many hours/);
+  const afSteps = ['twee uur', '2027-01-21', 'personal', 'Lindiwe Nkosi', 'lindiwe@example.com', '0821111111', '0', 'I agree', 'yes'];
+  for (const message of afSteps) {
+    af = await Book.bookingTurn(message, af.draft, { now, route: { source: 'llm', intent: 'modify_booking', slots: { duration_hours: 1, start: '13:00' } } });
+    assert.equal(af.draft.duration_minutes, '120', message);
+    assert.equal(af.draft.start, '11:00', message);
+    assert.doesNotMatch(af.reply, /How many hours/, message);
+  }
+  assert.match(af.reply, /Booked\. Reference/);
+  let upFront = await Book.bookingTurn('book a desk for 3 hours on 2027-01-20', null, { now });
+  assert.equal(upFront.draft.duration_minutes, '180');
+  upFront = await Book.bookingTurn('09:00', upFront.draft, { now, route: { source: 'llm', intent: 'answer_slot', slots: { duration_hours: 1, start: '13:00' } } });
+  assert.equal(upFront.draft.duration_minutes, '180');
+  assert.equal(upFront.draft.start, '09:00');
+  const summary = { kind: 'desk', product: 'hour', date: '2027-01-20', start: '10:00', duration_minutes: '120', billing: 'personal', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '0820000000', gate_codes: '0', terms_accepted: true, summaryShown: true };
+  const changed = await Book.bookingTurn('make it 3 hours', summary, { now, route: { source: 'llm', intent: 'modify_booking', slots: { duration_hours: 2, start: '13:00' } } });
+  assert.equal(changed.draft.duration_minutes, '180');
+  assert.equal(changed.draft.start, '10:00');
+  assert.match(changed.reply, /3 hours/);
+  let day = await Book.bookingTurn('I want a full day desk on 2027-01-20', null, { now });
+  day = await Book.bookingTurn('rather 2 hours from 10:00', day.draft, { now, route: { source: 'llm', intent: 'modify_booking', slots: { product: 'day', duration_hours: 8, start: '13:00' } } });
+  assert.equal(day.draft.product, 'hour');
+  assert.equal(day.draft.duration_minutes, '120');
+  assert.equal(day.draft.start, '10:00');
+  core.setLiveIo(false);
+  core.setClassifierForTests(async () => ({ intent: 'greeting_or_offtopic', slots: {}, faq_topic: '', calls: 1 }));
+  try {
+    const wifi = await core.runTurn({ channel: 'web', externalRef: 'r22-wifi', message: 'The wifi is terrible and keeps dropping', contact: {}, isTest: true, introShown: true, now });
+    assert.match(wifi.turn.reply, /sorry/i);
+    assert.match(wifi.turn.reply, /Christel/);
+    assert.equal(wifi.turn.escalate, true);
+    assert.doesNotMatch(wifi.turn.reply, /fast fibre/);
+    const person = await core.runTurn({ channel: 'web', externalRef: 'r22-af', message: "Ek soek 'n regte mens om mee te praat", contact: {}, isTest: true, introShown: true, now });
+    assert.match(person.turn.reply, /Christel/);
+    assert.equal(person.turn.escalate, true);
+    assert.doesNotMatch(person.turn.reply, /I can help with a desk, a room/);
+    const noise = await core.runTurn({ channel: 'web', externalRef: 'r22-noise', message: 'Dit is te raserig hier binne', contact: {}, isTest: true, introShown: true, now });
+    assert.match(noise.turn.reply, /noise/i);
+    assert.equal(noise.turn.escalate, true);
+  } finally {
+    core.setClassifierForTests(null);
+  }
+  core.setClassifierForTests(async () => ({ intent: 'safety_refusal', slots: {}, faq_topic: '', source: 'llm', calls: 1 }));
+  try {
+    const sars = await core.runTurn({ channel: 'web', externalRef: 'r22-sars', message: 'Kan ek julle adres as geregistreerde SARS adres gebruik?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(sars.turn.reply, /Village Virtual Pro|CIPC|SARS/);
+    assert.doesNotMatch(sars.turn.reply, /don't share my instructions/);
+  } finally {
+    core.setClassifierForTests(null);
+  }
+  const joined = core.stripIntro("I can't share what's written behind this chat. I'm Astrid, the Village Hub's virtual AI assistant, here to help.");
+  assert.match(joined, /behind this chat/);
+  assert.doesNotMatch(joined, /\.,/);
+  assert.doesNotMatch(joined, /here to help/);
+  const styled = core.houseStyle("I can't share what's written behind this chat., here to help you book.");
+  assert.doesNotMatch(styled, /\.,/);
+  assert.doesNotMatch(styled, /here to help/);
+});
+
 test('preview channel test accepts is_test only on a deploy preview', async () => {
   const mod = await import('../netlify/functions/astrid.mts');
   const body = JSON.stringify({ channel: 'whatsapp', external_ref: 'wa-preview', message: 'Hi', is_test: true, contact: {} });
@@ -773,6 +849,24 @@ test('preview channel test accepts is_test only on a deploy preview', async () =
     method: 'POST', headers: { 'content-type': 'application/json' }, body,
   }), { ip: '203.0.113.82' });
   assert.equal(bare.status, 401);
+  process.env.CONTEXT = 'production';
+  try {
+    const prod = await mod.default(new Request('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app/.netlify/functions/astrid?astrid_test=1', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body,
+    }), { ip: '203.0.113.83' });
+    assert.equal(prod.status, 401);
+  } finally {
+    delete process.env.CONTEXT;
+  }
+  process.env.CONTEXT = 'deploy-preview';
+  try {
+    const allowed = await mod.default(new Request('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app/.netlify/functions/astrid?astrid_test=1', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body,
+    }), { ip: '203.0.113.84' });
+    assert.equal(allowed.status, 200);
+  } finally {
+    delete process.env.CONTEXT;
+  }
 });
 
 test.after(() => {

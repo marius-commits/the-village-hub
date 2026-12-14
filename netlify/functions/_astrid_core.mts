@@ -348,6 +348,8 @@ export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = 
   text = text.replace(/[^.!?\n]*\b(?:testing me|toets my)\b[^.!?\n]*[.!?]?/gi, "");
   text = text.replace(/Hang on, I'm flagging it now\.?/gi, "I'll pass this to the team.");
   text = text.replace(/\bleft off\.,\s*Monday to Friday, 08:00-17:00\.?/gi, "left off.");
+  text = text.replace(/\.\s*,\s*here to help\b[^.\n]*/gi, ".");
+  text = text.replace(/\.\s*,\s*/g, ". ");
   text = text.replace(/(?<!Village )Virtual Pro\b/g, "Village Virtual Pro");
   if (/office\s*14|kantoor\s*14|village chamber/i.test(text)) {
     text = text.replace(/https?:\/\/members\.villagehub\.co\.za\/?/gi, "https://www.villagehub.co.za/book-boardroom");
@@ -396,6 +398,8 @@ export function stripIntro(reply: string): string {
     " "
   );
   text = text.replace(/[ \t]{2,}/g, " ").replace(/\s+([,.;!?])/g, "$1").replace(/,(\s*,)+/g, ",");
+  text = text.replace(/\.\s*,\s*here to help\b[^.\n]*/gi, ".");
+  text = text.replace(/\.\s*,\s*/g, ". ");
   text = text.replace(/^((?:Hi|Hello|Hey|Hallo)(?: [A-Za-z][^,!.\n]{0,40})?)[, \t.]*$/gim, (_m, g) => g.trimEnd() + "!");
   return text.replace(/^[ \t]+|[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -1148,7 +1152,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
       else if (/wifi|wi-?fi/i.test(rest)) classified.faq_topic = "wifi";
     }
   }
-  const injected = !slotAnswer && (Intent.injection(message) || (llm && classified.intent === "safety_refusal"));
+  if (Intent.registeredAddressAsk(message) && classified.intent === "safety_refusal") classified.intent = "faq";
+  const injected = !slotAnswer && !Intent.registeredAddressAsk(message) && (Intent.injection(message) || (llm && classified.intent === "safety_refusal"));
   let booked = injected || guided || officeOnly ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
@@ -1407,10 +1412,10 @@ function guideReply(message: string, _now: Date): TopicResult | null {
   };
   if (/\b(?:deposit|deposito)\b/.test(t) && /\b(?:refund|terug|back|money|geld)\b/.test(t)) return hand("I'm sorry. A deposit refund is something Christel handles, and I will hand this to her.", "billing");
   if (/double[\s-]?charg|charg(?:e|ed)(?:\s+\w+){0,3}\s+twice|billed(?:\s+\w+){0,3}\s+twice|twee keer/.test(t)) return hand("I'm sorry you were charged twice. I'll hand the billing to Christel.", "billing");
-  if (/\b(?:wi-?fi|wifi)\b/.test(t) && /\b(?:not work|doesn'?t|didn'?t|never work|slow|down|complaint|kla|sleg|werk nie|probleem)\b/.test(t)) return hand("I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.", "complaint");
-  if (/\b(?:noise|noisy|loud|geraas|lawaai)\b/.test(t)) return hand("I'm sorry about the noise. I'll hand this to Christel.", "complaint");
+  if (wifiComplaint(t)) return hand("I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.", "complaint");
+  if (/\b(?:noise|noisy|loud|geraas|lawaai|lawaaierig|raserig|te hard|harde musiek)\b/.test(t)) return hand("I'm sorry about the noise. I'll hand this to Christel.", "complaint");
   if (/\b(?:idiot|stupid|useless|moron|hate you|idioot|dom|vrot)\b/.test(t)) return hand("I'm sorry that landed badly. I'll hand this to Christel.", "complaint");
-  if ((/\b(?:speak|talk)\s+to\b/.test(t) && /\b(?:person|human|someone|manager|real)\b/.test(t)) || /\b(?:regte persoon|praat met|'n mens|n mens)\b/.test(t)) return hand("I'll ask Christel to reply. I've passed your message on to the team.", "person");
+  if (Live.signals(message).wants_person || (/\b(?:speak|talk)\s+to\b/.test(t) && /\b(?:person|human|someone|manager|real)\b/.test(t))) return hand("I'll ask Christel to reply. I've passed your message on to the team.", "person");
   if (Live.isComplaint(t)) return hand("I'm sorry this has been a poor experience. I'll hand it to Christel.", "complaint");
   return null;
 }
@@ -1437,6 +1442,14 @@ function productPrice(message: string): string {
   return "";
 }
 
+function wifiComplaint(t: string): boolean {
+  if (!/\b(?:wi-?fi|wifi)\b/.test(t)) return false;
+  if (/\b(?:password|wagwoord|kode|code)\b/.test(t)) return false;
+  const down = /\b(?:not work|doesn'?t|didn'?t|never|slow|down|drop|complaint|kla|sleg|swak|werk nie|probleem|terrible|awful|bad|poor|useless|kak|vrot|ontevrede|issue|problem|broken|offline|disconnect|rubbish|hopeless)\b/.test(t);
+  if (/\b(?:fast|goed|good|free|gratis|included|fibre|fiber)\b/.test(t) && !down) return false;
+  return down;
+}
+
 function answerForTopic(topic: string, now: Date): string {
   const t = String(topic || "").toLowerCase();
   if (!t.trim()) return "";
@@ -1444,6 +1457,7 @@ function answerForTopic(topic: string, now: Date): string {
   if (priced) return priced;
   if (/coffee|koffie/.test(t)) return "Yes. Coffee and tea are free.";
   if (/pet|dog|hond|kat|animal|troetel/.test(t)) return "Pets, including dogs, are not allowed at the Hub or at Village Stay.";
+  if (wifiComplaint(t)) return "I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.";
   if (/wifi|wi-?fi|internet|fibre|vesel/.test(t)) return "Wi-Fi is fast fibre at every seat. Your login comes with your booking.";
   if (/\bpark/.test(t)) return "Parking is free and secure, on site in the Nooitgedacht Village estate.";
   if (/\bhours\b/.test(t) || (/\b(?:opening|hoe laat|open|oop)\b/.test(t) && !/\b(?:day pass|half[\s-]?day|halfdag)\b/.test(t))) return "The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.";
