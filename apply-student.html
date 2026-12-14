@@ -526,6 +526,7 @@
       residence_area:   $('#residence_area').value.trim(),
       popia_consent: true,
       source_page: location.pathname + location.search,
+      utm: (window.VHBookingUtm && window.VHBookingUtm()) || null,
       documents: docTypes.map(dt => ({
         doc_type: dt, filename: files[dt].name,
         mime_type: files[dt].type || 'application/octet-stream',
@@ -578,6 +579,6 @@
   render();
 })();
 </script>
-<script src="/assets/vh.js?v=20" defer></script>
+<script src="/assets/vh.js?v=21" defer></script>
 </body>
 </html>

@@ -683,6 +683,7 @@
       director_role:        $('#director_role').value,
       popia_consent: true,
       source_page: location.pathname + location.search,
+      utm: (window.VHBookingUtm && window.VHBookingUtm()) || null,
       documents: docTypes.map(dt => ({
         doc_type: dt,
         filename: files[dt].name,
@@ -709,15 +710,22 @@
       setProgress(95, 'Finishing up…');
       const fin = await fetch('/.netlify/functions/complete-application', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ application_id: data.application_id }),
+        body: JSON.stringify({ application_id: data.application_id, vh_conv: 0 }),
       });
       const finData = await fin.json();
       if(!fin.ok) throw new Error(finData.error || 'Your documents uploaded but we could not finish.');
 
       setProgress(100, 'Done');
       try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+      // Google Ads "Website lead form" conversion with the chosen plan's monthly
+      // value and the application reference (dedupes a double submit). The
+      // vh.js fetch hook is opted out above with vh_conv: 0.
       try {
-        gtag('event', 'generate_lead', { value: 1695, currency: 'ZAR', lead_type: 'virtual_office_application' });
+        const VO_VALUE = { 'Village Address': 595, 'Village Virtual': 1095, 'Village Virtual Pro': 1695 };
+        const v = VO_VALUE[payload.plan] || 1095;
+        if (window.VHLeadConversion) window.VHLeadConversion(null, v, data.reference);
+        else gtag('event', 'conversion', { send_to: 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', value: v, currency: 'ZAR', transaction_id: data.reference });
+        gtag('event', 'generate_lead', { value: v, currency: 'ZAR', lead_type: 'virtual_office_application' });
       } catch (e) {}
 
       $('#refOut').textContent   = data.reference;
@@ -741,6 +749,6 @@
   render();
 })();
 </script>
-<script src="/assets/vh.js?v=20" defer></script>
+<script src="/assets/vh.js?v=21" defer></script>
 </body>
 </html>
