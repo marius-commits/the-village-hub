@@ -13,6 +13,7 @@ import Live from "./_astrid_live.js";
 import Retrieve from "./_astrid_retrieve.js";
 import Book from "./_astrid_book.js";
 import Intent from "./_astrid_intent.js";
+import Classify from "./_astrid_classify.js";
 import { spendOpen, recordTurn } from "./_astrid_spend.mts";
 
 declare const Netlify: { env: { get(name: string): string | undefined } } | undefined;
@@ -98,6 +99,7 @@ export type Turn = {
   reply: string; confidence: number; escalate: boolean; reason: string; lead: Lead; contact: Contact; model: string;
   language: Lang; buying: boolean; handover: Handover; actions: Action[]; html?: string;
 };
+export type ClassifierResult = { intent: string; slots: Record<string, unknown>; faq_topic: string; source: string; calls: number };
 
 function emptyLead(): Lead { return { product: "", team_size: "", preferred_date: "", company: "", notes: "" }; }
 
@@ -408,7 +410,7 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
     body = body.slice(0, signMatch.index).trim();
   }
   body = stripHandoverHours(body).replace(/\n+Astrid, the Village Hub's (?:virtual )?AI assistant\s*$/i, "").trim();
-  body = body.split(/\n{2,}/).filter((para) => !/^\s*kind regards\b/i.test(para.trim())).join("\n\n").trim();
+  body = stripSignOffs(body);
   sign = t.signOff;
   if (opts.introduced) { sign = t.signOffShort; body = stripIntro(body); }
   const alreadyAsks = /name, email and mobile|email and mobile number|mobile number|your name|jou naam|selfoonnommer/i.test(body);
@@ -420,6 +422,15 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
   // Email: hello@ adds the branded signature, so no sign-off at all.
   if (opts.channel === "email") return keepLines(body, 4000);
   return keepLines(body, 3200) + "\n\n" + sign;
+}
+
+function stripSignOffs(body: string): string {
+  return String(body || "")
+    .replace(/(?:^|\n)[ \t]*(?:kind regards|warm regards|best regards|regards|vriendelike groete|groete|beste wense)[,!]?(?:[ \t]*\n[ \t]*|[ \t]*,[ \t]*)astrid\b[^\n]*/gi, "")
+    .replace(/(?:^|\n)[ \t]*(?:kind regards|warm regards|best regards|vriendelike groete|beste wense)[,!]?[ \t]*(?=\n|$)/gi, "")
+    .split(/\n{2,}/).filter((para) => !/^\s*(?:kind|warm|best)?\s*regards\b/i.test(para.trim())).join("\n\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function escHtml(s: string): string {
@@ -582,6 +593,21 @@ function amenities(message: string, lang: Lang): { reply: string; page: string }
     (p === "boardroom" ? "Book your room yourself here:" : p === "office" ? "Book a tour yourself here:" : p === "virtual" ? "Sign up yourself here:" : "Ready to settle in? Book your desk yourself here:") + "\n" + page };
 }
 
+function deskPlans(lang: Lang, today: string): string {
+  const offer = offerOn(today);
+  const row = (name: string, list: number, off: number, what: string) => {
+    const price = offer ? Math.round(list * (100 - off)) / 100 : list;
+    return "- " + name + ": " + wv(price, lang) + " a month" + (offer ? " (" + off + "% off " + Live.money(list) + ")" : "") + ". " + what;
+  };
+  return "The desk plans:\n\n" +
+    row("Village Wanderer", 1000, 30, "5 desk days a month") + "\n" +
+    row("Village Visitor", 1600, 30, "10 desk days a month") + "\n" +
+    row("Village Local", 3000, 50, "Any hot desk, every weekday") + "\n" +
+    row("Village Resident", 3500, 50, "Your own dedicated desk") + "\n\n" +
+    (offer ? "New members who join by 31 December 2026 get 30% off the day-pass plans and 50% off the monthly desks.\n\n" : "") +
+    "Sign up yourself here:\n" + LINKS.hotDesk;
+}
+
 function weekDesk(lang: Lang, today: string): string {
   const link = LINKS.hotDesk + "?plan=wanderer#book";
   const offer = offerOn(today);
@@ -653,6 +679,9 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(overview(lang, today), "", [
       { label: "Hot desk", url: LINKS.hotDesk }, { label: "Boardroom", url: LINKS.bookBoardroom },
       { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
+  }
+  if (/\b(?:monthly desks?|desk plans|desk memberships?|dedicated desks?)\b/.test(t) && !/\b(?:book|bespreek|reserve)\b/.test(t)) {
+    return mk(deskPlans(lang, today), "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
   }
   if (p === "desk" && WEEK_RE.test(t) && !NOT_A_WEEK.test(t) && !date) {
     return mk(weekDesk(lang, today), "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk + "?plan=wanderer#book" }]);
@@ -740,6 +769,12 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   }
   if (/\b(dog|dogs|pet|pets|hond|honde|troeteldier|diere)\b/.test(t) && words <= 24) {
     return mk("Pets, including dogs, are not allowed at the Hub or at Village Stay.", "village_stay");
+  }
+  if (date && (p === "boardroom" || /\b(?:boardroom|raadsaal|vergader)\b/.test(t)) && !Live.publicHoliday(date)) {
+    const dow = new Date(date + "T12:00:00Z").getUTCDay();
+    if (dow === 0 || dow === 6) {
+      return mk(date + " is a weekend. Boardrooms are closed on Saturdays and Sundays. The next open day is " + Live.dayTextIn(Live.nextOpenDay(date)) + ".", "boardroom");
+    }
   }
   if (date && !p && Live.publicHoliday(date)) {
     const next = Live.nextOpenDay(date);
@@ -957,6 +992,9 @@ export const MAX_REPLY_TOKENS = 2000;
 let modelOverride: null | ((system: unknown, history: unknown, message: string, onDelta?: (chunk: string) => void) => Promise<{ text: string; model: string; stop?: string }>) = null;
 // Tests replace the model with a scripted stream.
 export function setModelForTests(fn: typeof modelOverride) { modelOverride = fn; }
+export function setClassifierForTests(fn: ((message: string, opts?: unknown) => Promise<Record<string, unknown>>) | null) {
+  Classify.setOverride(fn);
+}
 
 function modelDownReply(): string {
   return "I can't reach the model just now, so I'll answer from what I know.\n\n- Hot desk: R287.50 incl VAT a day, or a half day (4 hours) at R150 excl VAT\n- Boardroom: R390 excl VAT an hour, Village Chamber R350, Office 14 R120\n- Private office: from R8,100 excl VAT a month\n- Virtual office: from R595 excl VAT a month. Village Virtual Pro includes a CIPC and SARS address; on the other plans it is a R250 a month excl VAT add-on\n- Village Stay: suites by the night from R1,350\n\nWhich of those is it?";
@@ -1020,7 +1058,7 @@ export type TurnRequest = {
   draft?: Record<string, unknown> | null;
   files?: Array<{ name?: string; mime?: string; type?: string; data?: string; bytes?: number }>;
 };
-export type TurnResult = { turn: Turn; known: string; conversationId: string | null; logged: any; latencyMs: number };
+export type TurnResult = { turn: Turn; known: string; conversationId: string | null; logged: any; latencyMs: number; classifier?: ClassifierResult };
 
 // Contact details are asked for only when the visitor wants a person: a tour or viewing, a quote,
 // a call back, or a handover. Everything else is self-booking on the product page.
@@ -1070,8 +1108,15 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
 
   let turn: Turn;
   let bookingDraft: Record<string, unknown> | null = r.draft || null;
-  const injected = Intent.injection(message);
-  let booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [] });
+  const activeBooking = Boolean(r.draft && ((r.draft as { kind?: string; quoted?: boolean; member?: boolean }).kind || (r.draft as { quoted?: boolean }).quoted || (r.draft as { member?: boolean }).member));
+  const skipped = Classify.trivial(message);
+  const classified = skipped
+    ? { intent: activeBooking ? "answer_slot" : "faq", slots: {}, faq_topic: "", source: "skipped", calls: 0 }
+    : await Classify.classify(message, { now, draft: r.draft, env: envGet });
+  if (classified.usage && classified.source === "llm") await recordTurn(now, classified.usage);
+  const llm = classified.source === "llm";
+  const injected = (llm && classified.intent === "safety_refusal") || Intent.injection(message);
+  let booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
     booked = null;
@@ -1097,16 +1142,36 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     bookingDraft = null;
     const rest = String((booked as { remainder?: string }).remainder || "");
     const lead = booked.reply ? booked.reply + "\n\n" : "";
-    if (!rest) {
+    const topicHint = String((booked as { faq_topic?: string }).faq_topic || classified.faq_topic || "");
+    const canned = answerForTopic(topicHint, now) || (rest ? answerForTopic(rest, now) : "");
+    if (canned) {
+      turn = fb("");
+      turn.reply = lead + canned;
+      turn.model = "topic";
+      turn.escalate = false;
+      turn.faq = true;
+    } else if (!rest) {
       turn = fb("");
       turn.reply = booked.reply || "No problem.";
       turn.model = "booking";
+      turn.faq = true;
     } else {
       const again = await topicAnswer(rest, "en", { now, io: await ioP, live: null }).catch(() => null);
-      turn = again ? again.turn : fallbackAnswer(rest, "en", { live: null, history: ctx.history });
-      turn.reply = lead + turn.reply;
-      turn.model = again ? "topic" : "fallback";
-      turn.escalate = Boolean(again && again.turn.escalate);
+      if (again) {
+        turn = again.turn;
+        turn.reply = lead + turn.reply;
+        turn.model = "topic";
+        turn.escalate = Boolean(again.turn.escalate);
+      } else {
+        const cannedTurn = fallbackAnswer(rest, "en", { live: null, history: [] });
+        let body = String(cannedTurn.reply || "");
+        if (body.includes(T.en.menu) || /which of these is it about/i.test(body)) body = "What else can I help you with?";
+        turn = cannedTurn;
+        turn.reply = lead + body;
+        turn.model = "topic";
+        turn.escalate = false;
+        turn.reason = "";
+      }
       if (!turn.escalate) turn.faq = true;
     }
   } else if (booked && !booked.handoff) {
@@ -1119,6 +1184,17 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn = smallTalkTurn(talk.kind, "en");
   } else if (topic) {
     turn = topic.turn;
+  } else if (llm && classified.intent === "faq" && answerForTopic(classified.faq_topic, now)) {
+    turn = fb("");
+    turn.reply = answerForTopic(classified.faq_topic, now);
+    turn.model = "topic";
+    turn.escalate = false;
+    turn.faq = true;
+  } else if (llm && classified.intent === "greeting_or_offtopic") {
+    turn = fb("");
+    turn.reply = "Hi. I can help with a desk, a room, an office or Village Stay.";
+    turn.model = "small-talk";
+    turn.faq = true;
   } else if (!(await spendOpen(now))) {
     turn = fb("Daily AI spend cap reached");
     turn.escalate = true;
@@ -1255,7 +1331,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
       return await postLog(secret, {
         action: "log_turn", channel: r.channel, external_ref: r.externalRef, is_test: r.isTest, page_url: r.pageUrl || "",
         contact: turn.contact, user_message: message, language: lang, known_member: knownMember,
-        intent: { buying: turn.buying, signals: sig }, source_ref: r.sourceRef || undefined,
+        intent: { buying: turn.buying, signals: sig, classifier: { intent: classified.intent, slots: classified.slots, faq_topic: classified.faq_topic, source: classified.source, calls: classified.calls } }, source_ref: r.sourceRef || undefined,
         admin_base: r.adminBase || undefined, alert_on_test: r.alertOnTest === true || undefined,
         live: live ? { product: live.product, date: live.date, live: live.live } : null, latency_ms: latencyMs,
         handover: turn.escalate ? turn.handover : undefined,
@@ -1273,5 +1349,16 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     }
   };
   const logged = opts.deferLog ? null : await log();
-  return { turn, known, conversationId: (logged && logged.conversation_id) || ctx.conversationId, logged, latencyMs, log, bookingDraft };
+  return { turn, known, conversationId: (logged && logged.conversation_id) || ctx.conversationId, logged, latencyMs, log, bookingDraft, classifier: classified };
+}
+
+function answerForTopic(topic: string, now: Date): string {
+  const t = String(topic || "").toLowerCase();
+  if (!t || t === "other") return "";
+  if (/pet|dog|hond|kat|animal|troetel/.test(t)) return "Pets, including dogs, are not allowed at the Hub or at Village Stay.";
+  if (/wifi|wi-?fi|internet|fibre|vesel/.test(t)) return "Wi-Fi is fast fibre at every seat. Your login comes with your booking.";
+  if (/park/.test(t)) return "Parking is free and secure, on site in the Nooitgedacht Village estate.";
+  if (/hour|opening|hoe laat|\bure\b|\boop\b|\bopen\b/.test(t)) return "The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.";
+  if (/plan|monthly|membership|dedicated/.test(t)) return deskPlans("en", Live.sastToday(now));
+  return "";
 }

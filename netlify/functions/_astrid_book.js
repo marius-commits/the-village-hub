@@ -143,6 +143,45 @@ function bareName(text) {
   if (!m) return null;
   return { first: m[1], last: m[2] || '' };
 }
+function splitName(raw) {
+  const parts = String(raw || '').trim().split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ'’-]{2,}$/.test(w)).slice(0, 3);
+  if (!parts.length) return null;
+  const titled = parts.map((w) => w.charAt(0).toUpperCase() + w.slice(1));
+  return { first: titled[0], last: titled.slice(1).join(' ') };
+}
+function nameFrom(text) {
+  const t = String(text || '').trim();
+  const intro = t.match(/\b(?:my name is|i am|i'm|ek is|naam is|call me|this is|dit is|ek heet)\s+([A-Za-zÀ-ÿ'’-]{2,}(?:\s+[A-Za-zÀ-ÿ'’-]{2,}){0,2})/i);
+  if (intro) return splitName(intro[1]);
+  if (/\b(?:meeting|vergadering|catering|people|hours|uur|desk|boardroom|quote|yes|no)\b/i.test(t)) return null;
+  if (/^[A-Za-zÀ-ÿ'’-]{2,}(?:\s+[A-Za-zÀ-ÿ'’-]{2,}){0,2}$/.test(t)) return splitName(t);
+  return null;
+}
+function applyRouteSlots(draft, slots, overwrite) {
+  if (!slots || typeof slots !== 'object') return;
+  const product = String(slots.product || '').toLowerCase();
+  if ((!draft.kind || overwrite) && product) {
+    if (/board|room|raad|chamber/.test(product)) draft.kind = 'boardroom';
+    else if (/desk|hot|day|pass/.test(product)) draft.kind = draft.kind || 'desk';
+  }
+  if (draft.kind === 'desk' && (!draft.product || overwrite)) {
+    if (/full|day pass|\bday\b/.test(product)) draft.product = draft.product || 'day';
+    else if (/half/.test(product)) draft.product = 'half';
+    else if (/hour/.test(product)) draft.product = 'hour';
+  }
+  if (slots.date && /^\d{4}-\d{2}-\d{2}$/.test(String(slots.date)) && (overwrite || !draft.date)) {
+    draft.date = String(slots.date);
+    draft.dateRefused = false;
+  }
+  if (slots.start && /^\d{2}:\d{2}$/.test(String(slots.start)) && (overwrite || !draft.start)) draft.start = String(slots.start);
+  const hours = Number(slots.duration_hours);
+  if (hours >= 1 && hours <= 12 && (overwrite || !draft.duration_minutes)) draft.duration_minutes = String(hours * 60);
+  if (slots.people && (overwrite || !draft.guests)) draft.guests = String(slots.people);
+  if (slots.name && !draft.first_name) {
+    const who = nameFrom(String(slots.name));
+    if (who) { draft.first_name = who.first; if (who.last) draft.last_name = who.last; }
+  }
+}
 
 function roomOf(draft) {
   if (draft.room === 'office14') return { rate: 120, title: draft.lang === 'af' ? 'Kantoor 14' : 'Office 14' };
@@ -253,6 +292,10 @@ function grab(draft, text, now) {
   if (named && key !== 'company' && key !== 'billing' && (key === 'name' || !draft.first_name)) {
     draft.first_name = named.first;
     if (named.last) draft.last_name = named.last;
+  }
+  if ((draft.quoted || Number(draft.guests) > 12) && !draft.first_name) {
+    const who = nameFrom(t);
+    if (who) { draft.first_name = who.first; if (who.last) draft.last_name = who.last; }
   }
   if (!draft.billing && key === 'billing' && /\bpersonal\b|myself|persoonlik|ek self/i.test(t)) draft.billing = 'personal';
   if (!draft.billing && key === 'billing' && /\bcompany\b|maatskappy/i.test(t)) draft.billing = 'company';
@@ -475,7 +518,6 @@ function needsQuote(draft) {
   const guests = Number(draft.guests);
   if (draft.kind !== 'boardroom') return '';
   if (guests > 12) return 'guests';
-  if (draft.date && isWeekend(draft.date)) return 'weekend';
   return '';
 }
 
@@ -592,9 +634,16 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const askingPrice = /\b(?:how much|what(?:'s| is) the (?:price|cost|rate)|wat kos|hoeveel|price|cost)\b/i.test(trimmed);
   const bookProduct = !askingPrice && !/\b(?:tour|viewing|quote)\b/i.test(trimmed) && /\b(?:book|bespreek|boek)\b/i.test(trimmed) && /\b(?:desk|lessenaar|boardroom|raadsaal|chamber|kantoor|office|day pass|dagpas|half|hour|uur)\b/i.test(trimmed) && !/^(?:is|are|do|does|any|kan julle|is daar)\b/i.test(trimmed);
   const hourlyDesk = !askingPrice && /\b(?:desk|lessenaar)\b/i.test(trimmed) && /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(trimmed);
-  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk || Intent.bookingRequest(trimmed);
+  const route = opts.route && opts.route.source === 'llm' ? opts.route : null;
+  if (route && route.intent === 'abandon_then_question') {
+    return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: '', faq_topic: route.faq_topic || '', lang: 'en' };
+  }
+  if (route && route.intent === 'member_self_id') {
+    return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
+  }
+  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk || Intent.bookingRequest(trimmed) || (route && (route.intent === 'book_new' || route.intent === 'group_quote' || route.intent === 'closed_day' || route.intent === 'modify_booking'));
   const split = Intent.abandonOf(trimmed) || splitAbandon(trimmed);
-  if (split && (draft || split.rest)) {
+  if (!route && split && (draft || split.rest)) {
     const left = draft ? 'No problem. I have left that booking.' : '';
     return { reply: left, draft: null, abandoned: true, remainder: split.rest, lang: 'en' };
   }
@@ -604,7 +653,11 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   if (!draft && !wants) return null;
   if (!draft) draft = blank();
-  if (!draft.kind && Intent.bookingRequest(trimmed)) {
+  if (route && route.intent === 'group_quote') {
+    draft.kind = draft.kind || 'boardroom';
+    if (route.slots && Number(route.slots.people) > 12) draft.guests = String(route.slots.people);
+  }
+  if (!draft.kind && (Intent.bookingRequest(trimmed) || (route && route.intent === 'book_new'))) {
     const s = Intent.slotsOf(trimmed);
     if (s.room) draft.kind = 'boardroom';
     else if (s.desk || s.half || s.full || s.hourly) {
@@ -641,6 +694,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
     Intent.applyRevision(draft, trimmed);
   }
   grab(draft, trimmed, now);
+  if (route) applyRouteSlots(draft, route.slots, route.intent === 'modify_booking');
   if (draft.kind === 'boardroom' && wasMeeting && lengthRevision(trimmed) && !draft.meeting_type) draft.meeting_type = 'other';
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const noted = draft.kind === 'boardroom' && durBefore && draft.duration_minutes && durBefore !== draft.duration_minutes;
@@ -661,6 +715,13 @@ async function bookingTurn(message, draftIn, opts = {}) {
   if (needsQuote(draft) || draft.quoted) return quoteReply(draft, lang);
   if (draft.date && ((Live.publicHoliday(draft.date)) || (draft.kind === 'boardroom' && B.isClosedDate(draft.date) && !isWeekend(draft.date)))) {
     return closedReply(draft);
+  }
+  if (draft.kind === 'boardroom' && draft.date && isWeekend(draft.date) && !Live.publicHoliday(draft.date)) {
+    const saved = draft.date;
+    draft.date = '';
+    draft.dateRefused = true;
+    const next = Live.nextOpenDay(saved);
+    return { reply: `${saved} is a weekend. Boardrooms are closed on Saturdays and Sundays. Which date should I use instead? The next open day is ${Live.dayTextIn(next)}.`, draft };
   }
   if (draft.kind === 'desk' && draft.date && isWeekend(draft.date) && !Live.publicHoliday(draft.date)) {
     const saved = draft.date;
