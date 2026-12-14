@@ -718,7 +718,14 @@ async function bookingTurn(message, draftIn, opts = {}) {
   if (draft.kind === 'boardroom' && wasMeeting && lengthRevision(trimmed) && !draft.meeting_type) draft.meeting_type = 'other';
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const noted = draft.kind === 'boardroom' && durBefore && draft.duration_minutes && durBefore !== draft.duration_minutes;
-  const lead = noted ? `Updated to ${Number(draft.duration_minutes) / 60} hours, ${priceLine(draft, 'en')}.\n\n` : '';
+  const prior = before.split('|');
+  const deskNote = draft.kind === 'desk' && draft.product === 'half' && (prior[6] !== 'half' || (prior[7] || '') !== (draft.half || ''));
+  const halfWord = draft.half === 'afternoon' ? 'afternoon (13:00-17:00)' : draft.half === 'morning' ? 'morning (08:00-12:00)' : 'morning or afternoon';
+  const lead = noted
+    ? `Updated to ${Number(draft.duration_minutes) / 60} hours, ${priceLine(draft, 'en')}.\n\n`
+    : deskNote
+      ? `Updated to a half day, ${halfWord}.\n\n`
+      : '';
   const today = Live.sastToday(now);
   if (draft.kind === 'desk' && draft.date && draft.date > Live.addDays(today, D.BOOK_AHEAD_DAYS)) {
     const saved = draft.date;

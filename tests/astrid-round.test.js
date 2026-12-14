@@ -745,6 +745,7 @@ test('round 21: offices, handover, christmas, hourly, slots', async () => {
     const half = await Book.bookingTurn("nee wag, ek neem eerder 'n halwe dag in die middag", { kind: 'desk', product: 'day', date: '2027-01-20', pending: 'billing' }, { now, route: { source: 'llm', intent: 'modify_booking', slots: { product: 'day' } } });
     assert.equal(half.draft.product, 'half');
     assert.equal(half.draft.half, 'afternoon');
+    assert.match(half.reply, /Updated to a half day, afternoon/);
     assert.notEqual(half.draft, null);
     const quote = await Book.bookingTurn('workshop', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '20', quoted: true, pending: 'name' }, { now });
     assert.notEqual(quote.draft.first_name, 'workshop');
