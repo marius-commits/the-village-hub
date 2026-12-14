@@ -69,7 +69,9 @@
         var u = String(url), isLead = u.indexOf('/.netlify/functions/submit-lead') !== -1, isApp = u.indexOf('/.netlify/functions/complete-application') !== -1;
         if ((isLead || isApp) && opts && opts.method && opts.method.toUpperCase() === 'POST') {
           var body = typeof opts.body === 'string' ? opts.body : '';
-          if (body.indexOf('vh_conv=0') === -1) {
+          /* vh_conv=0 (form body) or "vh_conv":0 (JSON body) opts out: the page fires
+             its own conversion with the exact plan value and reference. */
+          if (!/vh_conv"?\s*[=:]\s*"?0/.test(body)) {
             p.then(function (res) {
               if (!res || !res.ok) return;
               window.VHLeadConversion(body + ' ' + location.pathname);
@@ -80,14 +82,19 @@
       return p;
     };
   }
-  window.VHLeadConversion = function (hint) {
-    var t = decodeURIComponent(String(hint || '')).toLowerCase(), v = 500;
+  window.VHLeadConversion = function (hint, value, transactionId) {
+    var t = '', v = 500;
+    try { t = decodeURIComponent(String(hint || '')).toLowerCase(); } catch (e) { t = String(hint || '').toLowerCase(); }
     if (/apply-virtual-office|virtual pro/.test(t)) v = 1695; else if (/virtual|address/.test(t)) v = 1095;
     else if (/corporate|saturday/.test(t)) v = 5000; else if (/boardroom|meeting/.test(t)) v = 2500;
     else if (/student/.test(t)) v = 795; else if (/office/.test(t)) v = 7500;
     else if (/50% off|your-desk-2027/.test(t)) v = 1500;
     else if (/desk|cowork|founding/.test(t)) v = 1750;
-    try { gtag('event', 'conversion', { 'send_to': 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', 'value': v, 'currency': 'ZAR' }); } catch (e) {}
+    if (typeof hint === 'number' && hint > 0) v = hint;
+    if (Number(value) > 0) v = Number(value);
+    var conv = { 'send_to': 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', 'value': v, 'currency': 'ZAR' };
+    if (transactionId) conv.transaction_id = String(transactionId);
+    try { gtag('event', 'conversion', conv); } catch (e) {}
     try { gtag('event', 'generate_lead', { 'value': v, 'currency': 'ZAR' }); } catch (e) {}
   };
   /* "Booking created" — only for a real desk or boardroom booking / plan sign-up.
@@ -620,9 +627,9 @@
     o4: { n: 'Village Team Office', p: 'R15 070', u: '/ month, excl VAT · 4 seats · 3-month minimum, then month-to-month', f: ['Dedicated high-speed Wi-Fi', 'Lounge access, meeting room credits', 'Premium coffee service'], cta: ['Enquire about this office', wa("I'm interested in the Village Team Office (4 seater)")] },
     o6: { n: 'Village Executive Office', p: 'R22 630', u: '/ month, excl VAT · 6 seats · 3-month minimum, then month-to-month', f: ['Spacious private suite', 'All utilities and amenities included', 'Dedicated team concierge'], cta: ['Enquire about this office', wa("I'm interested in the Village Executive Office (6 seater)")] },
     big: { n: 'Combined offices', p: 'On quote', u: 'for 7+ people', f: ['Two adjoining offices or an office plus dedicated desks', 'Volume pricing for teams of 3+', 'We map it on the floorplan with you'], cta: ['Talk to Christel', wa('Hi Christel, we are a team of 7+ looking at offices at The Village Hub')] },
-    va: { n: 'Village Address', p: 'R595', u: '/ month excl. VAT', f: ['Nooitgedacht Village business address', 'Mail and parcels, same-day WhatsApp photo', '1 hot desk day a month, directory listing'], cta: ['Apply for Village Address', '/virtual-office-stellenbosch#apply'] },
-    vv: { n: 'Village Virtual', p: 'R1 095', u: '/ month excl. VAT', f: ['Everything in Village Address', 'Local phone number forwarded to your mobile', '2 desk days, 1 boardroom hour, mail forwarding'], cta: ['Apply for Village Virtual', '/virtual-office-stellenbosch#apply'] },
-    vp: { n: 'Village Virtual Pro', p: 'R1 695', u: '/ month excl. VAT', f: ['Everything in Village Virtual', 'Registered CIPC / SARS address included', '3 desk days, 2 boardroom hours, 10% off offices and events'], cta: ['Apply for Virtual Pro', '/virtual-office-stellenbosch#apply'] },
+    va: { n: 'Village Address', p: 'R595', u: '/ month excl. VAT', f: ['Nooitgedacht Village business address', 'Mail and parcels, same-day WhatsApp photo', '1 hot desk day a month, directory listing'], cta: ['Apply for Village Address', '/apply-virtual-office?plan=address'] },
+    vv: { n: 'Village Virtual', p: 'R1 095', u: '/ month excl. VAT', f: ['Everything in Village Address', 'Local phone number forwarded to your mobile', '2 desk days, 1 boardroom hour, mail forwarding'], cta: ['Apply for Village Virtual', '/apply-virtual-office?plan=virtual'] },
+    vp: { n: 'Village Virtual Pro', p: 'R1 695', u: '/ month excl. VAT', f: ['Everything in Village Virtual', 'Registered CIPC / SARS address included', '3 desk days, 2 boardroom hours, 10% off offices and events'], cta: ['Apply for Virtual Pro', '/apply-virtual-office?plan=pro'] },
     exam: { n: 'Exam Pass 2026', p: 'R795', u: 'once-off · 26 Oct to 5 Dec', f: ['Unlimited 24/7 study access, whole season', 'R19,39 a day, coffee included', 'Only 20 passes. Student card required'], cta: ['WhatsApp to grab yours', wa("Hi Christel, I'd like the Exam Pass at The Village Hub")] },
     owl: { n: 'Night Owl', p: 'R495', u: '/ month incl. VAT', f: ['Unlimited weekdays 17:00 to 08:00', 'All day weekends and public holidays', 'Wi-Fi, power, coffee, quiet zone'], cta: ['Apply for Night Owl', '/student-study-space-stellenbosch#plans'] },
     s5: { n: 'Student 5-Day', p: 'R350', u: '/ month incl. VAT', f: ['5 study days a month, any day', '24 hours from check-in', 'R70 a day, coffee included'], cta: ['Apply for 5-Day', '/student-study-space-stellenbosch#plans'] },
@@ -715,7 +722,7 @@
         }
         if (state.who === 'vo') {
           if (state.vo === 'va') return ['va', 'vv', 'Address, mail handling with same-day WhatsApp photos and one desk day. Everything a home-based business needs to look established.'];
-          if (state.vo === 'vv') return ['vv', 'vp', 'The local number forwarded to your mobile plus two desk days and a boardroom hour is where most clients land.'];
+          if (state.vo === 'vv') return ['vv', 'vp', 'The local number forwarded to your mobile plus two desk days and a boardroom hour is the best balance for most businesses.'];
           return ['vp', 'vv', 'Pro includes the registered CIPC and SARS address. On Address and Virtual it is a R250/month excl. VAT add-on with a 3-month minimum. Pro also adds three desk days and two boardroom hours.'];
         }
         if (state.who === 'stu') {

@@ -40,6 +40,13 @@ const COUPON_REFS = {
   PASS30: process.env.SPACEBRING_COUPON_PASS30 || 'f59d0f6a-02bc-487e-80e7-abc0835aa3db',
 };
 
+// What staff pick in Spacebring when they apply the discount by hand. The
+// keys above are internal names only: the public promo codes are not used.
+const COUPON_TITLES = {
+  DESK50: 'Desks 50% off for 12 months',
+  PASS30: 'Desk passes 30% off for 12 months',
+};
+
 function round2(n) { return Math.round(n * 100) / 100; }
 
 // South African date (UTC+2, no daylight saving) as YYYY-MM-DD.
@@ -70,7 +77,7 @@ function spotsLeft(taken) {
 }
 
 function spotsFullMessage() {
-  return 'The offer of 15 desks is fully subscribed. WhatsApp us on 063 260 3513 to sign up at the standard price.';
+  return 'All 15 desks on the offer are taken. WhatsApp us on 063 260 3513 to sign up at the standard price.';
 }
 
 // Everything an email or a page needs to state the price of one plan.
@@ -91,6 +98,7 @@ function offer(planTitle, now) {
     months: open ? OFFER_MONTHS : 0,
     code: open ? p.code : null,
     couponRef: open ? (COUPON_REFS[p.code] || null) : null,
+    couponTitle: open ? (COUPON_TITLES[p.code] || null) : null,
     discounted: open,
   };
 }

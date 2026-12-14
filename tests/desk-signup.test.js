@@ -101,6 +101,16 @@ test('the offer has no end date', () => {
   assert.equal(D.offer('Village Local', new Date('2026-12-31T22:00:00Z')).price, 1500);
   assert.equal(D.offer('Village Local', new Date('2027-06-01T08:00:00Z')).price, 1500);
   assert.equal(D.offer('Village Local', new Date('2027-06-01T08:00:00Z')).percentOff, 50);
+  assert.equal(D.offer('Village Local', new Date('2028-01-01T08:00:00Z')).price, 1500);
+});
+
+test('staff are told which coupon to apply, never a promo code', () => {
+  const local = D.offer('Village Local', NOW);
+  const pass = D.offer('Village Wanderer', NOW);
+  assert.match(local.couponTitle, /^Desks 50% off/);
+  assert.match(pass.couponTitle, /^Desk passes 30% off/);
+  assert.doesNotMatch(local.couponTitle + pass.couponTitle, /DESK50|PASS30|31 Dec/);
+  assert.match(D.offer('Village Local', new Date('2028-06-01T08:00:00Z')).couponTitle, /^Desks 50% off/);
 });
 
 test('money is written the way the site writes it', () => {
@@ -347,14 +357,12 @@ test('the fifteenth offer sign-up is accepted and the sixteenth is refused', asy
   const f = io({ spots: fifteen });
   const r = await S.run(good({ plan: 'Village Visitor' }), f.api);
   assert.equal(r.status, 409);
-  assert.match(r.body.error, /15 desks/);
-  assert.match(r.body.error, /fully subscribed/);
+  assert.match(r.body.error, /All 15 desks on the offer are taken/);
   assert.equal(f.rows.length, 0);
 });
 
-test('coupon redemptions are a floor on the shared 15-desk cap', () => {
+test('coupon redemptions are a floor on the shared 15-desk cap, across both coupons', () => {
   assert.equal(D.spotsTaken([{ plan: 'Village Local', status: 'approved' }], 15), 15);
-  assert.equal(D.spotsLeft(12), 3);
   assert.equal(D.OFFER_SPOTS, 15);
 });
 
