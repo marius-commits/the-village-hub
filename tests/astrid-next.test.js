@@ -765,7 +765,8 @@ test('(e) relative dates follow the SAST calendar: "this Friday" on a Friday is 
   assert.equal(Live.parseDate('hierdie Vrydag', FRI), '2026-12-11');
   assert.equal(Live.parseDate('volgende Vrydag', FRI), '2026-12-18');
   assert.equal(Live.parseDate('this Friday', WED), '2026-12-11');
-  assert.equal(Live.parseDate('next Friday', WED), '2026-12-18', 'next week\'s Friday');
+  assert.equal(Live.parseDate('next Friday', WED), '2026-12-11', 'the coming Friday, not the week after');
+  assert.equal(Live.parseDate('next Tuesday', new Date('2026-12-14T06:00:00Z')), '2026-12-15');
   assert.equal(Live.parseDate('next Monday', SAT), '2026-12-14');
   assert.equal(Live.parseDate('this Friday', SAT), '2026-12-18');
   // 00:30 SAST on Friday is still Thursday in UTC: SAST wins.

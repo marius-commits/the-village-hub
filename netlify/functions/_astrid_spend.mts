@@ -1,7 +1,10 @@
 // Daily AI spend for Astrid. The cap is ZAR and defaults to R30.
-// ASTRID_DAILY_CAP_ZAR changes the cap. ASTRID_ZAR_PER_TURN is the estimate
-// charged for one model call (the gateway does not return a ZAR price).
-// Counts persist in public.astrid_daily_spend when that table exists.
+// ASTRID_DAILY_CAP_ZAR changes the cap.
+// A real model call is priced from its input and output tokens
+// (ASTRID_ZAR_PER_MILLION_IN / ASTRID_ZAR_PER_MILLION_OUT).
+// A call with no usage falls back to ASTRID_ZAR_PER_TURN.
+// The day's total is incremented atomically in public.astrid_add_spend
+// so parallel instances cannot overwrite each other.
 
 import L from "./_lib.js";
 
@@ -17,15 +20,25 @@ export function zarPerTurn(): number {
   return Number.isFinite(n) && n > 0 ? n : 0.2;
 }
 
+export function zarForUsage(usage?: { input?: number; output?: number } | null): number {
+  const input = Number(usage && usage.input) || 0;
+  const output = Number(usage && usage.output) || 0;
+  if (input <= 0 && output <= 0) return zarPerTurn();
+  const inRate = Number(process.env.ASTRID_ZAR_PER_MILLION_IN || 18);
+  const outRate = Number(process.env.ASTRID_ZAR_PER_MILLION_OUT || 90);
+  const zar = (input / 1_000_000) * (Number.isFinite(inRate) ? inRate : 18)
+    + (output / 1_000_000) * (Number.isFinite(outRate) ? outRate : 90);
+  return Math.round(zar * 10000) / 10000;
+}
+
 function dayKey(now = new Date()): string {
   return new Date(now.getTime() + 2 * 3600_000).toISOString().slice(0, 10);
 }
 
 async function readZar(day: string): Promise<number> {
-  if (memory.has(day)) return memory.get(day) || 0;
   try {
     const rows = await L.selectRows("astrid_daily_spend", `day=eq.${day}&select=zar&limit=1`);
-    const zar = rows && rows[0] ? Number(rows[0].zar) : 0;
+    const zar = rows && rows[0] ? Number(rows[0].zar) : (memory.get(day) || 0);
     if (Number.isFinite(zar)) { memory.set(day, zar); return zar; }
   } catch { /* table not migrated yet: this instance keeps its own count */ }
   return memory.get(day) || 0;
@@ -36,17 +49,21 @@ export async function spendOpen(now = new Date()): Promise<boolean> {
   return used < capZar();
 }
 
-export async function recordTurn(now = new Date()): Promise<void> {
+export async function recordTurn(now = new Date(), usage?: { input?: number; output?: number } | null): Promise<void> {
   const day = dayKey(now);
-  const next = (memory.get(day) || await readZar(day)) + zarPerTurn();
-  memory.set(day, next);
+  const add = zarForUsage(usage);
+  const input = Number(usage && usage.input) || 0;
+  const output = Number(usage && usage.output) || 0;
+  memory.set(day, (memory.get(day) || 0) + add);
   try {
-    await L.sb("/rest/v1/astrid_daily_spend?on_conflict=day", {
+    const total = await L.sb("/rest/v1/rpc/astrid_add_spend", {
       method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ day, zar: Math.round(next * 100) / 100, calls: Math.round(next / zarPerTurn()), updated_at: now.toISOString() }),
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ p_day: day, p_zar: add, p_in: input, p_out: output }),
     });
-  } catch { /* the in-memory count still stops this instance */ }
+    const n = typeof total === "number" ? total : Number(total);
+    if (Number.isFinite(n)) memory.set(day, n);
+  } catch { /* the in-memory count still stops this instance; it does not overwrite the shared total */ }
 }
 
 export function resetSpendForTests() { memory.clear(); }

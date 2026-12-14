@@ -23,6 +23,7 @@ type FnContext = { ip?: string };
 
 const MAX_MESSAGE = 2000;
 const MAX_BODY = 24000;
+const MAX_BODY_WITH_FILE = 6_500_000;
 const WINDOW_MS = 10 * 60 * 1000;
 const WINDOW_LIMIT = 20;
 const hits = new Map<string, number[]>();
@@ -101,6 +102,14 @@ export function rateLimited(key: string, now = Date.now()): boolean {
   return false;
 }
 
+export function webTestAllowed(origin: string | null, wantsTest: boolean): boolean {
+  if (!wantsTest || !origin) return false;
+  try {
+    const host = new URL(origin).hostname;
+    return host === "localhost" || host === "127.0.0.1" || host.endsWith("--starlit-entremet-8f4ab1.netlify.app");
+  } catch { return false; }
+}
+
 function safeEqual(a: string, b: string): boolean {
   if (!a || a.length !== b.length) return false;
   let o = 0;
@@ -122,6 +131,7 @@ type InBody = {
   source_ref?: string;
   intro_shown?: boolean;
   draft?: Record<string, unknown> | null;
+  files?: Array<{ name?: string; mime?: string; type?: string; data?: string }>;
 };
 
 function publicTurn(turn: Turn, extra: Record<string, unknown> = {}) {
@@ -149,12 +159,14 @@ export default async function handler(req: Request, context?: FnContext): Promis
   if (origin && !originAllowed(origin)) return json(403, { error: "Origin not allowed" }, origin);
 
   const raw = await req.text();
-  if (raw.length > MAX_BODY) return json(413, { error: "Message is too long" }, origin);
+  if (raw.length > MAX_BODY_WITH_FILE) return json(413, { error: "Message is too long" }, origin);
   let body: InBody;
   try { body = JSON.parse(raw); } catch { return json(400, { error: "Send JSON" }, origin); }
   const channel = body.channel === "whatsapp" || body.channel === "email" ? body.channel : body.channel === "web" ? "web" : "";
   if (!channel) return json(400, { error: "channel must be web, whatsapp or email" }, origin);
   let message = clip(body.message, MAX_MESSAGE + 1);
+  const files = Array.isArray(body.files) ? body.files.filter((f) => f && typeof f.name === "string" && typeof f.data === "string" && f.data.length < 6_000_000).slice(0, 3) : [];
+  if (raw.length > MAX_BODY && !files.length) return json(413, { error: "Message is too long" }, origin);
   if (!message) return json(400, { error: "message is required" }, origin);
   if (message.length > MAX_MESSAGE) return json(400, { error: "Message is too long" }, origin);
   const externalRef = clip(body.external_ref, 120);
@@ -167,8 +179,9 @@ export default async function handler(req: Request, context?: FnContext): Promis
   if (await limited(clientKey(req, context, externalRef))) return json(429, { error: "Too many messages. Please try again shortly." }, origin);
   if (channel === "email" && body.subject) message = clip("Subject: " + body.subject, 200) + "\n\n" + message;
 
-  // The website can never claim to be a test, a member, or ask for a delivery mode.
-  const isTest = trusted ? Boolean(body.is_test) : false;
+  // Production visitors cannot mark a chat as a test. A deploy preview, or localhost, can:
+  // the live eval sets is_test so an escalation does not email the team or open a task.
+  const isTest = trusted ? Boolean(body.is_test) : webTestAllowed(origin, body.is_test === true);
   const delivery = trusted && ["sent", "suggested", "not_sent"].includes(String(body.delivery)) ? String(body.delivery)
     : channel === "web" ? "sent" : isTest ? "sent" : undefined;
   const request = {
@@ -189,6 +202,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
     sourceRef: trusted ? clip(body.source_ref, 200) : "",
     alertOnTest: trusted && body.alert_on_test === true,
     draft: body.draft && typeof body.draft === "object" ? body.draft : null,
+    files: files.map((f) => ({ name: clip(f.name, 180), mime: clip(f.mime || f.type, 80), data: f.data })),
   };
 
   const wantStream = channel === "web" && (body.stream === true || (req.headers.get("accept") || "").includes("text/event-stream"));

@@ -280,7 +280,7 @@
       var res = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
-        body: JSON.stringify({ channel: 'web', external_ref: sessionRef(), message: text, page_url: location.href, stream: true, contact: {}, intro_shown: true, draft: savedDraft() })
+        body: JSON.stringify({ channel: 'web', external_ref: sessionRef(), message: text, page_url: location.href, stream: true, contact: {}, intro_shown: true, draft: savedDraft(), files: pendingFiles || undefined, is_test: /[?&]astrid_test=1(?:&|$)/.test(location.search) })
       });
       if (!res.ok) { typing(false); fail(); return; }
       var type = res.headers.get('content-type') || '';
@@ -339,12 +339,26 @@
   }
 
   form.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
+  var pendingFiles = null;
   var file = root.querySelector('#vh-astrid-file');
   if (file) file.addEventListener('change', function () {
     var f = file.files && file.files[0];
     if (!f) return;
-    send('Uploaded document: ' + f.name + ' (' + (f.type || 'file') + ', ' + f.size + ' bytes)');
-    file.value = '';
+    if (f.size > 4 * 1024 * 1024) {
+      addMsg('bot', 'That file is over 4 MB. Please send a smaller PDF or photo.');
+      file.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = String(reader.result || '');
+      var comma = data.indexOf(',');
+      pendingFiles = [{ name: f.name, mime: f.type || 'application/octet-stream', data: comma >= 0 ? data.slice(comma + 1) : data }];
+      send('Uploaded document: ' + f.name);
+      pendingFiles = null;
+      file.value = '';
+    };
+    reader.readAsDataURL(f);
   });
   root.querySelectorAll('[data-chip]').forEach(function (chip) {
     chip.addEventListener('click', function () {

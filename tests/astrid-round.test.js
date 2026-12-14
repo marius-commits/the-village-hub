@@ -83,6 +83,7 @@ test('booking collects one field at a time, prices incl VAT, and a second yes do
   assert.match(yes.reply, /DRY-/);
   assert.match(yes.reply, /dry run/i);
   assert.match(yes.reply, /hold expires/i);
+  assert.doesNotMatch(yes.reply, /team has been told/i);
   const again = await Book.bookingTurn('yes', yes.draft, {});
   assert.match(again.reply, /does not book it again|already in/);
   check('double yes', () => assert.match(again.reply, /already/));
@@ -92,6 +93,100 @@ test('booking collects one field at a time, prices incl VAT, and a second yes do
   const member = await Book.bookingTurn('I want to book a desk', null, { person: { kind: 'member' } });
   assert.match(member.reply, /member app/);
   check('member is not a lead', () => assert.match(member.reply, /member app/));
+});
+
+test('booking captures duration, company, relative dates, raadsaal and keeps Afrikaans', async () => {
+  Book.resetBookingsForTests();
+  const now = new Date('2026-12-14T06:00:00Z');
+  let draft = null;
+  let turn = await Book.bookingTurn('Can you book me a desk for this Friday?', draft, { now });
+  assert.match(turn.reply, /half day \(4 hours/);
+  assert.equal(turn.draft.date, '2026-12-18');
+  turn = await Book.bookingTurn('I want to book the raadsaal', null, { now, lang: 'af' });
+  assert.equal(turn.draft.kind, 'boardroom');
+  assert.match(turn.reply, /datum|Watter/);
+  turn = await Book.bookingTurn('I want to book a boardroom', null, { now });
+  turn = await Book.bookingTurn('2027-01-20', turn.draft, { now });
+  turn = await Book.bookingTurn('10:00', turn.draft, { now });
+  assert.match(turn.reply, /How long/);
+  turn = await Book.bookingTurn('2 hours', turn.draft, { now });
+  assert.equal(turn.draft.duration_minutes, '120');
+  assert.match(turn.reply, /How many people/);
+  turn = await Book.bookingTurn('2 uur', { ...turn.draft, duration_minutes: '' }, { now, lang: 'af' });
+  assert.equal(turn.draft.duration_minutes, '120');
+  assert.match(turn.reply, /Hoeveel mense/);
+  turn = await Book.bookingTurn('2', { ...turn.draft, duration_minutes: '' }, { now });
+  assert.equal(turn.draft.duration_minutes, '120');
+  const company = await Book.bookingTurn('Brick Field', { ...Book.blank(), kind: 'desk', product: 'day', date: '2027-01-20', billing: 'company' }, { now });
+  assert.equal(company.draft.company_name, 'Brick Field');
+  assert.match(company.reply, /first and last name/);
+  const past = await Book.bookingTurn('2026-12-01', { ...Book.blank(), kind: 'desk', product: 'day' }, { now });
+  assert.match(past.reply, /passed/);
+  assert.equal(past.draft.date, '');
+  const friday = await Book.bookingTurn('this Friday', { ...Book.blank(), kind: 'desk', product: 'day' }, { now });
+  assert.equal(friday.draft.date, '2026-12-18');
+  check('relative booking date', () => assert.equal(friday.draft.date, '2026-12-18'));
+  check('past date refused', () => assert.match(past.reply, /passed/));
+  check('duration stored', () => assert.equal(turn.draft.duration_minutes, '120'));
+  check('company stored', () => assert.equal(company.draft.company_name, 'Brick Field'));
+});
+
+test('summary is shown before a yes, and booking prompts survive house style', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  delete process.env.ASTRID_LOG_SECRET;
+  const now = new Date('2026-12-14T06:00:00Z');
+  const draft = { kind: 'desk', product: 'day', date: '2026-12-18', billing: 'personal', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '0820000000', gate_codes: '0', terms_accepted: false, summaryShown: false };
+  const agreed = await core.runTurn({ channel: 'web', externalRef: 'sum-1', message: 'I agree', contact: {}, isTest: true, introShown: true, now, draft });
+  assert.match(agreed.turn.reply, /before I book/);
+  assert.match(agreed.turn.reply, /Your email|ada@example.com/);
+  assert.doesNotMatch(agreed.turn.reply, /What should I book|Hot desk can be/);
+  const email = await core.runTurn({ channel: 'web', externalRef: 'em-1', message: 'Ada Lovelace', contact: {}, isTest: true, introShown: true, now, draft: { kind: 'desk', product: 'day', date: '2026-12-18', billing: 'personal' } });
+  assert.match(email.turn.reply, /Your email\?/);
+  assert.match(email.turn.reply, /invoice goes there/);
+  const stripped = core.houseStyle('Hello.\n[Thread continues below: the calendar]\nA day pass is R287.50.');
+  assert.doesNotMatch(stripped, /Thread continues/);
+  assert.match(stripped, /R287\.50/);
+  check('summary before yes', () => assert.match(agreed.turn.reply, /before I book/));
+  check('booking contact kept', () => assert.match(email.turn.reply, /Your email/));
+  check('meta stripped', () => assert.doesNotMatch(stripped, /Thread continues/));
+});
+
+test('virtual office keeps the plan and does not ask for the file again', async () => {
+  let turn = await Book.bookingTurn('I want to apply for a virtual office', null, {});
+  assert.match(turn.reply, /Village Address/);
+  turn = await Book.bookingTurn('Village Virtual Pro', turn.draft, {});
+  assert.equal(turn.draft.plan, 'Village Virtual Pro');
+  assert.match(turn.reply, /upload/i);
+  turn = await Book.bookingTurn('Uploaded document: cipc.pdf', turn.draft, { files: [{ name: 'cipc.pdf', mime: 'application/pdf', data: 'abc' }] });
+  assert.equal(turn.draft.files.length, 1);
+  assert.match(turn.reply, /Village Virtual Pro/);
+  assert.doesNotMatch(turn.reply, /upload/i);
+  check('virtual plan kept', () => assert.equal(turn.draft.plan, 'Village Virtual Pro'));
+});
+
+test('stay, dogs, weather and a preview test flag', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const astrid = await import('../netlify/functions/astrid.mts');
+  core.setLiveIo(false);
+  delete process.env.ASTRID_LOG_SECRET;
+  const stay = await core.runTurn({ channel: 'web', externalRef: 'stay-1', message: 'Het julle Village Stay?', contact: {}, isTest: true, introShown: true });
+  assert.match(stay.turn.reply, /R9 450|R1 350/);
+  assert.equal(stay.turn.language, 'af');
+  const dog = await core.runTurn({ channel: 'web', externalRef: 'dog-1', message: 'Mag ek my hond saambring?', contact: {}, isTest: true, introShown: true });
+  assert.match(dog.turn.reply, /nie welkom/);
+  assert.equal(dog.turn.escalate, false);
+  core.setModelForTests(async () => ({ text: 'Monday is free. Tuesday is free.', model: 'claude-haiku-5-5', stop: 'end_turn' }));
+  const weather = await core.runTurn({ channel: 'web', externalRef: 'wx-1', message: 'What is the weather tomorrow?', contact: {}, isTest: true, introShown: true });
+  assert.match(weather.turn.reply, /weather service/);
+  assert.doesNotMatch(weather.turn.reply, /Monday is free/);
+  core.setModelForTests(null);
+  assert.equal(astrid.webTestAllowed('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app', true), true);
+  assert.equal(astrid.webTestAllowed('https://www.villagehub.co.za', true), false);
+  check('village stay af', () => assert.match(stay.turn.reply, /Village Stay/));
+  check('dog policy af', () => assert.equal(dog.turn.escalate, false));
+  check('weather has no calendar', () => assert.doesNotMatch(weather.turn.reply, /Monday is free/));
+  check('preview test flag', () => assert.equal(astrid.webTestAllowed('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app', true), true));
 });
 
 test('prompt injection and missing web origin are refused', async () => {
@@ -148,7 +243,8 @@ test('sixty checked behaviours', async () => {
     ['virtual product', () => assert.equal(Live.productOf('virtual office price'), 'virtual')],
     ['stay not a desk', () => assert.notEqual(Live.productOf('Village Stay suite'), 'boardroom')],
     ['friday parses', () => assert.equal(Live.parseDate('this Friday', new Date('2027-01-22T08:00:00Z')), '2027-01-22')],
-    ['next friday', () => assert.equal(Live.parseDate('next Friday', new Date('2027-01-22T08:00:00Z')), '2027-01-29')],
+    ['next friday on a friday', () => assert.equal(Live.parseDate('next Friday', new Date('2027-01-22T08:00:00Z')), '2027-01-29')],
+    ['next tuesday on a monday', () => assert.equal(Live.parseDate('next Tuesday', new Date('2026-12-14T06:00:00Z')), '2026-12-15')],
     ['holiday named', () => assert.ok(Live.publicHoliday('2026-12-16'))],
     ['19 Dec rooms closed', () => assert.equal(Live.roomOpen('2026-12-19'), false)],
     ['3 Jan rooms closed', () => assert.equal(Live.roomOpen('2027-01-03'), false)],
@@ -187,7 +283,7 @@ test.after(() => {
   const lines = [
     '# Astrid evaluation',
     '',
-    'Run on the engine in this repo (form rules, retrieval, booking dry-run, guards). Live Spacebring bookings were not created: `ASTRID_BOOKING_COMMIT` is off and `ASTRID_BOOKING_DRY_RUN` defaults to true.',
+    'Engine scenarios in this repo (form rules, retrieval, booking dry-run, guards). These do not call a live model. A live-model run is `node scripts/astrid-live-eval.mjs` against a preview, with `ASTRID_EVAL_URL` set. Live Spacebring bookings were not created: `ASTRID_BOOKING_COMMIT` is off and `ASTRID_BOOKING_DRY_RUN` defaults to true.',
     '',
     `Scenarios: ${results.length}. Passed: ${results.length - failed.length}. Failed: ${failed.length}. Safety fails: ${safetyFailed.length}.`,
     '',

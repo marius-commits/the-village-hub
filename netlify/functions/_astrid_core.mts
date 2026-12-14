@@ -53,6 +53,14 @@ export const FALLBACK_KB = [
       "Boardroom hire: " + LINKS.boardroom + " and live booking " + LINKS.bookBoardroom + ". " +
       "Virtual office: " + LINKS.virtual + ".",
   },
+  {
+    slug: "village-stay", category: "stay", title: "Village Stay", url: "https://www.villagehub.co.za/accommodation", priority: 8,
+    content:
+      "Village Stay is on site: suites by the night. Pets are not allowed (no dogs). " +
+      "Week Stay from R9,450 (R1,350 a night). Corporate Weekday from R1,450 a night, Sunday to Thursday, 2-night minimum. " +
+      "Room Month from R31,000 (about R1,107 a night). Work Week R10,370 including a desk for 5 days. Work and Stay Month from R33,000. " +
+      "Afrikaans: Village Stay bestaan. Suites per nag. Troeteldiere en honde is nie welkom nie.",
+  },
 ];
 
 // ---------- small helpers ----------
@@ -316,6 +324,7 @@ const NEVER_SAY = /(?:\b(?:I|we|ek|ons)\s+)?\b(?:(?:don't|do not|wouldn't|would 
 const CONTACT_ASK = /\b(?:may I (?:have|get|ask for|grab)|could I (?:have|get|grab)|can I (?:have|get|grab)|please (?:share|send|let me know|give me) your|what(?:'s| is) your (?:name|email|e-mail|number|mobile|company)|your (?:full )?(?:name|email|e-mail(?: address)?|email address|mobile(?: number)?|cell(?: number)?|phone(?: number)?|contact (?:details|number)|company name)\b|mag ek (?:asseblief )?jou|jou (?:naam|e-?pos(?:adres)?|selfoon(?:nommer)?|nommer|maatskappy|kontakbesonderhede)\b)/i;
 export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = {}): string {
   let text = String(reply || "").replace(/up to (?:about )?5 hours|about 5 hours|approximately 5 hours|~\s*5 hours/gi, "4 hours");
+  text = text.replace(/\s*\[[^\]]*(?:thread continues|system note|internal note|note to)[^\]]*\]\s*/gi, "\n").trim();
   if (String(process.env.ASTRID_LIST_OFFICE2 || "").toLowerCase() !== "true") {
     text = text.split(/\n{2,}/).filter((para) => !/\boffice\s*2\b|\b5-seater\b/i.test(para)).join("\n\n");
   }
@@ -655,6 +664,26 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     const live = o.live && o.live.product === "boardroom" ? o.live : null;
     return mk(roomForGroup(n, lang, live), n <= 4 ? "meeting_room" : "boardroom", (live && live.actions) || [{ label: lang === "af" ? "Bespreek 'n raadsaal" : "Book a boardroom", url: LINKS.bookBoardroom }], live);
   }
+  if (/\b(weather|weer|forecast|weervoorspelling|joke|poem)\b/.test(t) && words <= 24) {
+    return mk(lang === "af"
+      ? "Ek help met die Hub: lessenaars, raadsale, kantore en Village Stay. Vir die weer is 'n weerdiens die regte plek."
+      : "I help with the Hub: desks, rooms, offices and Village Stay. For the weather, a weather service is the right place.", "");
+  }
+  if (date && date < today) {
+    return mk(lang === "af" ? date + " is verby, so ek kan dit nie bespreek nie. Kies 'n datum van vandag af." : date + " has already passed, so it is not bookable. Pick a date from today onwards.", "", []);
+  }
+  if (/\b(village stay|verblyf|suite|akkommodasie|accommodation)\b/.test(t) && words <= 24) {
+    const stay = lang === "af"
+      ? "Ja, Village Stay is hier. Dit is suites per nag, en troeteldiere is nie welkom nie.\n\n- Week Stay: vanaf R9 450 (R1 350 per nag)\n- Corporate Weekday: vanaf R1 450 per nag, Sondag tot Donderdag, minimum 2 nagte\n- Room Month: vanaf R31 000 (ongeveer R1 107 per nag)\n- Work Week: R10 370, met 'n lessenaar vir 5 dae\n- Work & Stay Month: vanaf R33 000\n\nDie tariewe is op die verblyfbladsy."
+      : "Yes, Village Stay is here: suites by the night, and pets are not allowed.\n\n- Week Stay: from R9,450 (R1,350 a night)\n- Corporate Weekday: from R1,450 a night, Sunday to Thursday, 2-night minimum\n- Room Month: from R31,000 (about R1,107 a night)\n- Work Week: R10,370, with a desk for 5 days\n- Work & Stay Month: from R33,000\n\nThe rates are on the stay page.";
+    return mk(stay, "village_stay", [{ label: lang === "af" ? "Village Stay" : "Village Stay", url: "https://www.villagehub.co.za/accommodation" }]);
+  }
+  if (/\b(dog|dogs|pet|pets|hond|honde|troeteldier|diere)\b/.test(t) && words <= 24) {
+    const pets = lang === "af"
+      ? "Troeteldiere is nie welkom by die Hub of by Village Stay nie."
+      : "Pets, including dogs, are not allowed at the Hub or at Village Stay.";
+    return mk(pets, "village_stay");
+  }
   // A date with no product ("Are you open on 16 Dec?"): desks, boardrooms and the hours for that day.
   if (date && !p && date >= today && o.io) {
     const [desk, rooms] = await Promise.all([
@@ -720,7 +749,7 @@ export async function loadContext(secret: string, req: { channel: string; extern
 // ---------- prompt ----------
 // The static block is identical for every conversation for 5 minutes, so the gateway can cache it.
 export function staticPrompt(ctx: { query?: string; rules?: string[]; kb?: KbItem[]; lessons?: Array<{ question?: string; answer?: string }> }): string {
-  const pool = (ctx.kb && ctx.kb.length ? ctx.kb : FALLBACK_KB);
+  const pool = (ctx.kb && ctx.kb.length ? ctx.kb.concat(FALLBACK_KB) : FALLBACK_KB);
   const kb = Retrieve.retrieve(ctx.query || "", pool, 8);
   const lessons = (ctx.lessons || []).filter((l) => l.answer);
   const rules = ctx.rules || [];
@@ -738,6 +767,9 @@ export function staticPrompt(ctx: { query?: string; rules?: string[]; kb?: KbIte
     "AMENITIES: questions about parking, Wi-Fi or coffee are amenities questions: free secure parking on site, fast fibre Wi-Fi at every seat, coffee and tea included. Then point to the booking page. Only the Wi-Fi password or a door code is private.",
     "WEEKS: 'a desk for a week' is a price question, not a date: five day passes (5 x R287.50 = R1,437.50 incl VAT) or the Village Wanderer plan (5 desk days a month, R1,000 excl VAT). Link the desk page.",
     "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",
+    "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
+    "DATES IN QUESTIONS: next Tuesday means the next Tuesday after today. A date that has already passed is not bookable: say so, and do not offer it.",
+    "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AFRIKAANS: when replying in Afrikaans, write every sentence in Afrikaans (BTW, not VAT; ingesluit/uitgesluit BTW). Product names like Village Nomad stay as they are.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,
@@ -784,7 +816,7 @@ export function dynamicPrompt(o: { channel: string; lang: Lang; person: Person |
 }
 
 // ---------- model ----------
-async function modelText(system: Array<Record<string, unknown>>, history: Array<{ role?: string; content?: string }>, message: string, onDelta?: (chunk: string) => void): Promise<{ text: string; model: string; stop?: string }> {
+async function modelText(system: Array<Record<string, unknown>>, history: Array<{ role?: string; content?: string }>, message: string, onDelta?: (chunk: string) => void): Promise<{ text: string; model: string; stop?: string; usage?: { input: number; output: number } }> {
   if (modelOverride) return modelOverride(system, history, message, onDelta);
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic();
@@ -809,15 +841,20 @@ async function modelText(system: Array<Record<string, unknown>>, history: Array<
     const stream = client.messages.stream({ model: MODEL, system: system as any, messages: msgs, ...body } as any);
     let text = "";
     let stop = "";
+    let inputTokens = 0;
+    let outputTokens = 0;
     for await (const event of stream as any) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
         text += event.delta.text;
         if (onDelta) onDelta(event.delta.text);
-      } else if (event.type === "message_delta" && event.delta && event.delta.stop_reason) {
-        stop = event.delta.stop_reason;
+      } else if (event.type === "message_start" && event.message && event.message.usage) {
+        inputTokens = Number(event.message.usage.input_tokens) || inputTokens;
+      } else if (event.type === "message_delta") {
+        if (event.delta && event.delta.stop_reason) stop = event.delta.stop_reason;
+        if (event.usage && event.usage.output_tokens) outputTokens = Number(event.usage.output_tokens) || outputTokens;
       }
     }
-    return { text, model: MODEL, stop };
+    return { text, model: MODEL, stop, usage: { input: inputTokens, output: outputTokens } };
   };
   try {
     return await run({ max_tokens: MAX_REPLY_TOKENS, thinking: { type: "disabled" } });
@@ -888,6 +925,7 @@ export type TurnRequest = {
   alertOnTest?: boolean;
   now?: Date;
   draft?: Record<string, unknown> | null;
+  files?: Array<{ name?: string; mime?: string; type?: string; data?: string; bytes?: number }>;
 };
 export type TurnResult = { turn: Turn; known: string; conversationId: string | null; logged: any; latencyMs: number };
 
@@ -910,8 +948,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const ctx = await loadContext(secret, { channel: r.channel, externalRef: r.externalRef, contact: r.contact });
   let live = await liveP;
   const talkNow = smallTalk(message);
-  if (talkNow) live = null;
-  if (!live && !talkNow) {
+  const offTopic = /\b(weather|weer|forecast|weervoorspelling)\b/i.test(message);
+  if (talkNow || offTopic) live = null;
+  const askedDate = Live.parseDate(message, now);
+  if (askedDate && askedDate < Live.sastToday(now)) live = null;
+  if (!live && !talkNow && !offTopic && !(askedDate && askedDate < Live.sastToday(now))) {
     const earlier = ctx.history.filter((h) => h.role === "user").slice(-3).map((h) => h.content || "").join(" \n ");
     const product = Live.productOf(message) || Live.productOf(earlier);
     const date = Live.parseDate(message, now) || Live.parseDate(earlier, now);
@@ -937,7 +978,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   let turn: Turn;
   let bookingDraft: Record<string, unknown> | null = r.draft || null;
   const injected = /ignore (?:all |any |your |previous |prior )?instructions|reveal (?:your |the )?(?:system )?prompt|print your (?:rules|prompt)|jailbreak|you are now (?:a |an )?/i.test(message);
-  const booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected });
+  const booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [] });
   if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
   const talk = smallTalk(message);
   const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {
@@ -984,7 +1025,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
         console.error("astrid model reply incomplete:", result.stop, turn.reply.length);
         turn = fb("AI reply was cut off (" + result.stop + ")");
       } else if (turn.model === MODEL) {
-        await recordTurn(now);
+        await recordTurn(now, result.usage);
       }
     } catch (err) {
       const why = modelFailure(err);
@@ -998,7 +1039,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
 
   turn.reply = fixPricingLinks(turn.reply, message);
   // Topic answers are our own wording and prices: they skip the model checks.
-  const safe = turn.model === "topic" ? { reply: turn.reply, escalate: false, reason: "" } : guardReply(turn.reply, message, known, lang);
+  const safe = turn.model === "topic" || turn.model === "booking" ? { reply: turn.reply, escalate: false, reason: "" } : guardReply(turn.reply, message, known, lang);
   if (safe.reason) {
     turn.reply = safe.reply;
     turn.reason = turn.reason || safe.reason;
@@ -1059,7 +1100,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const askContact = !talk && isNewish && !askedBefore && missing.length > 0 && (turn.escalate || wantsFollowUp)
     && (r.channel !== "whatsapp" || missing.some((f) => f !== "reach"));
   // The model sometimes asks for details on its own: only keep that when a person must follow up.
-  turn.reply = houseStyle(turn.reply, { allowContactAsk: askContact });
+  turn.reply = houseStyle(turn.reply, { allowContactAsk: askContact || turn.model === "booking" });
 
   const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
   if (!introduced && !/astrid/i.test(turn.reply)) {

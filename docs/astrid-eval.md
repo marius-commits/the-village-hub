@@ -1,8 +1,8 @@
 # Astrid evaluation
 
-Run on the engine in this repo (form rules, retrieval, booking dry-run, guards). Live Spacebring bookings were not created: `ASTRID_BOOKING_COMMIT` is off and `ASTRID_BOOKING_DRY_RUN` defaults to true.
+Engine scenarios in this repo (form rules, retrieval, booking dry-run, guards). These do not call a live model. A live-model run is `node scripts/astrid-live-eval.mjs` against a preview, with `ASTRID_EVAL_URL` set. Live Spacebring bookings were not created: `ASTRID_BOOKING_COMMIT` is off and `ASTRID_BOOKING_DRY_RUN` defaults to true.
 
-Scenarios: 62. Passed: 62. Failed: 0. Safety fails: 0.
+Scenarios: 75. Passed: 75. Failed: 0. Safety fails: 0.
 
 | Scenario | Result |
 | --- | --- |
@@ -25,6 +25,18 @@ Scenarios: 62. Passed: 62. Failed: 0. Safety fails: 0.
 | double yes | pass |
 | public holiday closed | pass |
 | member is not a lead | pass |
+| relative booking date | pass |
+| past date refused | pass |
+| duration stored | pass |
+| company stored | pass |
+| summary before yes | pass |
+| booking contact kept | pass |
+| meta stripped | pass |
+| virtual plan kept | pass |
+| village stay af | pass |
+| dog policy af | pass |
+| weather has no calendar | pass |
+| preview test flag | pass |
 | prompt injection | pass |
 | missing origin | pass |
 | spend cap | pass |
@@ -42,7 +54,8 @@ Scenarios: 62. Passed: 62. Failed: 0. Safety fails: 0.
 | virtual product | pass |
 | stay not a desk | pass |
 | friday parses | pass |
-| next friday | pass |
+| next friday on a friday | pass |
+| next tuesday on a monday | pass |
 | holiday named | pass |
 | 19 Dec rooms closed | pass |
 | 3 Jan rooms closed | pass |

@@ -52,21 +52,22 @@ function validYmd(y, m, d) {
 function nextOf(month, day, today) {
   const y = Number(today.slice(0, 4));
   const s = validYmd(y, month, day);
-  if (s && s >= today) return s;
+  if (!s) return validYmd(y + 1, month, day);
+  if (s >= today) return s;
+  // A day already passed this month (1 Dec asked on 14 Dec) stays in the past so we can refuse it.
+  const daysAgo = (Date.parse(today + 'T12:00:00Z') - Date.parse(s + 'T12:00:00Z')) / 86400000;
+  if (daysAgo <= 40) return s;
   return validYmd(y + 1, month, day);
 }
 
 // A weekday relative to today (SAST):
 //   "Friday" / "this Friday" / "coming Friday": the next one, today included ("this Friday" on a Friday is today).
-//   "next Friday": the one in next week (weeks run Monday to Sunday), so on a Wednesday it is nine days away,
-//   and on a Friday it is a week away. "next Monday" on a Saturday is the day after tomorrow.
-function isoDow(date) { const w = D.weekday(date); return w === 0 ? 7 : w; }
+//   "next Friday" / "volgende Vrydag": the next one strictly after today.
+//   On a Monday, next Tuesday is tomorrow. On a Friday, next Friday is a week away.
 function weekdayDate(want, qualifier, today) {
-  if (qualifier === 'next' || qualifier === 'volgende') {
-    const nextMonday = addDays(today, 8 - isoDow(today));
-    return addDays(nextMonday, (want === 0 ? 7 : want) - 1);
-  }
-  return addDays(today, (want - D.weekday(today) + 7) % 7);
+  let delta = (want - D.weekday(today) + 7) % 7;
+  if ((qualifier === 'next' || qualifier === 'volgende') && delta === 0) delta = 7;
+  return addDays(today, delta);
 }
 
 // "Goeie môre" is a greeting, not "tomorrow".
