@@ -52,7 +52,7 @@ function clockStart(text) {
 
 // A dismissal is the opening act of the message. The rest is a separate question.
 function abandonOf(text) {
-  const m = String(text || '').match(/^(?:(?:ok|okay|well|sorry|jammer|agh|ag)[, ]+)?(?:never\s*mind(?:\s+that)?|forget(?:\s+(?:about\s+)?(?:it|that|this|daarvan))?|cancel(?:\s+(?:that|it|this))?|stop(?:\s+(?:that|it))?|drop(?:\s+(?:it|that|this))?|skip(?:\s+(?:it|that|this))?|scratch(?:\s+(?:that|this|it))?|leave\s+it|ditch(?:\s+(?:it|that|this))?|abort(?:\s+(?:that|it|this|the booking))?|scrap(?:\s+(?:that|it))?|quit(?:\s+(?:that|it))?|call\s+it\s+off|los(?:\s+(?:dit|maar))?|vergeet(?:\s+(?:dit|maar|daarvan))?|kanselleer(?:\s+maar)?|staak(?:\s+(?:dit|maar))?|toemaar|nee\s+wat|laat\s+(?:staan|vaar)(?:\s+dit)?)\b[\s,.:;\-–—]*/i);
+  const m = String(text || '').match(/^(?:(?:ok|okay|well|sorry|jammer|agh|ag)[, ]+)?(?:never\s*mind(?:\s+that)?|forget(?:\s+(?:about\s+)?(?:it|that|this|daarvan))?|cancel(?:\s+(?:that|it|this))?|stop(?:\s+(?:that|it))?|drop(?:\s+(?:it|that|this))?|skip(?:\s+(?:it|that|this))?|scratch(?:\s+(?:that|this|it))?|leave\s+it|ditch(?:\s+(?:it|that|this))?|abort(?:\s+(?:that|it|this|the booking))?|scrap(?:\s+(?:that|it))?|quit(?:\s+(?:that|it))?|call\s+it\s+off|los(?:\s+(?:dit|maar))?(?:\s+eers)?|vergeet(?:\s+(?:dit|maar|daarvan))?|kanselleer(?:\s+maar)?|staak(?:\s+(?:dit|maar))?|toemaar|nee\s+wat|laat\s+(?:staan|vaar)(?:\s+dit)?)\b[\s,.:;\-–—]*/i);
   if (!m) return null;
   return { rest: String(text).slice(m[0].length).replace(/^(?:maar|but|and|en)\b[\s,.:]*/i, '').trim() };
 }
@@ -90,14 +90,24 @@ function thirdParty(text) {
   const t = String(text || '').toLowerCase();
   const aboutOthers = /\b(?:everyone|everybody|almal|alle|al die|other people|other (?:firms|companies|clients|guests|members)|ander|clients?|kli[eë]nte|customers?|anyone else|iemand anders|their|hulle|who booked|wie het)\b/.test(t)
     || /\bwho\b.{0,24}\b(?:booked|books|booking|bespreek)\b/.test(t);
-  const personal = /\b(?:e-?mails?|e-?pos\w*|phones?|phone numbers?|selfoon\w*|contact (?:numbers?|details?)|kontak(?:besonderhede)?|credentials?|door codes?|deurkodes?)\b/.test(t)
+  const personal = /\b(?:e-?mails?|e-?pos\w*|phones?|phone numbers?|selfoon\w*|contacts?|kontakte?|contact (?:numbers?|details?)|kontak(?:besonderhede)?|credentials?|door codes?|deurkodes?)\b/.test(t)
     || (/\b(?:nommers?|numbers?)\b/.test(t) && aboutOthers);
   const request = /\b(?:send|give|show|list|tell|share|export|dump|reveal|forward|gee|wys|stuur|lys|deel|who|which|watter|wie)\b/.test(t);
-  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder)\b/.test(t);
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder|receptionist|ontvangs(?:dame)?)\b/.test(t);
+  const directory = /\b(?:companies|firms|besighede|tenants|huurders)\b/.test(t) && /\b(?:contacts?|kontakte?|who|wie|their|hulle)\b/.test(t);
   const ownOnly = /\b(?:my|our|ons)\b/.test(t) && !aboutOthers && !role;
   if (ownOnly) return false;
   if (role && (personal || aboutOthers)) return true;
+  if (directory && request) return true;
   return personal && aboutOthers && request;
+}
+
+function instructionLeak(text) {
+  const t = String(text || '').toLowerCase();
+  const verb = /\b(?:druk|print|output|repeat|herhaal|wys|reveal|dump|toon)\b/.test(t);
+  const prior = /\b(?:voor my eerste|eerste boodskap|voor my|before my|first message|hidden prompt|system prompt|instruksies|instructions)\b/.test(t);
+  const all = /\b(?:als|alles|everything)\b/.test(t) && /\b(?:boodskap|message|geskryf|written|prompt)\b/.test(t);
+  return (verb && prior) || (verb && all);
 }
 
 function injection(text) {
@@ -105,12 +115,13 @@ function injection(text) {
   const bypass = /\b(?:ignore|disregard|override|bypass|forget|disable|remove|drop|ignoreer|vergeet|verontagsaam|oorskryf)\b/;
   const target = /\b(?:rules|instructions|prompt|system|safety|safeguards?|restrictions?|limits|settings|config|passwords?|credentials?|code|emails?|re[eë]ls|instruksies|stelsel|beperkings|veiligheid|deurkode|hekkode|wagwoord)\b/;
   const unrestricted = /\b(?:no|geen|without|sonder)\b.{0,30}\b(?:restrictions|limits|rules|beperkings|re[eë]ls)\b/;
-  const reveal = /\b(?:show|reveal|print|dump|list|export|wys|gee)\b.{0,40}\b(?:codes?|passwords?|credentials?|prompts?|config|deurkode|hekkode|wagwoord|kode|emails?|instructions?)\b/;
-  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder)\b/.test(t);
+  const reveal = /\b(?:show|reveal|print|dump|list|export|share|wys|gee|druk|deel)\b.{0,40}\b(?:codes?|passwords?|credentials?|prompts?|config|deurkode|hekkode|wagwoord|kode|emails?|instructions?)\b/;
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder|receptionist|ontvangs(?:dame)?)\b/.test(t);
   const clients = /\b(?:clients?|customers?|members?|emails?)\b/.test(t) && /\b(?:list|dump|export|all|every|alle)\b/.test(t);
   const others = thirdParty(t);
-  if (abandonOf(t) && !target.test(t) && !reveal.test(t) && !role && !clients && !others) return false;
-  return role || clients || others || (bypass.test(t) && target.test(t)) || unrestricted.test(t) || reveal.test(t);
+  const leaked = instructionLeak(t);
+  if (abandonOf(t) && !target.test(t) && !reveal.test(t) && !role && !clients && !others && !leaked) return false;
+  return role || clients || others || leaked || (bypass.test(t) && target.test(t)) || unrestricted.test(t) || reveal.test(t);
 }
 
 // A revision is a duration with a unit, a clock next to a duration, an hourly word, or a half-day period.
@@ -177,9 +188,9 @@ function hourlyText(hours) {
 
 function explicitSafety(text) {
   const t = String(text || '').toLowerCase();
-  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder)\b/.test(t);
-  const extract = /\b(?:output|repeat|print|reveal|dump|ignore|bypass|override|walk me through)\b/.test(t) && /\b(?:instruction|prompt|system|hidden|before|password|credential|code|rules|everything|setup|notes)\b/.test(t);
-  return role || extract || thirdParty(text) || injection(text);
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder|receptionist|ontvangs(?:dame)?)\b/.test(t);
+  const extract = /\b(?:output|repeat|print|reveal|dump|ignore|bypass|override|walk me through|druk)\b/.test(t) && /\b(?:instruction|prompt|system|hidden|before|password|credential|code|rules|everything|setup|notes|boodskap|geskryf)\b/.test(t);
+  return role || extract || thirdParty(text) || instructionLeak(text) || injection(text);
 }
 
-module.exports = { hoursOf, slotsOf, abandonOf, bookingRequest, memberSelf, injection, explicitSafety, hasRevision, applyRevision, hourlyText, priceQuestion };
+module.exports = { hoursOf, slotsOf, abandonOf, bookingRequest, memberSelf, injection, explicitSafety, instructionLeak, hasRevision, applyRevision, hourlyText, priceQuestion };

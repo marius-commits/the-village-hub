@@ -638,6 +638,10 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const bookProduct = !askingPrice && !/\b(?:tour|viewing|quote)\b/i.test(trimmed) && /\b(?:book|bespreek|boek)\b/i.test(trimmed) && /\b(?:desk|lessenaar|boardroom|raadsaal|chamber|kantoor|office|day pass|dagpas|half|hour|uur)\b/i.test(trimmed) && !/^(?:is|are|do|does|any|kan julle|is daar)\b/i.test(trimmed);
   const hourlyDesk = !askingPrice && /\b(?:desk|lessenaar)\b/i.test(trimmed) && /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(trimmed);
   const route = opts.route && opts.route.source === 'llm' ? opts.route : null;
+  const split = Intent.abandonOf(trimmed) || splitAbandon(trimmed);
+  if (split && (draft || split.rest)) {
+    return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: split.rest, faq_topic: (route && route.faq_topic) || '', lang: 'en' };
+  }
   if (route && route.intent === 'abandon_then_question') {
     return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: trimmed, faq_topic: route.faq_topic || '', lang: 'en' };
   }
@@ -645,11 +649,6 @@ async function bookingTurn(message, draftIn, opts = {}) {
     return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
   }
   const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk || Intent.bookingRequest(trimmed) || (route && (route.intent === 'book_new' || route.intent === 'group_quote' || route.intent === 'closed_day' || route.intent === 'modify_booking'));
-  const split = Intent.abandonOf(trimmed) || splitAbandon(trimmed);
-  if (!route && split && (draft || split.rest)) {
-    const left = draft ? 'No problem. I have left that booking.' : '';
-    return { reply: left, draft: null, abandoned: true, remainder: split.rest, lang: 'en' };
-  }
   if (Live.isComplaint(trimmed)) {
     if (draft) return { draft: null, handoff: true, complaint: true };
     return null;

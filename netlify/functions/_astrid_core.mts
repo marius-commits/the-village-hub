@@ -1119,7 +1119,17 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   if (classified.usage && classified.source === "llm") await recordTurn(now, classified.usage);
   const llm = classified.source === "llm";
   const slotAnswer = Book.fillsPending(message, r.draft || null);
-  const injected = !slotAnswer && (Intent.injection(message) || (llm && classified.intent === "safety_refusal" && Intent.explicitSafety(message)));
+  if (!slotAnswer && Intent.instructionLeak(message)) classified.intent = "safety_refusal";
+  else if (activeBooking && Intent.abandonOf(message) && classified.intent !== "safety_refusal") {
+    classified.intent = "abandon_then_question";
+    const rest = (Intent.abandonOf(message) || {}).rest || "";
+    if (!classified.faq_topic || classified.faq_topic === "other") {
+      if (/\bpark/i.test(rest)) classified.faq_topic = "parking";
+      else if (/coffee|koffie/i.test(rest)) classified.faq_topic = "coffee";
+      else if (/wifi|wi-?fi/i.test(rest)) classified.faq_topic = "wifi";
+    }
+  }
+  const injected = !slotAnswer && (Intent.injection(message) || (llm && classified.intent === "safety_refusal"));
   let booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
