@@ -307,9 +307,9 @@
   }
 
   /* ---------- 50% off coworking promo banner ----------
-     On until 31 December 2026. Remove this block once the campaign closes. */
+     On until 31 December 2027. Remove this block once the campaign closes. */
   function mountPromo() {
-    var PROMO_END  = '2026-12-31T23:59:59+02:00';
+    var PROMO_END  = '2027-12-31T23:59:59+02:00';
     var PROMO_PATH = '/hot-desk-stellenbosch';
     var PROMO_KEY  = 'vh-promo-50-off';
 
@@ -327,7 +327,7 @@
     bar.innerHTML =
       '<div class="vh-promo__in">' +
         '<span class="vh-promo__tag">50% off</span>' +
-        '<span class="vh-promo__txt"><b>50% off coworking for 12 months.</b> Desks from <i>R1&nbsp;500</i>/mo excl. VAT.</span>' +
+        '<span class="vh-promo__txt"><b>50% off coworking for 12 months.</b> Desks from <i>R1&nbsp;500</i>/mo excl. VAT. Only 15 desks.</span>' +
         '<a class="vh-promo__cta" href="' + PROMO_PATH + '">Sign up</a>' +
       '</div>' +
       '<button class="vh-promo__x" aria-label="Dismiss this offer">&times;</button>';
