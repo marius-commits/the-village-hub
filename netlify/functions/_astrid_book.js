@@ -96,7 +96,15 @@ function isWeekend(date) {
   return w === 0 || w === 6;
 }
 function isChange(text) {
-  return /\b(?:actually|change|make it|rather|instead|second thought|verander|eerder|maak dit|eintlik|liewer|extend|longer|shorter|lengthen|stretch|langer|korter|verleng)\b/i.test(String(text || ''));
+  return /\b(?:actually|change|make it|rather|instead|second thought|verander|eerder|maak dit|eintlik|liewer|nee wag|extend|longer|shorter|lengthen|stretch|langer|korter|verleng)\b/i.test(String(text || ''));
+}
+function keepsBooking(text) {
+  return /\b(?:nee wag|eerder|liewer|rather|instead|halwe dag|half day|halwe)\b/i.test(String(text || ''));
+}
+function statedHourCount(text) {
+  const t = String(text || '');
+  return /\b(?:\d{1,2}|one|een|two|twee|three|drie|four|vier|five|vyf|six|ses|seven|sewe|eight|agt)\s*(?:hours?|hrs?|ure|uur)\b/i.test(t)
+    || (/\b\d{1,2}\s*h\b/i.test(t) && !/\d\s*h\s*\d/.test(t));
 }
 function lengthRevision(text) {
   return /\b(?:extend|extension|longer|shorter|shorten|lengthen|stretch|langer|korter|verleng|verkort)\b/i.test(String(text || '')) && Boolean(hoursIn(text));
@@ -153,7 +161,7 @@ function nameFrom(text) {
   const t = String(text || '').trim();
   const intro = t.match(/\b(?:my name is|i am|i'm|ek is|naam is|call me|this is|dit is|ek heet)\s+([A-Za-zÀ-ÿ'’-]{2,}(?:\s+[A-Za-zÀ-ÿ'’-]{2,}){0,2})/i);
   if (intro) return splitName(intro[1]);
-  if (/\b(?:meeting|vergadering|catering|spys|people|hours|uur|desk|boardroom|quote|yes|no|personal|persoonlik|company|maatskappy)\b/i.test(t)) return null;
+  if (/\b(?:workshop|werkswinkel|meeting|vergadering|catering|spys|strategy|interview|people|hours|uur|desk|boardroom|quote|yes|no|personal|persoonlik|company|maatskappy)\b/i.test(t)) return null;
   if (/^[A-Za-zÀ-ÿ'’-]{2,}(?:\s+[A-Za-zÀ-ÿ'’-]{2,}){0,2}$/.test(t)) return splitName(t);
   return null;
 }
@@ -176,7 +184,8 @@ function applyRouteSlots(draft, slots, overwrite) {
   if (slots.start && /^\d{2}:\d{2}$/.test(String(slots.start)) && (overwrite || !draft.start)) draft.start = String(slots.start);
   const hours = Number(slots.duration_hours);
   if (hours >= 1 && hours <= 12 && (overwrite || !draft.duration_minutes)) draft.duration_minutes = String(hours * 60);
-  if (slots.people && (overwrite || !draft.guests)) draft.guests = String(slots.people);
+  const peopleN = Number(slots.people);
+  if (peopleN >= 1 && peopleN <= 80 && draft.pending !== 'phone' && draft.pending !== 'email' && (overwrite || !draft.guests)) draft.guests = String(peopleN);
   if (slots.name && !draft.first_name && draft.pending === 'name') {
     const who = nameFrom(String(slots.name));
     if (who) { draft.first_name = who.first; if (who.last) draft.last_name = who.last; }
@@ -200,6 +209,7 @@ function missingKey(draft) {
   if (draft.kind === 'virtual') return '';
   if (draft.kind === 'desk' && !draft.product) return 'product';
   if (draft.kind === 'desk' && draft.product === 'half' && !draft.half) return 'half';
+  if (draft.kind === 'desk' && draft.product === 'hour' && !draft.duration_minutes) return 'duration';
   if (!draft.date) return 'date';
   if (draft.kind === 'desk' && draft.product === 'hour' && !draft.start) return 'start';
   if (draft.kind === 'desk' && draft.product === 'hour' && !draft.duration_minutes) return 'duration';
@@ -275,8 +285,13 @@ function grab(draft, text, now) {
     const cap = draft.kind === 'boardroom' ? 12 : 3;
     if (hNow && hNow >= 1 && hNow <= cap && (key === 'duration' || /\b(?:hours?|ure|uur)\b/i.test(t))) draft.duration_minutes = String(hNow * 60);
   }
+  if (key === 'phone') {
+    const only = t.match(/^(?:\+27|0)\d{8,10}$/);
+    if (only) draft.phone = only[0];
+    return draft;
+  }
   const people = t.match(/\b(\d{1,2})\s*(?:people|guests|mense|persone)\b/i);
-  if (people && !draft.guests) draft.guests = people[1];
+  if (people && !draft.guests && key !== 'phone') draft.guests = people[1];
   else if (draft.kind === 'boardroom' && !draft.guests && /^\d{1,2}$/.test(t) && key === 'guests') draft.guests = t;
   if (draft.kind === 'boardroom' && !draft.meeting_type && key === 'meeting' && answersMeeting(t)) draft.meeting_type = meetingOf(t);
   if (draft.kind === 'boardroom' && !draft.catering && key === 'catering' && !lengthRevision(t)) {
@@ -381,6 +396,7 @@ function ask(draft, _lang, examples) {
     ? 'Say which one: "half day", "full day", or "by the hour". A half day is 4 hours.'
     : 'A hot desk can be by the hour, a half day (4 hours, morning or afternoon) or a full day. Which one?';
   if (draft.kind === 'desk' && draft.product === 'half' && !draft.half) return 'A half day is 4 hours. Morning (08:00-12:00) or afternoon (13:00-17:00)?';
+  if (draft.kind === 'desk' && draft.product === 'hour' && !draft.duration_minutes) return 'How many hours? One, two or three. Longer than that, the half day (4 hours) is cheaper.';
   if (!draft.date) return examples
     ? 'I still need the date. For example this Friday, next Friday, or 2027-01-20.'
     : 'Which date? For example this Friday, next Friday, or YYYY-MM-DD.';
@@ -598,7 +614,7 @@ function closedReply(draft) {
   const why = Live.publicHoliday(saved)
     ? Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks')
     : (draft.kind === 'boardroom' ? B.closedMessage(saved) : saved + ' is closed for this booking.');
-  return { reply: why + '\n\nWhich date should I use instead? For example a weekday, or 2027-01-20.', draft };
+  return { reply: why + '\n\nAnother date is fine if you would like one. Which date would suit you? For example a weekday, or 2027-01-20.', draft };
 }
 
 // Returns a reply when this message is part of a booking, otherwise null.
@@ -639,10 +655,10 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const hourlyDesk = !askingPrice && /\b(?:desk|lessenaar)\b/i.test(trimmed) && /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(trimmed);
   const route = opts.route && opts.route.source === 'llm' ? opts.route : null;
   const split = Intent.abandonOf(trimmed) || splitAbandon(trimmed);
-  if (split && (draft || split.rest)) {
+  if (split && !keepsBooking(trimmed) && (draft || split.rest)) {
     return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: split.rest, faq_topic: (route && route.faq_topic) || '', lang: 'en' };
   }
-  if (route && route.intent === 'abandon_then_question') {
+  if (route && route.intent === 'abandon_then_question' && !keepsBooking(trimmed)) {
     return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: trimmed, faq_topic: route.faq_topic || '', lang: 'en' };
   }
   if (route && route.intent === 'member_self_id') {
@@ -697,6 +713,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   grab(draft, trimmed, now);
   if (route) applyRouteSlots(draft, route.slots, route.intent === 'modify_booking');
+  if (draft.kind === 'desk' && draft.product === 'hour' && !statedHourCount(trimmed)) draft.duration_minutes = '';
   if (draft.kind === 'boardroom' && wasMeeting && lengthRevision(trimmed) && !draft.meeting_type) draft.meeting_type = 'other';
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const noted = draft.kind === 'boardroom' && durBefore && draft.duration_minutes && durBefore !== draft.duration_minutes;

@@ -102,6 +102,16 @@ export function rateLimited(key: string, now = Date.now()): boolean {
   return false;
 }
 
+export function previewChannelTest(url: string, wantsTest: boolean): boolean {
+  if (!wantsTest) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.searchParams.get("astrid_test") !== "1") return false;
+    const host = parsed.hostname;
+    return host === "localhost" || host === "127.0.0.1" || host.endsWith("--starlit-entremet-8f4ab1.netlify.app");
+  } catch { return false; }
+}
+
 export function webTestAllowed(origin: string | null, wantsTest: boolean): boolean {
   if (!wantsTest || !origin) return false;
   try {
@@ -174,14 +184,15 @@ export default async function handler(req: Request, context?: FnContext): Promis
 
   const secret = logSecret();
   const trusted = Boolean(secret) && safeEqual(req.headers.get("x-astrid-secret") || "", secret);
-  if (channel === "web" && !origin) return json(403, { error: "Origin required" }, null);
-  if (channel !== "web" && !trusted) return json(401, { error: "Unauthorised" }, origin);
+  const previewTest = previewChannelTest(req.url, body.is_test === true);
+  if (channel === "web" && !origin && !previewTest) return json(403, { error: "Origin required" }, null);
+  if (channel !== "web" && !trusted && !previewTest) return json(401, { error: "Unauthorised" }, origin);
   if (await limited(clientKey(req, context, externalRef))) return json(429, { error: "Too many messages. Please try again shortly." }, origin);
   if (channel === "email" && body.subject) message = clip("Subject: " + body.subject, 200) + "\n\n" + message;
 
   // Production visitors cannot mark a chat as a test. A deploy preview, or localhost, can:
   // the live eval sets is_test so an escalation does not email the team or open a task.
-  const isTest = trusted ? Boolean(body.is_test) : webTestAllowed(origin, body.is_test === true);
+  const isTest = trusted ? Boolean(body.is_test) : (previewTest || webTestAllowed(origin, body.is_test === true));
   const delivery = trusted && ["sent", "suggested", "not_sent"].includes(String(body.delivery)) ? String(body.delivery)
     : channel === "web" ? "sent" : isTest ? "sent" : undefined;
   const request = {

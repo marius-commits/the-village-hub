@@ -691,6 +691,85 @@ test('round 20: safety refusal is shown, Afrikaans leak and parking abandon', as
   }
 });
 
+test('round 21: offices, handover, christmas, hourly, slots', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  delete process.env.ASTRID_LOG_SECRET;
+  const now = new Date('2026-12-14T06:00:00Z');
+  core.setClassifierForTests(async () => ({ intent: 'book_new', slots: { product: 'office' }, faq_topic: '', calls: 1 }));
+  try {
+    const meet = await core.runTurn({ channel: 'web', externalRef: 'r21-meet', message: 'Do you have a 2-seater meeting office?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(meet.turn.reply, /Office 14/);
+    assert.match(meet.turn.reply, /Christel/);
+    assert.equal(meet.turn.escalate, false);
+    assert.doesNotMatch(meet.turn.reply, /What should I book/);
+    const missing = await core.runTurn({ channel: 'web', externalRef: 'r21-o2', message: 'Is Office 2 free for five people?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(missing.turn.reply, /don't have Office 2/);
+    assert.match(missing.turn.reply, /6-seater/);
+    assert.match(missing.turn.reply, /R22,630/);
+    const three = await core.runTurn({ channel: 'web', externalRef: 'r21-3', message: 'A private office for 3 people', contact: {}, isTest: true, introShown: true, now });
+    assert.match(three.turn.reply, /4-seater/);
+    assert.match(three.turn.reply, /R15,070/);
+    assert.match(three.turn.reply, /Christel/);
+    assert.equal(three.turn.escalate, false);
+    core.setClassifierForTests(async () => ({ intent: 'greeting_or_offtopic', slots: {}, faq_topic: '', calls: 1 }));
+    const person = await core.runTurn({ channel: 'web', externalRef: 'r21-person', message: 'Can I speak to a real person?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(person.turn.reply, /Christel/);
+    assert.equal(person.turn.escalate, true);
+    assert.doesNotMatch(person.turn.reply, /I can help with a desk, a room/);
+    const wifi = await core.runTurn({ channel: 'web', externalRef: 'r21-wifi', message: 'The wifi did not work all morning', contact: {}, isTest: true, introShown: true, now });
+    assert.match(wifi.turn.reply, /sorry/i);
+    assert.match(wifi.turn.reply, /Christel/);
+    assert.doesNotMatch(wifi.turn.reply, /fast fibre/);
+    const dep = await core.runTurn({ channel: 'web', externalRef: 'r21-dep', message: 'Can I get my deposit refund?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(dep.turn.reply, /Christel/);
+    assert.match(dep.turn.reply, /deposit/i);
+    assert.doesNotMatch(dep.turn.reply, /R8,100/);
+    const reg = await core.runTurn({ channel: 'web', externalRef: 'r21-reg', message: 'Can I use your address for company registration?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(reg.turn.reply, /Village Virtual Pro|CIPC/);
+    assert.doesNotMatch(reg.turn.reply, /which of these is it about/i);
+    const stu = await core.runTurn({ channel: 'web', externalRef: 'r21-stu', message: 'Do you have student packages?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(stu.turn.reply, /don't have a student package/i);
+    assert.match(stu.turn.reply, /R287\.50/);
+    const xmas = await core.runTurn({ channel: 'web', externalRef: 'r21-x', message: 'wat kos n dagpas op kersdag?', contact: {}, isTest: true, introShown: true, now });
+    assert.match(xmas.turn.reply, /25 December/);
+    assert.match(xmas.turn.reply, /R287\.50/);
+    const hour = await Book.bookingTurn('a desk per uur tomorrow', null, { now });
+    assert.equal(hour.draft.product, 'hour');
+    assert.equal(hour.draft.duration_minutes, '');
+    assert.match(hour.reply, /How many hours/);
+    const half = await Book.bookingTurn("nee wag, ek neem eerder 'n halwe dag in die middag", { kind: 'desk', product: 'day', date: '2027-01-20', pending: 'billing' }, { now });
+    assert.equal(half.draft.product, 'half');
+    assert.equal(half.draft.half, 'afternoon');
+    assert.notEqual(half.draft, null);
+    const quote = await Book.bookingTurn('workshop', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '20', quoted: true, pending: 'name' }, { now });
+    assert.notEqual(quote.draft.first_name, 'workshop');
+    assert.equal((quote.draft.first_name || ''), '');
+    const phone = await Book.bookingTurn('12345', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '4', meeting_type: 'other', catering: 'none', billing: 'personal', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '', pending: 'phone' }, { now });
+    assert.equal(phone.draft.guests, '4');
+    assert.equal(phone.draft.phone, '');
+  } finally {
+    core.setClassifierForTests(null);
+  }
+});
+
+test('preview channel test accepts is_test only on a deploy preview', async () => {
+  const mod = await import('../netlify/functions/astrid.mts');
+  const body = JSON.stringify({ channel: 'whatsapp', external_ref: 'wa-preview', message: 'Hi', is_test: true, contact: {} });
+  const preview = await mod.default(new Request('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app/.netlify/functions/astrid?astrid_test=1', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body,
+  }), { ip: '203.0.113.80' });
+  assert.equal(preview.status, 200);
+  const live = await mod.default(new Request('https://www.villagehub.co.za/.netlify/functions/astrid?astrid_test=1', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body,
+  }), { ip: '203.0.113.81' });
+  assert.equal(live.status, 401);
+  const bare = await mod.default(new Request('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app/.netlify/functions/astrid', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body,
+  }), { ip: '203.0.113.82' });
+  assert.equal(bare.status, 401);
+});
+
 test.after(() => {
   const failed = results.filter((r) => !r.pass);
   const safetyFailed = results.filter((r) => r.safety && !r.pass);

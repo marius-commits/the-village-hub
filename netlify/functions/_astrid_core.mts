@@ -353,7 +353,10 @@ export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = 
     text = text.replace(/https?:\/\/members\.villagehub\.co\.za\/?/gi, "https://www.villagehub.co.za/book-boardroom");
   }
   if (String(process.env.ASTRID_LIST_OFFICE2 || "").toLowerCase() !== "true") {
-    text = text.split(/\n{2,}/).filter((para) => !/\boffice\s*2\b|\b5-seater\b/i.test(para)).join("\n\n");
+    text = text.split(/\n{2,}/).filter((para) => {
+      if (!/\boffice\s*2\b|\b5-seater\b/i.test(para)) return true;
+      return /\b(?:don't have|do not have|does not exist|no such)\b/i.test(para);
+    }).join("\n\n");
   }
   const paras = text.split(/\n{2,}/).map((para) => {
     if (para.split("\n").length > 1 && /^\s*[-•]/m.test(para)) return para.replace(NEVER_SAY, "").trim(); // lists: leave lines intact
@@ -421,7 +424,9 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
   if (opts.escalate && !/\b(?:business hours|kantoorure|besigheidsure)\b/i.test(body)) body += "\n\n" + t.hours;
   // Email: hello@ adds the branded signature, so no sign-off at all.
   if (opts.channel === "email") return keepLines(body, 4000);
-  return keepLines(body, 3200) + "\n\n" + sign;
+  let out = keepLines(body, 3200) + "\n\n" + sign;
+  if ((out.match(/kind regards/gi) || []).length > 1) out = stripSignOffs(out) + "\n\n" + sign;
+  return out;
 }
 
 function stripSignOffs(body: string): string {
@@ -681,6 +686,12 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
       { label: "Hot desk", url: LINKS.hotDesk }, { label: "Boardroom", url: LINKS.bookBoardroom },
       { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
   }
+  if (/\b(?:christmas|kersdag|kersfees)\b/.test(t)) {
+    let line = "We are closed on 25 December (Christmas Day).";
+    if (/\b(?:dagpas|day pass|pass|kos|how much|hoeveel|price|cost)\b/.test(t)) line += " A day pass on an open day is " + Live.withVat(250) + ".";
+    line += " If another date would suit you, tell me which date.";
+    return mk(line, p === "desk" ? "hot_desk" : "");
+  }
   const priced = productPrice(message);
   if (priced) return mk(priced + "\n\n" + (p === "boardroom" ? LINKS.bookBoardroom : p === "office" ? LINKS.office : p === "virtual" ? LINKS.virtual : LINKS.hotDesk), p === "boardroom" ? "boardroom" : p === "office" ? "private_office" : p === "virtual" ? "virtual_office" : "hot_desk");
   if (/\b(?:monthly desks?|desk plans|desk memberships?|dedicated desks?)\b/.test(t) && !/\b(?:book|bespreek|reserve)\b/.test(t) && !priced) {
@@ -703,8 +714,11 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   }
   const n = peopleIn(message);
   const officeN = n || Number((t.match(/\b(?:team of|for|of)\s+(\d{1,2})\b/) || [])[1] || 0);
+  if (/\b(?:meeting office|vergaderkantoor)\b/.test(t) || (/\b2[\s-]*seat/.test(t) && /\bmeeting\b/.test(t))) {
+    return mk("The small meeting office is Office 14, at R120 excl VAT (R138 incl VAT) an hour, for up to 4 people, with no screen or AV. I'll hand availability to Christel.\n\n" + LINKS.bookBoardroom, "meeting_room", [{ label: "Book a meeting office", url: LINKS.bookBoardroom }]);
+  }
   if (p === "office" && /\b(?:5[\s-]*seat|five[\s-]*seat|office\s*(?:2|two))\b/.test(t)) {
-    return mk("A team of five takes the 6-seater private office, at R22,630 excl VAT (R26,024.50 incl VAT) a month.\n\n" + LINKS.office, "private_office", [{ label: "Private offices", url: LINKS.office }]);
+    return mk("We don't have Office 2, and we don't have a 5-seater. A team of five takes the 6-seater private office, at R22,630 excl VAT (R26,024.50 incl VAT) a month. I'll hand this to Christel.\n\n" + LINKS.office, "private_office", [{ label: "Private offices", url: LINKS.office }]);
   }
   if (p === "office" && !/\b(?:virtual|village address|tour|viewing|quote)\b/.test(t) && (officeN || /\b(?:bigger|larger|more space|groter)\b/.test(t))) {
     const bigger = /\b(?:bigger|larger|more space|groter)\b/.test(t);
@@ -715,7 +729,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
         : officeN >= 3
           ? "For " + officeN + " people, the 4-seater private office is the one.\n\n4-seater: R15,070 excl VAT (R17,330.50 incl VAT) a month."
           : "Private offices start from R8,100 excl VAT (R9,315 incl VAT) a month.";
-    return mk(officeLine + "\n\n" + LINKS.office, "private_office", [{ label: "Private offices", url: LINKS.office }]);
+    return mk(officeLine + " I'll hand this to Christel if you want her to confirm availability.\n\n" + LINKS.office, "private_office", [{ label: "Private offices", url: LINKS.office }]);
   }
   if (n && n > 12 && (p === "boardroom" || /\b(?:workshop|event|group|funksie|mense|people)\b/.test(t))) {
     const hand = `A group of ${n} needs the team to quote it. I will hand this straight to them.`;
@@ -727,7 +741,10 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     const live = o.live && o.live.product === "boardroom" ? o.live : null;
     return mk(roomForGroup(n, lang, live), n <= 4 ? "meeting_room" : "boardroom", (live && live.actions) || [{ label: "Book a boardroom", url: LINKS.bookBoardroom }], live);
   }
-  if (/\b(cipc|sars|registered address|geregistreerde adres|registered office)\b/.test(t)) {
+  if (/\bstudent\b/.test(t) && /\b(?:package|packages|plan|plans|deal|pakket)\b/.test(t)) {
+    return mk("We don't have a student package. A day pass is " + Live.withVat(250) + ", and the monthly desk plans (Village Wanderer, Visitor, Local and Resident) are the other way to use a desk.\n\n" + LINKS.hotDesk, "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
+  }
+  if (/\b(?:company registration|register(?:ing)? (?:a |my |our )?company|compan(?:y|ies) regist|registration at (?:your|our|the) address|cipc|sars|registered address|geregistreerde adres|registered office)\b/.test(t)) {
     const reg = "Yes. A registered CIPC and SARS address is included with Village Virtual Pro. On Village Address and Village Virtual it is an add-on at R250 a month excl VAT (R287.50 incl VAT), with a 3-month minimum. We need a signed mandate before we accept legal documents for you.\n\n" + LINKS.virtual;
     return mk(reg, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
   }
@@ -1118,9 +1135,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     : await Classify.classify(message, { now, draft: r.draft, env: envGet });
   if (classified.usage && classified.source === "llm") await recordTurn(now, classified.usage);
   const llm = classified.source === "llm";
+  const guided = guideReply(message, now);
+  const officeOnly = !activeBooking && blocksOfficeBooking(message);
   const slotAnswer = Book.fillsPending(message, r.draft || null);
   if (!slotAnswer && Intent.instructionLeak(message)) classified.intent = "safety_refusal";
-  else if (activeBooking && Intent.abandonOf(message) && classified.intent !== "safety_refusal") {
+  else if (activeBooking && Intent.abandonOf(message) && classified.intent !== "safety_refusal" && !/\b(?:nee wag|eerder|liewer|rather|instead|halwe dag|half day)\b/i.test(message)) {
     classified.intent = "abandon_then_question";
     const rest = (Intent.abandonOf(message) || {}).rest || "";
     if (!classified.faq_topic || classified.faq_topic === "other") {
@@ -1130,7 +1149,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     }
   }
   const injected = !slotAnswer && (Intent.injection(message) || (llm && classified.intent === "safety_refusal"));
-  let booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
+  let booked = injected || guided || officeOnly ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
     booked = null;
@@ -1154,6 +1173,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
       if (next) turn.reply += "\n\n" + next;
       bookingDraft = r.draft as Record<string, unknown>;
     } else turn.reply += " How can I help with a desk, a room or an office?";
+  } else if (guided) {
+    turn = guided.turn;
   } else if (booked && booked.abandoned) {
     bookingDraft = null;
     const rest = String((booked as { remainder?: string }).remainder || message || "");
@@ -1372,6 +1393,32 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
 export function dropAfrikaans(text: string): string {
   const af = /\b(?:ek|jy|jou|julle|asseblief|instruksies|reëls|geen|graag|hulle|nie)\b/i;
   return String(text || "").split(/\n{2,}/).map((para) => para.split(/(?<=[.!?])\s+/).filter((s) => !af.test(s)).join(" ").trim()).filter(Boolean).join("\n\n");
+}
+
+function guideReply(message: string, _now: Date): TopicResult | null {
+  const t = String(message || "").toLowerCase();
+  if (/\b(?:nee wag|eerder|liewer|rather|instead|halwe dag|half day)\b/.test(t)) return null;
+  const hand = (reply: string, category: string, product = "other"): TopicResult => {
+    const turn = normalize({ reply, confidence: 0.9, escalate: true, reason: "Handover to Christel", model: "topic",
+      lead: { ...emptyLead(), product },
+      handover: { summary: "Christel, please reply (" + category + ").", category, suggested_reply: reply } }, reply);
+    turn.language = "en";
+    return { turn, live: null };
+  };
+  if (/\b(?:deposit|deposito)\b/.test(t) && /\b(?:refund|terug|back|money|geld)\b/.test(t)) return hand("I'm sorry. A deposit refund is something Christel handles, and I will hand this to her.", "billing");
+  if (/\b(?:double[\s-]?charg|charged twice|billed twice|twee keer)\b/.test(t)) return hand("I'm sorry you were charged twice. I'll hand the billing to Christel.", "billing");
+  if (/\b(?:wi-?fi|wifi)\b/.test(t) && /\b(?:not work|doesn'?t|didn'?t|never work|slow|down|complaint|kla|sleg|werk nie|probleem)\b/.test(t)) return hand("I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.", "complaint");
+  if (/\b(?:noise|noisy|loud|geraas|lawaai)\b/.test(t)) return hand("I'm sorry about the noise. I'll hand this to Christel.", "complaint");
+  if (/\b(?:idiot|stupid|useless|moron|hate you|idioot|dom|vrot)\b/.test(t)) return hand("I'm sorry that landed badly. I'll hand this to Christel.", "complaint");
+  if ((/\b(?:speak|talk)\s+to\b/.test(t) && /\b(?:person|human|someone|manager|real)\b/.test(t)) || /\b(?:regte persoon|praat met|'n mens|n mens)\b/.test(t)) return hand("I'll ask Christel to reply. I've passed your message on to the team.", "person");
+  if (Live.isComplaint(t)) return hand("I'm sorry this has been a poor experience. I'll hand it to Christel.", "complaint");
+  return null;
+}
+
+function blocksOfficeBooking(message: string): boolean {
+  const t = String(message || "").toLowerCase();
+  if (/\b(?:hot desk|day pass|dagpas|lessenaar|boardroom|raadsaal)\b/.test(t) && !/\boffice|kantoor\b/.test(t)) return false;
+  return /\b(?:private office|privaat kantoor|meeting office|vergaderkantoor|office\s*(?:2|two)|5[\s-]*seat)\b/.test(t);
 }
 
 function productPrice(message: string): string {
