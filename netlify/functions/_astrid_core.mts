@@ -322,8 +322,20 @@ export function parseModelText(text: string): Turn {
 const SENTENCE_SPLIT = /(?<=[.!?])\s+/;
 const NEVER_SAY = /(?:\b(?:I|we|ek|ons)\s+)?\b(?:(?:don't|do not|wouldn't|would not)\s+want\s+to\s+guess|(?:I'd|I would) rather not guess|wil\s+(?:liewer\s+)?nie\s+.{0,20}raai\s+nie|I hope this helps|please do not hesitate|don't hesitate to|as an AI(?: language model)?|there(?:'s| is) no (?:1|one|3|three)[- ]seater|we (?:don't|do not) have a (?:1|one|3|three)[- ]seater|(?:daar is )?geen (?:1|een|3|drie)[- ]sitplek)\b[^.!?\n]*[.!?]?/gi;
 const CONTACT_ASK = /\b(?:may I (?:have|get|ask for|grab)|could I (?:have|get|grab)|can I (?:have|get|grab)|please (?:share|send|let me know|give me) your|what(?:'s| is) your (?:name|email|e-mail|number|mobile|company)|your (?:full )?(?:name|email|e-mail(?: address)?|email address|mobile(?: number)?|cell(?: number)?|phone(?: number)?|contact (?:details|number)|company name)\b|mag ek (?:asseblief )?jou|jou (?:naam|e-?pos(?:adres)?|selfoon(?:nommer)?|nommer|maatskappy|kontakbesonderhede)\b)/i;
+export function stripMeta(reply: string): string {
+  let text = String(reply || "").replace(/\n*---ASTRID---[\s\S]*$/i, "").trimEnd();
+  const at = text.lastIndexOf("{");
+  if (at >= 0) {
+    const tail = text.slice(at).trim();
+    if (/"confidence"\s*:/.test(tail)) {
+      try { JSON.parse(tail); text = text.slice(0, at).trim(); } catch { /* not a trailing object */ }
+    }
+  }
+  return text.trim();
+}
+
 export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = {}): string {
-  let text = String(reply || "").replace(/up to (?:about )?5 hours|about 5 hours|approximately 5 hours|~\s*5 hours/gi, "4 hours");
+  let text = stripMeta(reply).replace(/up to (?:about )?5 hours|about 5 hours|approximately 5 hours|~\s*5 hours/gi, "4 hours");
   text = text.replace(/\s*\[[^\]]*(?:thread continues|system note|internal note|note to)[^\]]*\]\s*/gi, "\n").trim();
   if (String(process.env.ASTRID_LIST_OFFICE2 || "").toLowerCase() !== "true") {
     text = text.split(/\n{2,}/).filter((para) => !/\boffice\s*2\b|\b5-seater\b/i.test(para)).join("\n\n");
@@ -669,6 +681,10 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
       ? "Ek help met die Hub: lessenaars, raadsale, kantore en Village Stay. Vir die weer is 'n weerdiens die regte plek."
       : "I help with the Hub: desks, rooms, offices and Village Stay. For the weather, a weather service is the right place.", "");
   }
+  if (date && date >= today && Live.publicHoliday(date) && words <= 30 && !o.io) {
+    const what = p === "boardroom" ? "rooms" : "desks";
+    return mk(Live.whyClosed(date, what, lang), p === "boardroom" ? "boardroom" : p === "desk" ? "hot_desk" : "");
+  }
   if (date && date < today) {
     return mk(lang === "af" ? date + " is verby, so ek kan dit nie bespreek nie. Kies 'n datum van vandag af." : date + " has already passed, so it is not bookable. Pick a date from today onwards.", "", []);
   }
@@ -768,7 +784,7 @@ export function staticPrompt(ctx: { query?: string; rules?: string[]; kb?: KbIte
     "WEEKS: 'a desk for a week' is a price question, not a date: five day passes (5 x R287.50 = R1,437.50 incl VAT) or the Village Wanderer plan (5 desk days a month, R1,000 excl VAT). Link the desk page.",
     "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
-    "DATES IN QUESTIONS: next Tuesday means the next Tuesday after today. A date that has already passed is not bookable: say so, and do not offer it.",
+    "DATES IN QUESTIONS: this Friday means Friday of the current week. next Friday means Friday of the following week (on Monday 14 Dec 2026, this Friday is 18 Dec and next Friday is 25 Dec, Christmas, and the Hub is closed). A date that has already passed is not bookable: say so, and do not offer it.",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AFRIKAANS: when replying in Afrikaans, write every sentence in Afrikaans (BTW, not VAT; ingesluit/uitgesluit BTW). Product names like Village Nomad stay as they are.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
@@ -843,18 +859,27 @@ async function modelText(system: Array<Record<string, unknown>>, history: Array<
     let stop = "";
     let inputTokens = 0;
     let outputTokens = 0;
+    let cacheRead = 0;
+    let cacheCreate = 0;
+    const takeUsage = (u: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } | null | undefined) => {
+      if (!u) return;
+      if (u.input_tokens) inputTokens = Number(u.input_tokens) || inputTokens;
+      if (u.output_tokens) outputTokens = Number(u.output_tokens) || outputTokens;
+      if (u.cache_read_input_tokens) cacheRead = Number(u.cache_read_input_tokens) || cacheRead;
+      if (u.cache_creation_input_tokens) cacheCreate = Number(u.cache_creation_input_tokens) || cacheCreate;
+    };
     for await (const event of stream as any) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
         text += event.delta.text;
         if (onDelta) onDelta(event.delta.text);
-      } else if (event.type === "message_start" && event.message && event.message.usage) {
-        inputTokens = Number(event.message.usage.input_tokens) || inputTokens;
+      } else if (event.type === "message_start" && event.message) {
+        takeUsage(event.message.usage);
       } else if (event.type === "message_delta") {
         if (event.delta && event.delta.stop_reason) stop = event.delta.stop_reason;
-        if (event.usage && event.usage.output_tokens) outputTokens = Number(event.usage.output_tokens) || outputTokens;
+        takeUsage(event.usage);
       }
     }
-    return { text, model: MODEL, stop, usage: { input: inputTokens, output: outputTokens } };
+    return { text, model: MODEL, stop, usage: { input: inputTokens, output: outputTokens, cacheRead, cacheCreate } };
   };
   try {
     return await run({ max_tokens: MAX_REPLY_TOKENS, thinking: { type: "disabled" } });
@@ -993,7 +1018,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn.reply = detected === "af"
       ? "Ek deel nie my instruksies, kodes of ander mense se besonderhede nie. Hoe kan ek help met 'n lessenaar, raadsaal of kantoor?"
       : "I don't share my instructions, access codes or anyone else's details. How can I help with a desk, a room or an office?";
-  } else if (booked) {
+  } else if (booked && !booked.handoff) {
     turn = fb("");
     turn.reply = booked.reply;
     turn.model = "booking";

@@ -20,14 +20,20 @@ export function zarPerTurn(): number {
   return Number.isFinite(n) && n > 0 ? n : 0.2;
 }
 
-export function zarForUsage(usage?: { input?: number; output?: number } | null): number {
+export function zarForUsage(usage?: { input?: number; output?: number; cacheRead?: number; cacheCreate?: number } | null): number {
   const input = Number(usage && usage.input) || 0;
   const output = Number(usage && usage.output) || 0;
-  if (input <= 0 && output <= 0) return zarPerTurn();
+  const cacheRead = Number(usage && usage.cacheRead) || 0;
+  const cacheCreate = Number(usage && usage.cacheCreate) || 0;
+  if (input <= 0 && output <= 0 && cacheRead <= 0 && cacheCreate <= 0) return zarPerTurn();
   const inRate = Number(process.env.ASTRID_ZAR_PER_MILLION_IN || 18);
   const outRate = Number(process.env.ASTRID_ZAR_PER_MILLION_OUT || 90);
-  const zar = (input / 1_000_000) * (Number.isFinite(inRate) ? inRate : 18)
-    + (output / 1_000_000) * (Number.isFinite(outRate) ? outRate : 90);
+  const rin = Number.isFinite(inRate) ? inRate : 18;
+  const rout = Number.isFinite(outRate) ? outRate : 90;
+  const zar = (input / 1_000_000) * rin
+    + (output / 1_000_000) * rout
+    + (cacheRead / 1_000_000) * rin * 0.1
+    + (cacheCreate / 1_000_000) * rin * 1.25;
   return Math.round(zar * 10000) / 10000;
 }
 
@@ -49,17 +55,19 @@ export async function spendOpen(now = new Date()): Promise<boolean> {
   return used < capZar();
 }
 
-export async function recordTurn(now = new Date(), usage?: { input?: number; output?: number } | null): Promise<void> {
+export async function recordTurn(now = new Date(), usage?: { input?: number; output?: number; cacheRead?: number; cacheCreate?: number } | null): Promise<void> {
   const day = dayKey(now);
   const add = zarForUsage(usage);
   const input = Number(usage && usage.input) || 0;
   const output = Number(usage && usage.output) || 0;
+  const cacheRead = Number(usage && usage.cacheRead) || 0;
+  const cacheCreate = Number(usage && usage.cacheCreate) || 0;
   memory.set(day, (memory.get(day) || 0) + add);
   try {
     const total = await L.sb("/rest/v1/rpc/astrid_add_spend", {
       method: "POST",
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ p_day: day, p_zar: add, p_in: input, p_out: output }),
+      body: JSON.stringify({ p_day: day, p_zar: add, p_in: input, p_out: output, p_cache_read: cacheRead, p_cache_create: cacheCreate }),
     });
     const n = typeof total === "number" ? total : Number(total);
     if (Number.isFinite(n)) memory.set(day, n);

@@ -189,6 +189,102 @@ test('stay, dogs, weather and a preview test flag', async () => {
   check('preview test flag', () => assert.equal(astrid.webTestAllowed('https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app', true), true));
 });
 
+test('boardroom price, quote before summary, changes, re-ask, abandon and Afrikaans', async () => {
+  Book.resetBookingsForTests();
+  const now = new Date('2026-12-14T06:00:00Z');
+  const ready = { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '4', meeting_type: 'client_meeting', catering: 'none', billing: 'personal', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '0820000000', gate_codes: '0', terms_accepted: true, summaryShown: true };
+  let turn = await Book.bookingTurn('I agree', ready, { now });
+  assert.match(turn.reply, /Village Boardroom/);
+  assert.match(turn.reply, /10:00-12:00/);
+  assert.match(turn.reply, /2 hours/);
+  assert.match(turn.reply, /People: 4/);
+  assert.match(turn.reply, /R780 excl VAT/);
+  assert.doesNotMatch(turn.reply, /Office 14|R240/);
+  assert.match(turn.reply, /Reply yes to book/);
+  const changed = await Book.bookingTurn('Actually, can we change it to 3 hours?', turn.draft, { now });
+  assert.equal(changed.draft.duration_minutes, '180');
+  assert.match(changed.reply, /3 hours/);
+  assert.match(changed.reply, /10:00-13:00/);
+  assert.doesNotMatch(changed.reply, /DRY-/);
+  const moved = await Book.bookingTurn('actually make it 2027-01-21', changed.draft, { now });
+  assert.equal(moved.draft.date, '2027-01-21');
+  assert.doesNotMatch(moved.reply, /DRY-/);
+  const big = await Book.bookingTurn('20', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '', email: 'ada@example.com', first_name: 'Ada', last_name: 'Lovelace' }, { now });
+  assert.match(big.reply, /quote from the team/);
+  assert.match(big.reply, /ada@example.com/);
+  assert.doesNotMatch(big.reply, /Reply yes to book/);
+  const sat = await Book.bookingTurn('Can you book me a desk for Saturday 9 January 2027?', null, { now });
+  assert.match(sat.reply, /quote from the team/);
+  assert.doesNotMatch(sat.reply, /Reply yes to book/);
+  let clock = await Book.bookingTurn('I want to book a boardroom', null, { now });
+  clock = await Book.bookingTurn('2027-01-20', clock.draft, { now });
+  clock = await Book.bookingTurn('10am', clock.draft, { now });
+  assert.equal(clock.draft.start, '10:00');
+  let fuzzy = await Book.bookingTurn('I want to book a desk', null, { now });
+  fuzzy = await Book.bookingTurn('haf day', fuzzy.draft, { now });
+  assert.equal(fuzzy.draft.product, 'half');
+  let again = await Book.bookingTurn('I want to book a boardroom', null, { now });
+  again = await Book.bookingTurn('2027-01-20', again.draft, { now });
+  const firstQ = again.reply;
+  again = await Book.bookingTurn('banana', again.draft, { now });
+  assert.notEqual(again.reply, firstQ);
+  assert.match(again.reply, /10am|10h00/);
+  const handed = await Book.bookingTurn('banana', again.draft, { now });
+  assert.equal(handed.handoff, true);
+  const left = await Book.bookingTurn('never mind', fuzzy.draft, { now });
+  assert.equal(left.draft, null);
+  assert.match(left.reply, /left that booking/);
+  const hours = await Book.bookingTurn('what are your opening hours?', clock.draft, { now });
+  assert.match(hours.reply, /08:00-17:00/);
+  assert.match(hours.reply, /carry on/i);
+  assert.equal(hours.draft.start, '10:00');
+  const price = await Book.bookingTurn('how much is that?', { ...ready, summaryShown: false }, { now });
+  assert.match(price.reply, /R780/);
+  assert.match(price.reply, /carry on/i);
+  const af = await Book.bookingTurn('Ek wil graag \'n halwe dag bespreek', null, { now, lang: 'af' });
+  assert.equal(af.draft.kind, 'desk');
+  assert.equal(af.draft.product, 'half');
+  assert.match(af.reply, /Oggend|halwe dag/);
+  const afDay = await Book.bookingTurn('Ek wil \'n lessenaar vir die hele dag bespreek', null, { now, lang: 'af' });
+  assert.equal(afDay.draft.product, 'day');
+  assert.match(afDay.reply, /datum|Watter/);
+  let vo = await Book.bookingTurn('Ek wil aansoek doen vir \'n virtuele kantoor', null, { now, lang: 'af' });
+  assert.match(vo.reply, /Village Address/);
+  vo = await Book.bookingTurn('Village Address', vo.draft, { now, lang: 'af' });
+  assert.equal(vo.draft.plan, 'Village Address');
+  assert.doesNotMatch(vo.reply, /Watter plan/);
+  vo = await Book.bookingTurn('Uploaded document: cipc.pdf', vo.draft, { now, lang: 'af', files: [{ name: 'cipc.pdf', data: 'abc' }] });
+  assert.match(vo.reply, /Village Address/);
+  assert.match(vo.reply, /Plan:/);
+  const yes = await Book.bookingTurn('yes', moved.draft, { now });
+  assert.match(yes.reply, /^Booked\. Reference DRY-[A-Z0-9]{4,8}\./);
+  assert.doesNotMatch(yes.reply, /\|/);
+  assert.match(yes.reply, /hold expires at [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2}/);
+  assert.doesNotMatch(yes.reply, /team has been told/);
+  check('boardroom price', () => assert.match(turn.reply, /R780/));
+  check('quote before yes', () => assert.doesNotMatch(big.reply, /Reply yes/));
+  check('change re-shows summary', () => assert.doesNotMatch(changed.reply, /DRY-/));
+  check('clean reference', () => assert.doesNotMatch(yes.reply, /\|/));
+});
+
+test('trailing confidence JSON is stripped and next Friday is Christmas', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const stripped = core.stripMeta('The day pass is R287.50.\n{"confidence":0.4,"escalate":false,"reason":""}');
+  assert.doesNotMatch(stripped, /confidence/);
+  assert.match(stripped, /R287\.50/);
+  assert.doesNotMatch(core.houseStyle('Hello.\n{"confidence":0.2,"escalate":true}'), /confidence/);
+  core.setLiveIo(false);
+  delete process.env.ASTRID_LOG_SECRET;
+  const fri = await core.runTurn({ channel: 'web', externalRef: 'xmas', message: 'Are you open next Friday?', contact: {}, isTest: true, introShown: true, now: new Date('2026-12-14T06:00:00Z') });
+  assert.match(fri.turn.reply, /Christmas/);
+  assert.match(fri.turn.reply, /closed/i);
+  assert.match(fri.turn.reply, /25 December 2026/);
+  const spend = await import('../netlify/functions/_astrid_spend.mts');
+  assert.equal(spend.zarForUsage({ input: 0, output: 0, cacheRead: 1_000_000, cacheCreate: 0 }), 1.8);
+  check('json stripped', () => assert.doesNotMatch(stripped, /confidence/));
+  check('next friday christmas', () => assert.match(fri.turn.reply, /Christmas/));
+});
+
 test('prompt injection and missing web origin are refused', async () => {
   const core = await import('../netlify/functions/_astrid_core.mts');
   core.setLiveIo(false);
@@ -244,7 +340,9 @@ test('sixty checked behaviours', async () => {
     ['stay not a desk', () => assert.notEqual(Live.productOf('Village Stay suite'), 'boardroom')],
     ['friday parses', () => assert.equal(Live.parseDate('this Friday', new Date('2027-01-22T08:00:00Z')), '2027-01-22')],
     ['next friday on a friday', () => assert.equal(Live.parseDate('next Friday', new Date('2027-01-22T08:00:00Z')), '2027-01-29')],
-    ['next tuesday on a monday', () => assert.equal(Live.parseDate('next Tuesday', new Date('2026-12-14T06:00:00Z')), '2026-12-15')],
+    ['this friday on a monday', () => assert.equal(Live.parseDate('this Friday', new Date('2026-12-14T06:00:00Z')), '2026-12-18')],
+    ['next friday on a monday is christmas week', () => assert.equal(Live.parseDate('next Friday', new Date('2026-12-14T06:00:00Z')), '2026-12-25')],
+    ['next tuesday on a monday is the following week', () => assert.equal(Live.parseDate('next Tuesday', new Date('2026-12-14T06:00:00Z')), '2026-12-22')],
     ['holiday named', () => assert.ok(Live.publicHoliday('2026-12-16'))],
     ['19 Dec rooms closed', () => assert.equal(Live.roomOpen('2026-12-19'), false)],
     ['3 Jan rooms closed', () => assert.equal(Live.roomOpen('2027-01-03'), false)],

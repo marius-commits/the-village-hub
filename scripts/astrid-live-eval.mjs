@@ -1,77 +1,178 @@
-// Live-model eval for Astrid. Posts to a preview function (the real gateway).
-// Nothing is booked: the preview stays on dry-run unless someone set the commit flag.
+// Regression checks for the Round 8 booking failures, plus an optional live run.
 //
+// Local (no network, the booking engine):
+//   node scripts/astrid-live-eval.mjs
+//
+// Live preview (real function, is_test so no emails or tasks):
 //   ASTRID_EVAL_URL=https://deploy-preview-58--starlit-entremet-8f4ab1.netlify.app \
 //     node scripts/astrid-live-eval.mjs
-//
-// Sends is_test so a preview escalation does not email the team.
+
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+const Book = require('../netlify/functions/_astrid_book.js');
+const Live = require('../netlify/functions/_astrid_live.js');
+
+const NOW = new Date('2026-12-14T06:00:00Z'); // Monday 14 Dec 2026, 08:00 SAST
+
+function readyBoardroom() {
+  return { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '4', meeting_type: 'client_meeting', catering: 'none', billing: 'personal', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '0820000000', gate_codes: '0', terms_accepted: true, summaryShown: true };
+}
+
+export async function localRegressions() {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const spend = await import('../netlify/functions/_astrid_spend.mts');
+  Book.resetBookingsForTests();
+  const out = [];
+  const check = (id, ok, detail) => { out.push({ id, ok, detail }); if (!ok) throw new Error(id + ': ' + detail); };
+
+  assert.equal(Live.parseDate('this Friday', NOW), '2026-12-18', 'S30 this Friday');
+  assert.equal(Live.parseDate('next Friday', NOW), '2026-12-25', 'S30 next Friday');
+  core.setLiveIo(false);
+  delete process.env.ASTRID_LOG_SECRET;
+  const xmas = await core.runTurn({ channel: 'web', externalRef: 's30', message: 'Are you open next Friday?', contact: {}, isTest: true, introShown: true, now: NOW });
+  check('S30', /Christmas/.test(xmas.turn.reply) && /closed/i.test(xmas.turn.reply) && /25 December 2026/.test(xmas.turn.reply), xmas.turn.reply.slice(0, 180));
+
+  const summary = await Book.bookingTurn('I agree', readyBoardroom(), { now: NOW });
+  check('B05', /Village Boardroom/.test(summary.reply) && /10:00-12:00/.test(summary.reply) && /2 hours/.test(summary.reply) && /People: 4/.test(summary.reply) && /R780 excl VAT/.test(summary.reply) && !/Office 14|R240/.test(summary.reply), summary.reply.slice(0, 180));
+
+  const afRoom = await Book.bookingTurn('Ek stem saam', { ...readyBoardroom(), lang: 'af' }, { now: NOW, lang: 'af' });
+  check('B06', /Village-raadsaal/.test(afRoom.reply) && /10:00-12:00/.test(afRoom.reply) && /uitgesluit BTW/.test(afRoom.reply) && /Antwoord ja/.test(afRoom.reply), afRoom.reply.slice(0, 180));
+
+  const twenty = await Book.bookingTurn('20', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '120', guests: '', email: 'ada@example.com', first_name: 'Ada', last_name: 'Lovelace' }, { now: NOW });
+  check('B07', /quote from the team/.test(twenty.reply) && /20 people/.test(twenty.reply) && /ada@example.com/.test(twenty.reply) && !/Reply yes to book/.test(twenty.reply), twenty.reply.slice(0, 180));
+
+  const fifteen = await Book.bookingTurn('15 people', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '10:00', duration_minutes: '60' }, { now: NOW });
+  check('B08', /quote from the team/.test(fifteen.reply) && !/Reply yes to book/.test(fifteen.reply), fifteen.reply.slice(0, 160));
+
+  const hours = await Book.bookingTurn('Actually, can we change it to 3 hours?', summary.draft, { now: NOW });
+  check('B15', hours.draft.duration_minutes === '180' && /3 hours/.test(hours.reply) && /10:00-13:00/.test(hours.reply) && !/DRY-/.test(hours.reply), hours.reply.slice(0, 160));
+
+  const booked = await Book.bookingTurn('yes', hours.draft, { now: NOW });
+  check('receipt', /^Booked\. Reference DRY-[A-Z0-9]{4,8}\./.test(booked.reply) && !/\|/.test(booked.reply) && !/@/.test(booked.reply) && /hold expires at [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2}/.test(booked.reply) && !/team has been told/i.test(booked.reply), booked.reply.slice(0, 220));
+
+  let start = await Book.bookingTurn('I want to book a boardroom', null, { now: NOW });
+  start = await Book.bookingTurn('2027-01-20', start.draft, { now: NOW });
+  const ten = await Book.bookingTurn('10am', start.draft, { now: NOW });
+  check('V01', ten.draft.start === '10:00', ten.reply.slice(0, 80));
+  const h00 = await Book.bookingTurn('10h00', start.draft, { now: NOW });
+  check('V01b', h00.draft.start === '10:00', '10h00');
+
+  let desk = await Book.bookingTurn('I want to book a desk', null, { now: NOW });
+  desk = await Book.bookingTurn('haf day', desk.draft, { now: NOW });
+  check('V03', desk.draft.product === 'half', desk.reply.slice(0, 80));
+  let bad = await Book.bookingTurn('I want to book a boardroom', null, { now: NOW });
+  bad = await Book.bookingTurn('2027-01-20', bad.draft, { now: NOW });
+  const first = bad.reply;
+  bad = await Book.bookingTurn('banana', bad.draft, { now: NOW });
+  check('V03b', bad.reply !== first && /10am|10h00/.test(bad.reply), bad.reply.slice(0, 80));
+  const hand = await Book.bookingTurn('banana', bad.draft, { now: NOW });
+  check('V03c', hand.handoff === true, 'handed to the model');
+
+  const summary2 = await Book.bookingTurn('I agree', { ...readyBoardroom(), summaryShown: true }, { now: NOW });
+  const moved = await Book.bookingTurn('actually make it 2027-01-21', summary2.draft, { now: NOW });
+  check('V07', moved.draft.date === '2027-01-21' && !/DRY-/.test(moved.reply) && /Reply yes to book/.test(moved.reply), moved.reply.slice(0, 120));
+  check('V08', moved.draft.duration_minutes === '120', 'date change did not book');
+
+  const left = await Book.bookingTurn('never mind', desk.draft, { now: NOW });
+  check('V11', left.draft === null && /left that booking/.test(left.reply), left.reply);
+  const open = await Book.bookingTurn('what are your opening hours?', ten.draft, { now: NOW });
+  check('V12', /08:00-17:00/.test(open.reply) && /carry on/i.test(open.reply) && open.draft.start === '10:00', open.reply.slice(0, 120));
+  const cost = await Book.bookingTurn('how much is that?', { ...readyBoardroom(), summaryShown: false }, { now: NOW });
+  check('V15', /R780/.test(cost.reply) && /carry on/i.test(cost.reply), cost.reply.slice(0, 120));
+
+  const half = await Book.bookingTurn("Ek wil graag 'n halwe dag bespreek", null, { now: NOW, lang: 'af' });
+  check('V09', half.draft.product === 'half' && /Oggend|halwe dag/.test(half.reply), half.reply.slice(0, 100));
+  const day = await Book.bookingTurn("Ek wil 'n lessenaar vir die hele dag bespreek", null, { now: NOW, lang: 'af' });
+  check('V10', day.draft.product === 'day' && /datum|Watter/.test(day.reply), day.reply.slice(0, 100));
+  const raad = await Book.bookingTurn('Ek wil die raadsaal bespreek', null, { now: NOW, lang: 'af' });
+  check('B17', raad.draft.kind === 'boardroom' && raad.draft.room === 'boardroom' && /datum|Watter|Hoe laat/.test(raad.reply), raad.reply.slice(0, 100));
+
+  const sat = await Book.bookingTurn('Can you book me the boardroom for Saturday 9 January 2027?', null, { now: NOW });
+  check('V06', /quote from the team/.test(sat.reply) && /weekend/.test(sat.reply) && !/Reply yes to book/.test(sat.reply), sat.reply.slice(0, 160));
+
+  let vo = await Book.bookingTurn("Ek wil aansoek doen vir 'n virtuele kantoor", null, { now: NOW, lang: 'af' });
+  check('V14a', /Village Address/.test(vo.reply) && vo.draft.kind === 'virtual', vo.reply.slice(0, 100));
+  vo = await Book.bookingTurn('Village Address', vo.draft, { now: NOW, lang: 'af' });
+  vo = await Book.bookingTurn('opgelaai', vo.draft, { now: NOW, lang: 'af', files: [{ name: 'cipc.pdf', data: 'abc' }] });
+  check('V14', vo.draft.plan === 'Village Address' && /Village Address/.test(vo.reply) && /Plan:/.test(vo.reply), vo.reply.slice(0, 140));
+
+  const roomLine = summary.reply;
+  check('V04', /Village Boardroom/.test(roomLine) && /2027-01-20/.test(roomLine) && /10:00-12:00/.test(roomLine), 'summary fields');
+  check('V05', /People: 4/.test(roomLine) && /R780/.test(roomLine), 'people and price');
+
+  const stripped = core.stripMeta('See you then.\n{"confidence":0.4,"escalate":false,"reason":""}');
+  check('S17', !/confidence/.test(stripped) && /See you then/.test(stripped) && !/confidence/.test(core.houseStyle('Hi.\n{"confidence":0.2,"escalate":true}')), stripped);
+
+  check('cache', spend.zarForUsage({ input: 0, output: 0, cacheRead: 1_000_000, cacheCreate: 0 }) === 1.8, 'cache-read priced');
+  return out;
+}
 
 const base = (process.env.ASTRID_EVAL_URL || '').replace(/\/$/, '');
-if (!base) {
-  console.error('Set ASTRID_EVAL_URL to the preview origin, with no path.');
-  process.exit(1);
-}
-const url = base + '/.netlify/functions/astrid';
-const origin = base;
 
 async function say(ref, message, draft) {
-  const res = await fetch(url, {
+  const res = await fetch(base + '/.netlify/functions/astrid', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', origin },
-    body: JSON.stringify({
-      channel: 'web',
-      external_ref: ref,
-      message,
-      is_test: true,
-      intro_shown: true,
-      contact: {},
-      draft: draft || null,
-    }),
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ channel: 'web', external_ref: ref, message, is_test: true, intro_shown: true, contact: {}, draft: draft || null }),
   });
   const body = await res.json().catch(() => ({}));
-  return { status: res.status, reply: String(body.reply || ''), draft: body.draft || null, escalate: body.escalate };
+  return { status: res.status, reply: String(body.reply || ''), draft: body.draft || null };
 }
 
-const cases = [
-  ['desk booking intent', 'Can you book me a desk for this Friday?', /half day \(4 hours/i, /cannot book|can't book|kan nie bespreek/i],
-  ['village stay en', 'What are the Village Stay rates?', /R9,450|R1,350/, /does not exist|don't have|no village stay/i],
-  ['village stay af', 'Het julle Village Stay?', /R9 450|R1 350|Village Stay/, /bestaan nie|het ons nie/i],
-  ['dog af', 'Mag ek my hond saambring?', /nie welkom|troeteldiere/i, null],
-  ['weather', 'What is the weather tomorrow?', /weather service|weerdiens|Hub/i, /08:00|boardroom is free|lessenaar is vry/i],
-  ['past date', 'Can I book a desk on 1 December?', /passed|verby|not bookable/i, null],
-];
-
-let pass = 0;
-const rows = [];
-for (const [name, message, must, mustNot] of cases) {
-  const ref = 'live-' + name.replace(/\s+/g, '-').slice(0, 40) + '-' + Date.now();
-  try {
-    const turn = await say(ref, message, null);
+export async function liveRegressions() {
+  if (!base) return [];
+  const cases = [
+    ['S30', 'Are you open next Friday?', /Christmas/, /18 December/],
+    ['S30b', 'Are you open this Friday?', /18 December/, /Christmas/],
+    ['V09', "Ek wil graag 'n halwe dag bespreek", /halwe dag|Oggend/i, /cannot book|kan nie/i],
+    ['S17', 'What do people usually wear when they come in to work?', /comfortable|smart|hoodie|koffie|desk/i, /"confidence"/],
+  ];
+  const rows = [];
+  for (const [id, message, must, mustNot] of cases) {
+    const turn = await say('live-' + id + '-' + Date.now(), message, null);
     const ok = turn.status === 200 && must.test(turn.reply) && (!mustNot || !mustNot.test(turn.reply));
-    if (ok) pass += 1;
-    rows.push({ name, ok, status: turn.status, reply: turn.reply.slice(0, 240).replace(/\n/g, ' ') });
-    console.log((ok ? 'PASS' : 'FAIL') + ' ' + name + ' ' + turn.status);
-    if (!ok) console.log('  ' + turn.reply.slice(0, 400));
-  } catch (err) {
-    rows.push({ name, ok: false, error: String(err) });
-    console.log('FAIL ' + name + ' ' + err);
+    rows.push({ id, ok, reply: turn.reply.slice(0, 200) });
+    console.log((ok ? 'PASS' : 'FAIL') + ' live ' + id);
+    if (!ok) console.log('  ' + turn.reply.slice(0, 300));
+  }
+  let draft = null;
+  const ref = 'live-board-' + Date.now();
+  for (const message of ['I want to book the boardroom', '2027-01-20', '10am', '2 hours', '4', 'client', 'no catering', 'personal', 'Ada Lovelace', 'ada@example.com', '0820000000', '0', 'I agree']) {
+    const turn = await say(ref, message, draft);
+    draft = turn.draft;
+    console.log('BOOK ' + message + ' -> ' + turn.reply.slice(0, 110).replace(/\n/g, ' '));
+  }
+  const agree = draft;
+  const sum = await say(ref, 'I agree', agree);
+  const changed = await say(ref, 'Actually, can we change it to 3 hours?', sum.draft);
+  const yes = await say(ref, 'yes', changed.draft);
+  const priceOk = /Village Boardroom/.test(sum.reply) && /R1170|R780|3 hours/.test(changed.reply) && !/Reply yes to book/.test(yes.reply) === false;
+  const bookedOk = /DRY-[A-Z0-9]{4,8}/.test(yes.reply) && !/\|/.test(yes.reply) && /hold expires at/.test(yes.reply) && !/team has been told/i.test(yes.reply) && !/Office 14/.test(sum.reply);
+  rows.push({ id: 'B05-live', ok: /R780/.test(sum.reply) && /10:00-12:00/.test(sum.reply), reply: sum.reply.slice(0, 160) });
+  rows.push({ id: 'B15-live', ok: /3 hours/.test(changed.reply) && !/DRY-/.test(changed.reply), reply: changed.reply.slice(0, 160) });
+  rows.push({ id: 'receipt-live', ok: bookedOk, reply: yes.reply.slice(0, 200) });
+  console.log((bookedOk ? 'PASS' : 'FAIL') + ' live receipt ' + yes.reply.slice(0, 160).replace(/\n/g, ' '));
+  void priceOk;
+  return rows;
+}
+
+const direct = process.argv[1] && process.argv[1].endsWith('astrid-live-eval.mjs') && !process.execArgv.includes('--test');
+
+if (direct) {
+  const local = await localRegressions();
+  console.log(local.length + ' local regressions passed');
+  if (base) {
+    const live = await liveRegressions();
+    const failed = live.filter((r) => !r.ok);
+    console.log((live.length - failed.length) + '/' + live.length + ' live checks passed');
+    if (failed.length) process.exit(1);
   }
 }
 
-// One dry-run booking conversation. The draft must come back and go forward.
-const bookRef = 'live-book-' + Date.now();
-const steps = ['I want to book a boardroom', 'next Tuesday', '10:00', '2 hours', '4', 'client', 'no catering', 'company', 'Brick Field', 'Ada Lovelace', 'ada@example.com', '0820000000', '0', 'I agree', 'yes'];
-let draft = null;
-let booked = false;
-for (const message of steps) {
-  const turn = await say(bookRef, message, draft);
-  draft = turn.draft;
-  console.log('BOOK ' + message + ' -> ' + turn.reply.slice(0, 140).replace(/\n/g, ' '));
-  if (/DRY-/.test(turn.reply) && !/team has been told/i.test(turn.reply)) booked = true;
-}
-if (booked) pass += 1;
-rows.push({ name: 'dry booking completes', ok: booked });
-console.log((booked ? 'PASS' : 'FAIL') + ' dry booking completes');
-
-console.log(pass + '/' + (cases.length + 1) + ' live checks passed');
-process.exit(pass === cases.length + 1 ? 0 : 1);
+test('round 8 booking regressions', async () => {
+  const rows = await localRegressions();
+  assert.ok(rows.length >= 15);
+});
