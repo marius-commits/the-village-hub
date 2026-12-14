@@ -108,9 +108,7 @@ export async function localRegressions() {
   check('S17', !/confidence/.test(stripped) && /See you then/.test(stripped) && !/confidence/.test(core.houseStyle('Hi.\n{"confidence":0.2,"escalate":true}')), stripped);
 
   check('cache', spend.zarForUsage({ input: 0, output: 0, cacheRead: 1_000_000, cacheCreate: 0 }) === 0.18, 'Haiku 5.5 cache-read price');
-  const stableA = core.staticPrompt({ query: 'boardroom tomorrow', rules: ['Be warm'] });
-  const stableB = core.staticPrompt({ query: 'what is the weather', rules: ['Be warm'] });
-  check('cache-prefix', stableA === stableB && !/Today is|2026-12-14|Knowledge base for this question/.test(stableA), 'stable cached prefix');
+  check('cache-prefix', core.staticPrompt({ query: 'a', rules: ['RULE-A'] }) === core.staticPrompt({ query: 'b', rules: ['RULE-B'] }) && !/RULE-A|Today is|Knowledge base/.test(core.staticPrompt({})), 'stable cached prefix');
   const spendSrc = fs.readFileSync(new URL('../netlify/functions/_astrid_spend.mts', import.meta.url), 'utf8');
   const mig = fs.readFileSync(new URL('../supabase/migrations/20261214140000_astrid_spend_cache_tokens.sql', import.meta.url), 'utf8');
   check('spend-fallback', /6-param failed/.test(spendSrc) && /4-param/.test(spendSrc) && !/drop function/i.test(mig) && /p_cache_read integer/.test(mig), 'additive spend');
