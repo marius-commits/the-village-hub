@@ -339,6 +339,10 @@ test('phase 1 SQL is additive and the WhatsApp change is its own file', () => {
   assert.match(backfill, /status not in \('won', 'lost'\)/);
   const page = fs.readFileSync(path.join(__dirname, '..', 'admin', 'command.html'), 'utf8');
   assert.match(page, /vh-crm-board\.js/);
+  const toml = fs.readFileSync(path.join(__dirname, '..', 'netlify.toml'), 'utf8');
+  const leadsRule = toml.slice(toml.indexOf('from = "/admin/leads"\n'), toml.indexOf('from = "/admin/leads"\n') + 120);
+  assert.match(leadsRule, /to = "\/admin\/command\.html"/);
+  assert.match(leadsRule, /force = true/);
   assert.match(page, /vh-lead-timeline\.js/);
   assert.match(page, /Fraunces/);
 });
