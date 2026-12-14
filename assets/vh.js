@@ -69,7 +69,9 @@
         var u = String(url), isLead = u.indexOf('/.netlify/functions/submit-lead') !== -1, isApp = u.indexOf('/.netlify/functions/complete-application') !== -1;
         if ((isLead || isApp) && opts && opts.method && opts.method.toUpperCase() === 'POST') {
           var body = typeof opts.body === 'string' ? opts.body : '';
-          if (body.indexOf('vh_conv=0') === -1) {
+          /* vh_conv=0 (form body) or "vh_conv":0 (JSON body) opts out: the page fires
+             its own conversion with the exact plan value and reference. */
+          if (!/vh_conv"?\s*[=:]\s*"?0/.test(body)) {
             p.then(function (res) {
               if (!res || !res.ok) return;
               window.VHLeadConversion(body + ' ' + location.pathname);
@@ -80,14 +82,19 @@
       return p;
     };
   }
-  window.VHLeadConversion = function (hint) {
-    var t = decodeURIComponent(String(hint || '')).toLowerCase(), v = 500;
+  window.VHLeadConversion = function (hint, value, transactionId) {
+    var t = '', v = 500;
+    try { t = decodeURIComponent(String(hint || '')).toLowerCase(); } catch (e) { t = String(hint || '').toLowerCase(); }
     if (/apply-virtual-office|virtual pro/.test(t)) v = 1695; else if (/virtual|address/.test(t)) v = 1095;
     else if (/corporate|saturday/.test(t)) v = 5000; else if (/boardroom|meeting/.test(t)) v = 2500;
     else if (/student/.test(t)) v = 795; else if (/office/.test(t)) v = 7500;
     else if (/50% off|your-desk-2027/.test(t)) v = 1500;
     else if (/desk|cowork|founding/.test(t)) v = 1750;
-    try { gtag('event', 'conversion', { 'send_to': 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', 'value': v, 'currency': 'ZAR' }); } catch (e) {}
+    if (typeof hint === 'number' && hint > 0) v = hint;
+    if (Number(value) > 0) v = Number(value);
+    var conv = { 'send_to': 'AW-18265049370/nZtxCMHin7MdEJqSuoVE', 'value': v, 'currency': 'ZAR' };
+    if (transactionId) conv.transaction_id = String(transactionId);
+    try { gtag('event', 'conversion', conv); } catch (e) {}
     try { gtag('event', 'generate_lead', { 'value': v, 'currency': 'ZAR' }); } catch (e) {}
   };
   /* "Booking created" — only for a real desk or boardroom booking / plan sign-up.
@@ -174,7 +181,15 @@
       w.addEventListener('scroll', onS, { passive: true }); onS();
     }
     $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
-    // The floating WhatsApp button and its nudge were retired: Astrid's launcher sits bottom-right instead.
+    if (!$('.vh-wa') && !d.body.hasAttribute('data-no-wa')) {
+      var box = el('div', 'vh-wa');
+      box.innerHTML = '<div class="vh-wa__nudge"><button class="vh-wa__close" aria-label="Dismiss">×</button><b>Need help choosing?</b><br>Christel usually replies within the hour on weekdays.</div>' +
+        '<a class="vh-wa__btn" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '" aria-label="WhatsApp The Village Hub"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.371-.025-.52-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg></a>';
+      d.body.appendChild(box);
+      var dismissed = false; try { dismissed = sessionStorage.getItem('vh-nudge') === '1'; } catch (e) {}
+      if (!dismissed) setTimeout(function () { box.classList.add('is-nudging'); }, 14000);
+      $('.vh-wa__close', box).addEventListener('click', function () { box.classList.remove('is-nudging'); try { sessionStorage.setItem('vh-nudge', '1'); } catch (e) {} });
+    }
     mountHolidayNotice();
     mountPromo();
     footerAccordion();
@@ -299,13 +314,11 @@
   }
 
   /* ---------- 50% off coworking promo banner ----------
-     On until 31 December 2026. Remove this block once the campaign closes. */
+     No end date. Stays up while the 15-desk offer is on the site. */
   function mountPromo() {
-    var PROMO_END  = '2026-12-31T23:59:59+02:00';
     var PROMO_PATH = '/hot-desk-stellenbosch';
     var PROMO_KEY  = 'vh-promo-50-off';
 
-    if (new Date() > new Date(PROMO_END)) return;
     if (location.pathname.indexOf(PROMO_PATH) === 0) return;
     // Never on application flows: the bar sits over their fixed Continue/Submit buttons.
     if (/^\/(apply-|admin)/.test(location.pathname)) return;
@@ -319,7 +332,7 @@
     bar.innerHTML =
       '<div class="vh-promo__in">' +
         '<span class="vh-promo__tag">50% off</span>' +
-        '<span class="vh-promo__txt"><b>50% off coworking for 12 months.</b> Desks from <i>R1&nbsp;500</i>/mo excl. VAT.</span>' +
+        '<span class="vh-promo__txt"><b>50% off coworking for 12 months.</b> Only 15 desks, from <i>R1&nbsp;500</i>/mo excl. VAT.</span>' +
         '<a class="vh-promo__cta" href="' + PROMO_PATH + '">Sign up</a>' +
       '</div>' +
       '<button class="vh-promo__x" aria-label="Dismiss this offer">&times;</button>';
@@ -614,9 +627,9 @@
     o4: { n: 'Village Team Office', p: 'R15 070', u: '/ month, excl VAT · 4 seats · 3-month minimum, then month-to-month', f: ['Dedicated high-speed Wi-Fi', 'Lounge access, meeting room credits', 'Premium coffee service'], cta: ['Enquire about this office', wa("I'm interested in the Village Team Office (4 seater)")] },
     o6: { n: 'Village Executive Office', p: 'R22 630', u: '/ month, excl VAT · 6 seats · 3-month minimum, then month-to-month', f: ['Spacious private suite', 'All utilities and amenities included', 'Dedicated team concierge'], cta: ['Enquire about this office', wa("I'm interested in the Village Executive Office (6 seater)")] },
     big: { n: 'Combined offices', p: 'On quote', u: 'for 7+ people', f: ['Two adjoining offices or an office plus dedicated desks', 'Volume pricing for teams of 3+', 'We map it on the floorplan with you'], cta: ['Talk to Christel', wa('Hi Christel, we are a team of 7+ looking at offices at The Village Hub')] },
-    va: { n: 'Village Address', p: 'R595', u: '/ month excl. VAT', f: ['Nooitgedacht Village business address', 'Mail and parcels, same-day WhatsApp photo', '1 hot desk day a month, directory listing'], cta: ['Apply for Village Address', '/virtual-office-stellenbosch#apply'] },
-    vv: { n: 'Village Virtual', p: 'R1 095', u: '/ month excl. VAT', f: ['Everything in Village Address', 'Local phone number forwarded to your mobile', '2 desk days, 1 boardroom hour, mail forwarding'], cta: ['Apply for Village Virtual', '/virtual-office-stellenbosch#apply'] },
-    vp: { n: 'Village Virtual Pro', p: 'R1 695', u: '/ month excl. VAT', f: ['Everything in Village Virtual', 'Registered CIPC / SARS address included', '3 desk days, 2 boardroom hours, 10% off offices and events'], cta: ['Apply for Virtual Pro', '/virtual-office-stellenbosch#apply'] },
+    va: { n: 'Village Address', p: 'R595', u: '/ month excl. VAT', f: ['Nooitgedacht Village business address', 'Mail and parcels, same-day WhatsApp photo', '1 hot desk day a month, directory listing'], cta: ['Apply for Village Address', '/apply-virtual-office?plan=address'] },
+    vv: { n: 'Village Virtual', p: 'R1 095', u: '/ month excl. VAT', f: ['Everything in Village Address', 'Local phone number forwarded to your mobile', '2 desk days, 1 boardroom hour, mail forwarding'], cta: ['Apply for Village Virtual', '/apply-virtual-office?plan=virtual'] },
+    vp: { n: 'Village Virtual Pro', p: 'R1 695', u: '/ month excl. VAT', f: ['Everything in Village Virtual', 'Registered CIPC / SARS address included', '3 desk days, 2 boardroom hours, 10% off offices and events'], cta: ['Apply for Virtual Pro', '/apply-virtual-office?plan=pro'] },
     exam: { n: 'Exam Pass 2026', p: 'R795', u: 'once-off · 26 Oct to 5 Dec', f: ['Unlimited 24/7 study access, whole season', 'R19,39 a day, coffee included', 'Only 20 passes. Student card required'], cta: ['WhatsApp to grab yours', wa("Hi Christel, I'd like the Exam Pass at The Village Hub")] },
     owl: { n: 'Night Owl', p: 'R495', u: '/ month incl. VAT', f: ['Unlimited weekdays 17:00 to 08:00', 'All day weekends and public holidays', 'Wi-Fi, power, coffee, quiet zone'], cta: ['Apply for Night Owl', '/student-study-space-stellenbosch#plans'] },
     s5: { n: 'Student 5-Day', p: 'R350', u: '/ month incl. VAT', f: ['5 study days a month, any day', '24 hours from check-in', 'R70 a day, coffee included'], cta: ['Apply for 5-Day', '/student-study-space-stellenbosch#plans'] },
@@ -709,7 +722,7 @@
         }
         if (state.who === 'vo') {
           if (state.vo === 'va') return ['va', 'vv', 'Address, mail handling with same-day WhatsApp photos and one desk day. Everything a home-based business needs to look established.'];
-          if (state.vo === 'vv') return ['vv', 'vp', 'The local number forwarded to your mobile plus two desk days and a boardroom hour is where most clients land.'];
+          if (state.vo === 'vv') return ['vv', 'vp', 'The local number forwarded to your mobile plus two desk days and a boardroom hour is the best balance for most businesses.'];
           return ['vp', 'vv', 'Pro includes the registered CIPC and SARS address. On Address and Virtual it is a R250/month excl. VAT add-on with a 3-month minimum. Pro also adds three desk days and two boardroom hours.'];
         }
         if (state.who === 'stu') {
@@ -814,8 +827,83 @@
       } catch (err) {}
     }
 
-    // The floating "Need help? WhatsApp us" pill was retired: Astrid is the first point of contact.
-    // Inline help links next to form errors still use placeIn().
+    var box = el('div', 'vh-help');
+    box.id = 'vh-help';
+    box.innerHTML =
+      '<div class="vh-help__pop" id="vh-help-pop" hidden>' +
+        '<p class="vh-help__pop-k">Call or email</p>' +
+        '<a data-vh-help-call href="tel:+27632603513">Call +27 63 260 3513</a>' +
+        '<a data-vh-help-mail href="mailto:hello@villagehub.co.za">hello@villagehub.co.za</a>' +
+      '</div>' +
+      '<a class="vh-help__wa" href="' + wa(message()) + '" target="_blank" rel="noopener">Need help? WhatsApp us</a>' +
+      '<button type="button" class="vh-help__more" aria-expanded="false" aria-controls="vh-help-pop">Call or email</button>';
+    d.body.appendChild(box);
+
+    var pop = $('#vh-help-pop', box);
+    var link = $('.vh-help__wa', box);
+    var more = $('.vh-help__more', box);
+
+    function refresh() { link.href = wa(message()); }
+    function baseBottom() {
+      var gap = 12;
+      var promo = $('.vh-promo');
+      if (promo && d.body.classList.contains('vh-promo-on') && promo.classList.contains('is-in')) {
+        var pr = promo.getBoundingClientRect();
+        if (pr.height > 20 && pr.top < w.innerHeight) gap = Math.round(Math.min(pr.height, w.innerHeight * 0.45) + 12);
+      }
+      return gap;
+    }
+    function place() {
+      var bottom = baseBottom();
+      box.style.bottom = bottom + 'px';
+      var wr = box.getBoundingClientRect();
+      var blocks = $$('#send, #next, #de-submit, input, textarea, select, label').filter(function (el) {
+        if (!el || el.closest('#vh-help') || el.hidden || !el.offsetParent) return false;
+        if (el.tagName === 'INPUT' && /hidden|radio|checkbox/i.test(el.type || '')) return false;
+        return true;
+      });
+      blocks.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.width < 1 || r.bottom < 0 || r.top > w.innerHeight) return;
+        var clear = r.right < wr.left - 4 || r.left > wr.right + 4 || r.bottom < wr.top - 4 || r.top > wr.bottom + 4;
+        if (clear) return;
+        var needed = Math.round(w.innerHeight - r.top + 12);
+        if (needed > bottom) bottom = needed;
+      });
+      var max = Math.max(baseBottom(), w.innerHeight - box.offsetHeight - 80);
+      if (bottom > max) bottom = baseBottom();
+      box.style.bottom = bottom + 'px';
+    }
+    function setOpen(open) {
+      pop.hidden = !open;
+      more.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    more.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(pop.hidden);
+    });
+    link.addEventListener('click', function () { refresh(); track('whatsapp', 'float'); });
+    $('[data-vh-help-call]', box).addEventListener('click', function () { track('call', 'popover'); });
+    $('[data-vh-help-mail]', box).addEventListener('click', function () { track('email', 'popover'); });
+    d.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+
+    refresh();
+    // Lift the help chip with a transform when the enquiry form or plan finder is on screen.
+    // No scroll listener and no per-frame layout reads.
+    if ('IntersectionObserver' in w) {
+      var targets = $$('#interest form, #finder .pf, #app, #bk, #desk-enquiry, #stay-work-form');
+      if (targets.length) {
+        var ioHelp = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            en.target.setAttribute('data-vh-help-hit', en.isIntersecting ? '1' : '0');
+          });
+          var lift = targets.some(function (node) { return node.getAttribute('data-vh-help-hit') === '1'; });
+          box.classList.toggle('vh-help--lift', lift);
+        }, { rootMargin: '0px 0px -55% 0px' });
+        targets.forEach(function (node) { ioHelp.observe(node); });
+      }
+    }
 
     function placeIn(target) {
       if (!target) return;

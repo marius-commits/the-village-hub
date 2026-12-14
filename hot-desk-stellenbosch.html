@@ -78,7 +78,7 @@
     "@type": "FAQPage",
     "mainEntity": [
       {"@type": "Question", "name": "How much does it cost to hire a desk in Stellenbosch?",
-       "acceptedAnswer": {"@type": "Answer", "text": "At The Village Hub a hot desk is R60 an hour, R150 for a half day or R250 for a full day, excluding VAT. Monthly plans are R1,000 for 5 desk days, R1,600 for 10 desk days, R3,000 for unlimited access to any desk and R3,500 for a dedicated desk. New members who sign up by 31 December 2026 get 30% off the 5-day and 10-day plans and 50% off the two monthly desks for 12 months, with no minimum commitment."}},
+       "acceptedAnswer": {"@type": "Answer", "text": "At The Village Hub a hot desk is R60 an hour, R150 for a half day or R250 for a full day, excluding VAT. Monthly plans are R1,000 for 5 desk days, R1,600 for 10 desk days, R3,000 for unlimited access to any desk and R3,500 for a dedicated desk. New members get 30% off the 5-day and 10-day plans and 50% off the two monthly desks for 12 months, month to month, with no minimum commitment. Only 15 desks at this price."}},
       {"@type": "Question", "name": "Can I hire a desk for just one day in Stellenbosch?",
        "acceptedAnswer": {"@type": "Answer", "text": "Yes. Book a full day for R250 or a half day for R150, excluding VAT, on this page. You see what is free, choose your day and give your details. We hold the desk and email your invoice, and paying it confirms the booking. No membership needed."}},
       {"@type": "Question", "name": "What is included with a hot desk at The Village Hub?",
@@ -109,7 +109,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=12">
+  <link rel="stylesheet" href="/assets/vh.css?v=10">
   <style>
     html, body { overflow-x: hidden; max-width: 100vw; }
     body{ background:var(--vh-linen); }
@@ -142,6 +142,7 @@
     .opt:has(input:checked){ border-color:var(--vh-bark); background:#fbf6ee; }
     .opt input{ margin-top:3px; accent-color:#6B4423; flex:none; }
     .note{ border-left:3px solid var(--vh-gold); background:#fff; border-radius:8px; padding:.8rem 1rem; font-size:14px; color:#4a3f33; }
+    .vh-wa{ display:none !important; }
     .hp{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
     [hidden]{ display:none !important; }
     article p{ line-height:1.8; }
@@ -164,7 +165,6 @@
     gtag('js', new Date());
     gtag('config', 'AW-18265049370');
   </script>
-  <script src="/assets/vh-holidays.js?v=1"></script>
 </head>
 <body class="vh-page font-sans antialiased">
 
@@ -176,7 +176,7 @@
     <div class="text-center lg:text-left">
       <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">Stellenbosch &middot; Nooitgedacht Village</p>
       <h1 class="mt-3 text-3xl md:text-5xl text-gray-900">Hot desks in Stellenbosch: book by the hour, day or month</h1>
-      <p class="mt-4 text-lg text-gray-700">See what is free and book your desk here in two minutes. <strong>R60 an hour</strong>, <strong>R150 a half day</strong>, <strong>R250 a full day</strong>, or a monthly desk at up to <strong>50% off</strong>. Fibre Wi-Fi, free parking and coffee included.</p>
+      <p class="mt-4 text-lg text-gray-700">See what is free and book your desk here in two minutes. <strong>R60 an hour</strong>, <strong>R150 a half day</strong>, <strong>R250 a full day</strong>, or a monthly desk at up to <strong>50% off</strong> (only 15 desks at this price). Fibre Wi-Fi, free parking and coffee included.</p>
       <div class="mt-6 flex flex-wrap justify-center lg:justify-start gap-3">
         <a href="#book" class="btn btn-sage">Book a desk</a>
         <a href="#stay-work" class="btn btn-outline-sage">Stay &amp; work</a>
@@ -218,8 +218,8 @@
         </label>
       </div>
 
-      <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 mt-6 mb-2">Monthly plans &middot; offer for new members until 31 December 2026, held for 12 months</p>
-      <p class="text-xs text-gray-600 mb-2">The 50% and 30% offer is limited to 12 spots for new members. Sign up by 31 December 2026.</p>
+      <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 mt-6 mb-2">Monthly plans &middot; offer price held for 12 months, month to month</p>
+      <p class="text-xs text-gray-600 mb-2">Only 15 desks at this price. New members, no sign-up deadline.</p>
       <div class="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Monthly plans">
         <label class="plan block p-4" data-choice="Village Wanderer"><input type="radio" name="choice" value="Village Wanderer">
           <span class="badge" style="background:#8A9A5B">30% off</span>
@@ -447,7 +447,7 @@
         <tr><td>Dedicated desk</td><td><strong>R1,750</strong> <s>R3,500</s></td><td>Leave your monitor, own your spot</td></tr>
       </tbody>
     </table>
-    <p>Monthly offer prices are for new members who sign up by 31 December 2026 and hold for 12 months, with no minimum commitment. See everything on the <a class="text-[#6F7A45] underline" href="/pricing">pricing page</a>.</p>
+    <p>Monthly offer prices are for new members, held for 12 months, month to month, with no minimum commitment. Only 15 desks at this price. See everything on the <a class="text-[#6F7A45] underline" href="/pricing">pricing page</a>.</p>
 
     <h2 class="text-3xl text-gray-900 mt-12 mb-4">What you get with your desk</h2>
     <ul class="list-disc pl-6 space-y-2">
@@ -463,7 +463,7 @@
       <p class="text-xs font-semibold text-[#8A9A5B] uppercase tracking-wider">The Village Stay</p>
       <h2 class="text-3xl text-gray-900 mt-2 mb-3">Work and stay Stellenbosch: a desk and a suite</h2>
       <p class="text-lg text-gray-800"><strong>Staying over? Book accommodation with us and get 20% off your desk.</strong> The Village Stay’s five boutique suites are in The Foundry, the same building as the desks, on the Nooitgedacht Village estate.</p>
-      <p class="mt-3 text-sm text-gray-600">These stays are booked directly with us — not on the online desk form. Enquire below, see all packages on the <a class="text-[#6F7A45] underline" href="/accommodation#packages">Stay packages</a> page, book a <a class="text-[#6F7A45] underline" href="/boardroom-hire-stellenbosch#stay-work">boardroom with accommodation</a> (Meet &amp; Stay), or email <a class="text-[#6F7A45] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+      <p class="mt-3 text-sm text-gray-600">These stays are booked directly with us, not on the online desk form. Enquire below, see all packages on the <a class="text-[#6F7A45] underline" href="/accommodation#packages">Stay packages</a> page, book a <a class="text-[#6F7A45] underline" href="/boardroom-hire-stellenbosch#stay-work">boardroom with accommodation</a> (Meet &amp; Stay), or email <a class="text-[#6F7A45] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
 
       <div class="grid sm:grid-cols-2 gap-4 mt-8">
         <article class="rounded-2xl border border-[#E8D9C5] bg-[#FAF8F6] p-5">
@@ -537,7 +537,7 @@
           <p id="sw-error" class="mt-3 text-sm text-red-700" hidden>Something went wrong. Please try again, or email <a class="underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
         </form>
         <div id="sw-thanks" hidden>
-          <p class="mt-4 p-4 bg-white border border-[#8A9A5B] rounded-md text-gray-800"><strong>Thank you — we’ve received your enquiry.</strong> We’ll be in touch shortly from <a class="text-[#6F7A45] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
+          <p class="mt-4 p-4 bg-white border border-[#8A9A5B] rounded-md text-gray-800"><strong>Thank you. We’ve received your enquiry.</strong> We’ll be in touch shortly from <a class="text-[#6F7A45] underline" href="mailto:stay@villagehub.co.za">stay@villagehub.co.za</a>.</p>
         </div>
       </div>
     </section>
@@ -617,11 +617,9 @@
 
   function weekdays(n){
     var out = []; var d = sast(new Date()); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5 && !holiday(iso(d))) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
+    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
     return out;
   }
-  // SA public holidays: the floor is closed, like a weekend (assets/vh-holidays.js).
-  function holiday(d){ try{ return window.VHHolidays ? window.VHHolidays.name(d) : null; }catch(e){ return null; } }
   function isLimitedServiceDate(d){ return d >= '2026-12-19' && d <= '2027-01-03'; }
 
   // ---- step 1 ----
@@ -707,9 +705,7 @@
     if(c === 'day'){
       var limited = isLimitedServiceDate(v.date) ? ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za to open the door once your booking is confirmed.' : '';
       if(v.bookable_online === false){
-        $('#dayNote').innerHTML = holiday(v.date)
-          ? '<strong>' + longDay(v.date) + ' is a public holiday (' + holiday(v.date) + ') and the floor is closed.</strong> Please choose another weekday.'
-          : '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
+        $('#dayNote').innerHTML = '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
       } else {
         $('#dayNote').innerHTML = v.day.free
           ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> Come any time the front desk is open, 08:00 to 17:00.' + limited
@@ -767,7 +763,7 @@
   var MAX_GATE = 60;
   function gate(){ var el = form.querySelector('input[name="gate"]:checked'); return el ? el.value : null; }
   function gateCodes(){ if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
-  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. We will contact you with ' + (n === 1 ? 'it' : 'them') + ' before your visit.' : ''; }
+  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. Your gate access ' + (n === 1 ? 'code comes' : 'codes come') + ' with your booking confirmation by email and WhatsApp.' : ''; }
   $$('input[name="gate"]').forEach(function(r){ r.addEventListener('change', function(){ $('#err-gate').style.display = 'none'; $('#gateCount').hidden = gate() !== 'yes'; }); });
   $('#gate_codes').addEventListener('input', function(){ clearErr($('#gate_codes')); });
 
@@ -908,9 +904,6 @@
   var asked = (q.get('plan') || q.get('option') || '').toLowerCase();
   var fromLink = ALIASES[asked] || Object.keys(PLANS).filter(function(k){ return k.toLowerCase() === asked; })[0];
   if(fromLink){ choose(fromLink); }
-  // ?plan=day&date=YYYY-MM-DD (Astrid's booking link) opens that exact day.
-  var askedDate = q.get('date');
-  if(fromLink && DAY[fromLink] && /^\d{4}-\d{2}-\d{2}$/.test(askedDate || '')){ try{ if(weekdays(12).indexOf(askedDate) >= 0) pickDate(askedDate); }catch(e){} }
   else if(draft && (PLANS[draft.choice] || DAY[draft.choice])){ choose(draft.choice); }
   else summary();
   if(fromLink && location.hash !== '#book'){ try{ $('#book').scrollIntoView(); }catch(e){} }
