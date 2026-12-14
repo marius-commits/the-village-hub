@@ -53,11 +53,18 @@ function clockIn(text) {
     if (h) return pad(h === 1 ? 12 : h - 1) + ':45';
   }
   m = t.match(/\b(?:quarter past|kwart oor) ([a-z]+|\d{1,2})\b/);
-  if (m) { const h = wordHour(m[1]); if (h) return pad(h) + ':15'; }
+  if (m) {
+    const h = wordHour(m[1]);
+    if (h) return pad(h >= 1 && h <= 7 ? h + 12 : h) + ':15';
+  }
   m = t.match(/\bhalf (?!past\b)([a-z]+|\d{1,2})\b/);
   if (m) {
     const h = wordHour(m[1]);
-    if (h) return pad(h === 1 ? 12 : h - 1) + ':30';
+    if (h) {
+      let hour = h === 1 ? 12 : h - 1;
+      if (hour >= 1 && hour <= 7) hour += 12;
+      return pad(hour) + ':30';
+    }
   }
   m = t.match(/\b([01]?\d|2[0-3])\s*h\s*([0-5]\d)\b/);
   if (m) return pad(m[1]) + ':' + m[2];
@@ -207,6 +214,12 @@ function grab(draft, text, now) {
 function applyChange(draft, text, now) {
   const t = String(text || '').trim();
   const h = hoursIn(t);
+  if (draft.kind === 'desk' && /\b(?:half day|halwe dag)\b/i.test(t)) {
+    draft.product = 'half';
+    draft.duration_minutes = '';
+    if (/morning|oggend/i.test(t)) draft.half = 'morning';
+    else if (/afternoon|middag/i.test(t)) draft.half = 'afternoon';
+  }
   if (draft.kind === 'desk' && /\b(?:full day|hele dag|day pass|dagpas)\b/i.test(t)) {
     draft.product = 'day';
     draft.half = '';
@@ -401,9 +414,10 @@ function quoteReply(draft, lang) {
   draft.quoted = true;
   draft.summaryShown = false;
   draft.confirmed = false;
+  const named = draft.first_name ? draft.first_name + ', ' : '';
   const reply = af
-    ? `Dit het 'n kwotasie van die span nodig (${why}).${reach ? ' Ek gee vir hulle ' + reach + '.' : ''}`
-    : `This one needs a quote from the team (${why}).${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
+    ? `${named}${named ? 'dit' : 'Dit'} het 'n kwotasie van die span nodig (${why}).${reach ? ' Ek gee vir hulle ' + reach + '.' : ''}`
+    : `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}).${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
   return { reply, draft, escalate: true, quote: true };
 }
 
@@ -493,7 +507,13 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const lang = draft.lang || opts.lang || 'en';
   if (/^(?:never mind|nevermind|forget it|forget that|cancel|stop that|los dit|vergeet dit|kanselleer)\b/i.test(trimmed)) {
     const left = lang === 'af' ? 'Geen probleem. Ek los die bespreking.' : 'No problem. I have left that booking.';
-    if (/\b(opening hours|openingstye|openingstyd|what time (?:do you|are you) open|julle ure|oop ure|wanneer is julle oop)\b/i.test(trimmed)) {
+    if (/\b(waar is julle|waar is die|julle adres|street address)\b/i.test(trimmed)) {
+      const where = lang === 'af'
+        ? 'Ons is op die 1ste vloer, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600.'
+        : 'We are on the 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600.';
+      return { reply: left + '\n\n' + where, draft: null, abandoned: true, lang };
+    }
+    if (/\b(opening hours|openingstye|openingstyd|what time (?:do you|are you) open|julle ure|oop ure|tot hoe laat|wanneer is julle oop)\b/i.test(trimmed)) {
       const hours = lang === 'af'
         ? 'Die ontvangs is Maandag tot Vrydag oop, 08:00-17:00. Raadsale kan 07:00-20:00 bespreek word.'
         : 'The front desk is open Monday to Friday, 08:00-17:00. Boardrooms can be booked from 07:00 to 20:00.';

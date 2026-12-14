@@ -312,8 +312,12 @@ async function boardroomBlock(date, now, io, want, lang = 'en') {
   const result = await BA.busy(day, io.boardroom());
   const view = BA.dayView(day, result, now);
   await addOffice14(view, day, io.boardroom());
-  if (!view.bookable_online) return { product: 'boardroom', date, live: result.live, text: lines.join('\n'), actions: [] };
   const link = `${SITE}/book-boardroom?date=${day}`;
+  if (!result.live) {
+    lines.push(af ? `Ek kon nie die raadsaalkalender vir ${dayTextIn(day, lang)} lees nie. Bespreek self:\n${link}` : `I could not read the boardroom calendar for ${dayText(day)}. Book yourself here:\n${link}`);
+    return { product: 'boardroom', date: day, live: false, text: lines.join('\n'), actions: [{ label: af ? 'Sien raadsaaltye' : 'See boardroom times', url: link }] };
+  }
+  if (!view.bookable_online) return { product: 'boardroom', date, live: result.live, text: lines.join('\n'), actions: [] };
   lines.push(af
     ? `Raadsale op ${dayTextIn(day, lang)} (${result.live ? 'regstreeks uit die besprekingskalender' : 'kalender nie bereikbaar nie, kyk die skakel'}):`
     : `Boardrooms on ${dayText(day)} (${result.live ? 'live from the booking calendar' : 'calendar not reachable, check the link'}):`);
@@ -359,8 +363,12 @@ async function deskBlock(date, now, io, lang = 'en') {
   }
   const result = await DA.busy(day, io.desk());
   const view = DA.dayView(day, result, now);
-  if (!view.bookable_online) return { product: 'desk', date, live: result.live, text: lines.concat(closedLine(day, lang)).join('\n'), actions: [] };
   const link = `${SITE}/hot-desk-stellenbosch?plan=day&date=${day}#book`;
+  if (!result.live) {
+    lines.push(af ? `Ek kon nie die lessenaarkalender vir ${dayTextIn(day, lang)} lees nie. Bespreek self:\n${link}` : `I could not read the desk calendar for ${dayText(day)}. Book yourself here:\n${link}`);
+    return { product: 'desk', date: day, live: false, text: lines.join('\n'), actions: [{ label: af ? 'Sien lessenaartye' : 'See desk times', url: link }] };
+  }
+  if (!view.bookable_online) return { product: 'desk', date, live: result.live, text: lines.concat(closedLine(day, lang)).join('\n'), actions: [] };
   const halves = view.half.options.filter(o => o.free).map(o => o.label);
   if (af) {
     lines.push(`Warm lessenaars op ${dayTextIn(day, lang)} (${result.live ? 'regstreeks uit die besprekingskalender' : 'kalender nie bereikbaar nie, kyk die skakel'}):`);
