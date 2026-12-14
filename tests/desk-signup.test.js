@@ -95,17 +95,22 @@ test('the ladder holds: more access always costs more', () => {
   assert.ok(price('Village Local') < price('Village Resident'));
 });
 
-test('the offer ends at midnight South African time on 31 December 2027', () => {
-  assert.equal(D.offer('Village Local', new Date('2026-12-31T22:00:00Z')).price, 1500); // 1 Jan 2027: still on
-  assert.equal(D.offer('Village Local', new Date('2027-12-31T21:59:00Z')).price, 1500); // 23:59 SAST
-  assert.equal(D.offer('Village Local', new Date('2027-12-31T22:00:00Z')).price, 3000); // 00:00 SAST, 1 Jan 2028
-  assert.equal(D.offer('Village Local', new Date('2027-12-31T22:00:00Z')).code, null);
+test('the offer has no end date', () => {
+  assert.equal(D.OFFER_ENDS, null);
+  assert.equal(D.offerOpen(new Date('2026-12-31T22:00:00Z')), true); // 00:00 SAST, 1 Jan
+  assert.equal(D.offer('Village Local', new Date('2026-12-31T22:00:00Z')).price, 1500);
+  assert.equal(D.offer('Village Local', new Date('2027-06-01T08:00:00Z')).price, 1500);
+  assert.equal(D.offer('Village Local', new Date('2027-06-01T08:00:00Z')).percentOff, 50);
+  assert.equal(D.offer('Village Local', new Date('2028-01-01T08:00:00Z')).price, 1500);
 });
 
 test('staff are told which coupon to apply, never a promo code', () => {
-  assert.match(D.offer('Village Local', NOW).couponTitle, /^Desks 50% off/);
-  assert.match(D.offer('Village Wanderer', NOW).couponTitle, /^Desk passes 30% off/);
-  assert.equal(D.offer('Village Local', new Date('2027-12-31T22:00:00Z')).couponTitle, null);
+  const local = D.offer('Village Local', NOW);
+  const pass = D.offer('Village Wanderer', NOW);
+  assert.match(local.couponTitle, /^Desks 50% off/);
+  assert.match(pass.couponTitle, /^Desk passes 30% off/);
+  assert.doesNotMatch(local.couponTitle + pass.couponTitle, /DESK50|PASS30|31 Dec/);
+  assert.match(D.offer('Village Local', new Date('2028-06-01T08:00:00Z')).couponTitle, /^Desks 50% off/);
 });
 
 test('money is written the way the site writes it', () => {
@@ -339,9 +344,13 @@ test('with the automation off nothing is sent to Spacebring', async () => {
 
 
 test('the fifteenth offer sign-up is accepted and the sixteenth is refused', async () => {
-  const fifteen = Array.from({ length: 15 }, (_, i) => ({ id: 'a' + i, plan: i < 8 ? 'Village Local' : 'Village Wanderer', status: 'approved' }));
-  assert.equal(D.spotsTaken(fifteen), 15);
+  const fourteen = Array.from({ length: 14 }, (_, i) => ({ id: 'a' + i, plan: i < 7 ? 'Village Local' : 'Village Wanderer', status: 'approved' }));
+  assert.equal(D.spotsTaken(fourteen), 14);
   assert.equal(D.spotsLeft(14), 1);
+  const open = io({ spots: fourteen });
+  const ok = await S.run(good({ plan: 'Village Visitor', email: 'fifteenth@example.co.za' }), open.api);
+  assert.equal(ok.status, 200);
+  const fifteen = Array.from({ length: 15 }, (_, i) => ({ id: 'b' + i, plan: 'Village Local', status: 'approved' }));
   assert.equal(D.spotsLeft(15), 0);
   const declined = fifteen.slice(0, 14).concat([{ id: 'x', plan: 'Village Local', status: 'declined' }]);
   assert.equal(D.spotsTaken(declined), 14);

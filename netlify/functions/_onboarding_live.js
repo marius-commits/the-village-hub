@@ -18,7 +18,7 @@ function deps() {
     sb: SB,
     now: () => new Date(),
     // The offer a desk member signed up on is fixed at the moment they signed
-    // up, so a sign-up on 31 December still gets its discount on 2 January.
+    // up, so a later change to the public price does not change their discount.
     couponRef: (app) => {
       if (app.type !== 'desk') return null;
       const o = D.offer(app.plan, new Date(app.created_at || Date.now()));
