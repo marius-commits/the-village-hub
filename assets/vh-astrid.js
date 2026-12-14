@@ -98,6 +98,7 @@
     '<div class="vh-astrid__chips" role="group" aria-label="Quick questions">' +
     CHIPS.map(function (c, i) { return '<button type="button" data-chip="' + i + '">' + c.label + '</button>'; }).join('') + '</div>' +
     '<form class="vh-astrid__form"><input name="q" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Ask anything, in English or Afrikaans…" aria-label="Message Astrid"><button type="submit">Send</button></form>' +
+    '<label class="vh-astrid__note" style="cursor:pointer">Upload CIPC, ID or proof of address <input id="vh-astrid-file" type="file" accept=".pdf,image/*" hidden></label>' +
     '<p class="vh-astrid__note">AI assistant. Our team sees every chat and steps in when needed.</p></section>';
   d.body.appendChild(root);
 
@@ -111,6 +112,15 @@
   var busy = false;
   var history = [];
 
+  function savedDraft() {
+    try { return JSON.parse(localStorage.getItem('vh-astrid-draft') || 'null'); } catch (e) { return null; }
+  }
+  function saveDraft(value) {
+    try {
+      if (value) localStorage.setItem('vh-astrid-draft', JSON.stringify(value));
+      else localStorage.removeItem('vh-astrid-draft');
+    } catch (e) {}
+  }
   function sessionRef() {
     var key = 'vh-astrid-ref';
     try {
@@ -270,7 +280,7 @@
       var res = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
-        body: JSON.stringify({ channel: 'web', external_ref: sessionRef(), message: text, page_url: location.href, stream: true, contact: {}, intro_shown: true })
+        body: JSON.stringify({ channel: 'web', external_ref: sessionRef(), message: text, page_url: location.href, stream: true, contact: {}, intro_shown: true, draft: savedDraft() })
       });
       if (!res.ok) { typing(false); fail(); return; }
       var type = res.headers.get('content-type') || '';
@@ -308,6 +318,7 @@
           if (ev === 'done' && payload.reply) {
             typing(false);
             if (!bubble) bubble = addMsg('bot', '');
+            if (payload.draft) saveDraft(payload.draft); else saveDraft(null);
             finalText = payload.reply;
             finalActions = payload.actions;
             paint(bubble, payload.reply);
@@ -328,6 +339,13 @@
   }
 
   form.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
+  var file = root.querySelector('#vh-astrid-file');
+  if (file) file.addEventListener('change', function () {
+    var f = file.files && file.files[0];
+    if (!f) return;
+    send('Uploaded document: ' + f.name + ' (' + (f.type || 'file') + ', ' + f.size + ' bytes)');
+    file.value = '';
+  });
   root.querySelectorAll('[data-chip]').forEach(function (chip) {
     chip.addEventListener('click', function () {
       var c = CHIPS[Number(chip.getAttribute('data-chip'))];

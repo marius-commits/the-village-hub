@@ -40,7 +40,8 @@ export async function maybeAstridStaffTest(
     const { data: member } = await sb.from("wa_team_members").select("name, wa_id").eq("wa_id", from).eq("active", true).maybeSingle();
     const allow: string[] = Array.isArray(cfg.allow_names) ? cfg.allow_names : [];
     if (!member || !allow.includes(String(member.name))) {
-      if (!member && cfg.client_suggest === true) return clientSuggestInBackground(sb, cfg, msg, inbound);
+      // Client drafts stay on unless Marius sets client_suggest to false. Christel reviews them in the Astrid tab.
+      if (!member && cfg.client_suggest !== false) return clientSuggestInBackground(sb, cfg, msg, inbound);
       return null;   // not allowlisted staff -> unchanged
     }
 

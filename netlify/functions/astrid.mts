@@ -70,6 +70,25 @@ function clientKey(req: Request, context: FnContext | undefined, externalRef: st
   return clip(ip, 80) + "|" + clip(externalRef, 80);
 }
 
+async function limited(key: string): Promise<boolean> {
+  if (rateLimited(key)) return true;
+  try {
+    const { default: L } = await import("./_lib.js");
+    if (!L.configured()) return false;
+    const hour = new Date().toISOString().slice(0, 13);
+    const bucket = encodeURIComponent(key.slice(0, 60) + ":" + hour);
+    const rows = await L.selectRows("astrid_rate_hits", `bucket=eq.${bucket}&select=hits&limit=1`);
+    const count = rows && rows[0] ? Number(rows[0].hits) : 0;
+    if (count >= WINDOW_LIMIT) return true;
+    await L.sb("/rest/v1/astrid_rate_hits?on_conflict=bucket", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ bucket: decodeURIComponent(bucket), hits: count + 1, window_start: new Date().toISOString() }),
+    });
+  } catch { /* memory limit above still applies */ }
+  return false;
+}
+
 export function rateLimited(key: string, now = Date.now()): boolean {
   const recent = (hits.get(key) || []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= WINDOW_LIMIT) { hits.set(key, recent); return true; }
@@ -101,6 +120,8 @@ type InBody = {
   stream?: boolean;
   delivery?: string;
   source_ref?: string;
+  intro_shown?: boolean;
+  draft?: Record<string, unknown> | null;
 };
 
 function publicTurn(turn: Turn, extra: Record<string, unknown> = {}) {
@@ -141,8 +162,9 @@ export default async function handler(req: Request, context?: FnContext): Promis
 
   const secret = logSecret();
   const trusted = Boolean(secret) && safeEqual(req.headers.get("x-astrid-secret") || "", secret);
+  if (channel === "web" && !origin) return json(403, { error: "Origin required" }, null);
   if (channel !== "web" && !trusted) return json(401, { error: "Unauthorised" }, origin);
-  if (rateLimited(clientKey(req, context, externalRef))) return json(429, { error: "Too many messages. Please try again shortly." }, origin);
+  if (await limited(clientKey(req, context, externalRef))) return json(429, { error: "Too many messages. Please try again shortly." }, origin);
   if (channel === "email" && body.subject) message = clip("Subject: " + body.subject, 200) + "\n\n" + message;
 
   // The website can never claim to be a test, a member, or ask for a delivery mode.
@@ -166,6 +188,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
     adminBase: adminBaseOf(req.url),
     sourceRef: trusted ? clip(body.source_ref, 200) : "",
     alertOnTest: trusted && body.alert_on_test === true,
+    draft: body.draft && typeof body.draft === "object" ? body.draft : null,
   };
 
   const wantStream = channel === "web" && (body.stream === true || (req.headers.get("accept") || "").includes("text/event-stream"));
@@ -175,6 +198,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
     catch { const turn = fallbackAnswer(message); return json(200, publicTurn(turn), origin); }
     return json(200, publicTurn(result.turn, {
       conversation_id: result.conversationId,
+      draft: result.bookingDraft || null,
       ...(trusted ? { latency_ms: result.latencyMs, lead_action: result.logged && result.logged.lead_action, person_kind: result.logged && result.logged.person_kind } : {}),
     }), origin);
   }
@@ -202,7 +226,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
           sent = end;
           if (cut >= 0) stopped = true;
         }, { deferLog: true });
-        send("done", publicTurn(result.turn));
+        send("done", publicTurn(result.turn, { draft: result.bookingDraft || null }));
         await result.log();
       } catch {
         send("done", publicTurn(fallbackAnswer(message)));

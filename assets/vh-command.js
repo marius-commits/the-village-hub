@@ -752,9 +752,9 @@
     });
     html += '</div>';
     if (d.test_mode) html += '<div class="card"><h3>WhatsApp test mode</h3><p class="small">' + (d.test_mode.enabled ? 'On' : 'Off') + '. Staff (' + esc((d.test_mode.allow_names || []).join(', ')) +
-      ') who text the Hub line starting with "astrid" get Astrid\'s reply. Client drafts: ' + (d.test_mode.client_suggest ? 'on' : 'off') + '.</p></div>';
+      ') who text the Hub line starting with "astrid" get Astrid\'s reply. Client drafts stay ' + (d.test_mode.client_suggest === false ? 'off' : 'on') + '. Christel reviews every WhatsApp draft in this inbox before anything is sent.</p></div>';
     var es = d.email_sync || {};
-    html += '<div class="card"><h3>hello@ email</h3><p class="small">Sync: <strong>' + esc(es.mode || 'off') + '</strong>' + (es.last_run ? ' · last run ' + esc(fmt(es.last_run)) : '') + '</p>' +
+    html += '<div class="card"><h3>hello@ email</h3><p class="small">Read-only suggest mode. Astrid drafts a reply for staff and never sends email. Sync: <strong>' + esc(es.mode || 'off') + '</strong>' + (es.last_run ? ' · last run ' + esc(fmt(es.last_run)) : '') + '</p>' +
       (es.last_summary ? '<p class="small muted">' + esc(JSON.stringify(es.last_summary)) + '</p>' : '') +
       (es.mode !== 'off' ? '<button class="btn btn-sage" type="button" id="asSync">Sync hello@ now</button>' : '<p class="small muted">Turned off on this deploy (HELLO_MAIL_SYNC).</p>') + '</div>';
     if ((d.mode_log || []).length) html += '<p class="small muted">Changes: ' + d.mode_log.slice(-5).reverse().map(function (x) { return esc(x.channel + ' ' + (x.from || '-') + ' → ' + x.to + ' by ' + x.by + ', ' + fmt(x.at)); }).join('; ') + '</p>';

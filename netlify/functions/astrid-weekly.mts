@@ -1,7 +1,7 @@
-// Mondays 07:00 SAST: email Marius, Christel and Francois what Astrid got wrong last week and
-// which questions the knowledge base could not answer. Dark until ASTRID_WEEKLY_ENABLED=true.
+// Mondays 07:00 SAST: email Marius what Astrid got wrong, which drafts were corrected,
+// and which questions went unanswered. Override the address with ASTRID_WEEKLY_TO.
+// Dark until ASTRID_WEEKLY_ENABLED=true.
 
-import L from "./_lib.js";
 import { load, html } from "./_astrid_report.mts";
 
 export default async function handler(): Promise<Response> {
@@ -10,8 +10,8 @@ export default async function handler(): Promise<Response> {
   }
   try {
     const report = await load(7);
-    const team = (await L.selectRows("wa_team_members", "active=eq.true&select=email")) || [];
-    const to = team.map((r: any) => r.email).filter(Boolean);
+    const to = String(process.env.ASTRID_WEEKLY_TO || "marius@brick-field.co.za")
+      .split(",").map((e) => e.trim()).filter(Boolean);
     if (!to.length) return new Response(JSON.stringify({ ok: false, error: "no recipients" }));
     const t = report.totals;
     await L.sendEmail({

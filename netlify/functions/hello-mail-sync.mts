@@ -1,7 +1,8 @@
-// Every 5 minutes: hello@ mail into the CRM, and Astrid's draft replies (never sent).
-// Dark until HELLO_MAIL_SYNC=on in Netlify. Scheduled functions only run on the published
-// production deploy, so a preview never syncs on its own; staff can run one sync from the
-// command centre (Astrid tab, "Sync hello@ now") when HELLO_MAIL_SYNC is on or manual.
+// Every 5 minutes: hello@ mail into the CRM, read-only. Astrid's replies are drafts
+// (delivery "suggested") for staff in the Astrid tab. This function never sends email.
+// Stays off until HELLO_MAIL_SYNC=on (or manual) AND a human connects hello@ with
+// Gmail read-only OAuth. Do not set GMAIL_ASTRID_COMPOSE unless staff should also
+// see Gmail drafts. Scheduled functions run only on the published production deploy.
 
 import { syncHelloMail, syncMode } from "./_astrid_sync.mts";
 
