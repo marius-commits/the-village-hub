@@ -438,7 +438,7 @@ function deskStaffAlert(app, o, reviewUrl, opts) {
   const todo = automated
     ? `<p style="margin:0 0 14px;">Nothing to do yet. The member, the subscription and the first invoice are being created in Spacebring automatically. You will be told when it is paid, or straight away if a step stops.</p>`
     : `<p style="margin:0 0 6px;">1. Check this is a new member. The offer is for new members only.</p>
-       <p style="margin:0 0 6px;">2. In Spacebring, add the member and a <strong>${esc(app.plan)}</strong> subscription${app.preferred_start_date ? ` starting ${esc(app.preferred_start_date)}` : ''}.${o.code ? ` Apply promo code <strong>${esc(o.code)}</strong>. The line must read ${D.rand(o.price)} excl. VAT.` : ''}</p>
+       <p style="margin:0 0 6px;">2. In Spacebring, add the member and a <strong>${esc(app.plan)}</strong> subscription${app.preferred_start_date ? ` starting ${esc(app.preferred_start_date)}` : ''}.${o.couponTitle ? ` Apply the coupon <strong>${esc(o.couponTitle)}</strong>. The line must read ${D.rand(o.price)} excl. VAT.` : ''}</p>
        <p style="margin:0 0 6px;">3. Issue the first invoice.</p>
        <p style="margin:0 0 14px;">4. When it is paid, open the sign-up and press <strong>Mark as activated</strong>. That sends the welcome email and tells the team. Door access goes on only after payment.</p>`;
   return {
