@@ -283,7 +283,7 @@ test('trailing confidence JSON is stripped and next Friday is Christmas', async 
   assert.match(fri.turn.reply, /closed/i);
   assert.match(fri.turn.reply, /25 December 2026/);
   const spend = await import('../netlify/functions/_astrid_spend.mts');
-  assert.equal(spend.zarForUsage({ input: 0, output: 0, cacheRead: 1_000_000, cacheCreate: 0 }), 1.8);
+  assert.equal(spend.zarForUsage({ input: 0, output: 0, cacheRead: 1_000_000, cacheCreate: 0 }), 0.18);
   check('json stripped', () => assert.doesNotMatch(stripped, /confidence/));
   check('next friday christmas', () => assert.match(fri.turn.reply, /Christmas/));
 });

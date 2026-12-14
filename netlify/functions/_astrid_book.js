@@ -47,10 +47,17 @@ function clockIn(text) {
   if (m) { const h = wordHour(m[1]); if (h) return pad(h) + ':30'; }
   m = t.match(/\bquarter past ([a-z]+|\d{1,2})\b/);
   if (m) { const h = wordHour(m[1]); if (h) return pad(h) + ':15'; }
-  m = t.match(/\bquarter to ([a-z]+|\d{1,2})\b/);
+  m = t.match(/\b(?:quarter to|kwart voor) ([a-z]+|\d{1,2})\b/);
   if (m) {
     const h = wordHour(m[1]);
     if (h) return pad(h === 1 ? 12 : h - 1) + ':45';
+  }
+  m = t.match(/\b(?:quarter past|kwart oor) ([a-z]+|\d{1,2})\b/);
+  if (m) { const h = wordHour(m[1]); if (h) return pad(h) + ':15'; }
+  m = t.match(/\bhalf (?!past\b)([a-z]+|\d{1,2})\b/);
+  if (m) {
+    const h = wordHour(m[1]);
+    if (h) return pad(h === 1 ? 12 : h - 1) + ':30';
   }
   m = t.match(/\b([01]?\d|2[0-3])\s*h\s*([0-5]\d)\b/);
   if (m) return pad(m[1]) + ':' + m[2];
@@ -122,6 +129,8 @@ function missingKey(draft) {
 function grab(draft, text, now) {
   const t = String(text || '').trim();
   const key = missingKey(draft);
+  const ws = t.match(/\b(?:workshop|event|funksie)\b[^.]{0,30}\b(\d{1,2})\b/i);
+  if (ws) { draft.kind = draft.kind || 'boardroom'; if (!draft.guests) draft.guests = ws[1]; }
   const many = t.match(/\b(\d{1,2})\s+desks?\b/i) || t.match(/\bdesks?\s+for\s+(\d{1,2})\b/i);
   if (many) { draft.kind = draft.kind || 'desk'; draft.desk_count = many[1]; }
   if (!draft.kind) {
@@ -153,6 +162,10 @@ function grab(draft, text, now) {
   }
   const clock = clockIn(t);
   if (clock && !draft.start && draft.product !== 'day' && draft.kind !== 'virtual' && (key === 'start' || key === '')) draft.start = clock;
+  if (!draft.duration_minutes && draft.kind === 'boardroom' && /\b(?:hours?|ure|uur)\b/i.test(t)) {
+    const stated = hoursIn(t);
+    if (stated && stated >= 1 && stated <= 12) draft.duration_minutes = String(stated * 60);
+  }
   const hNow = hoursIn(t);
   if (draft.kind === 'desk' && hNow === 4 && /\b(?:hours?|ure|uur)\b/i.test(t)) {
     draft.product = 'half';
@@ -194,6 +207,12 @@ function grab(draft, text, now) {
 function applyChange(draft, text, now) {
   const t = String(text || '').trim();
   const h = hoursIn(t);
+  if (draft.kind === 'desk' && /\b(?:full day|hele dag|day pass|dagpas)\b/i.test(t)) {
+    draft.product = 'day';
+    draft.half = '';
+    draft.duration_minutes = '';
+    draft.start = '';
+  }
   if (draft.kind === 'desk' && h === 4 && /\b(?:hours?|ure|uur)\b/i.test(t)) {
     draft.product = 'half';
     draft.duration_minutes = '';
@@ -251,17 +270,22 @@ function ask(draft, lang, examples) {
   return '';
 }
 
+function groupMoney(n) {
+  const rounded = Math.round(Number(n) * 100) / 100;
+  const [w, c] = String(rounded).split('.');
+  return w.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (c ? '.' + c : '');
+}
 function priceLine(draft, lang) {
   const af = lang === 'af' || draft.lang === 'af';
   if (draft.kind === 'desk') {
     const pr = D.price(draft.product, draft.product === 'hour' ? Number(draft.duration_minutes) : (D.PRODUCTS[draft.product] && D.PRODUCTS[draft.product].minutes) || 60);
     if (!pr) return af ? 'die prys op die lessenaarbladsy' : 'the price on the desk page';
     const n = Number(draft.desk_count) || 1;
-    const one = af ? `R${pr.exVat} uitgesluit BTW (R${pr.inclVat} ingesluit BTW)` : `R${pr.exVat} excl VAT (R${pr.inclVat} incl VAT)`;
+    const one = af ? `R${groupMoney(pr.exVat)} uitgesluit BTW (R${groupMoney(pr.inclVat)} ingesluit BTW)` : `R${groupMoney(pr.exVat)} excl VAT (R${groupMoney(pr.inclVat)} incl VAT)`;
     if (n > 1) {
       const ex = Math.round(pr.exVat * n * 100) / 100;
       const incl = Math.round(pr.inclVat * n * 100) / 100;
-      return af ? `${n} lessenaars × ${one} = R${ex} uitgesluit BTW (R${incl} ingesluit BTW)` : `${n} desks × ${one} = R${ex} excl VAT (R${incl} incl VAT)`;
+      return af ? `${n} lessenaars × ${one} = R${groupMoney(ex)} uitgesluit BTW (R${groupMoney(incl)} ingesluit BTW)` : `${n} desks × ${one} = R${groupMoney(ex)} excl VAT (R${groupMoney(incl)} incl VAT)`;
     }
     return one;
   }
@@ -270,13 +294,13 @@ function priceLine(draft, lang) {
     const ex = rates[draft.plan];
     if (!ex) return draft.plan || '';
     const incl = Math.round(ex * 1.15 * 100) / 100;
-    return af ? `R${ex} uitgesluit BTW (R${incl} ingesluit BTW) per maand` : `R${ex} excl VAT (R${incl} incl VAT) a month`;
+    return af ? `R${groupMoney(ex)} uitgesluit BTW (R${groupMoney(incl)} ingesluit BTW) per maand` : `R${groupMoney(ex)} excl VAT (R${groupMoney(incl)} incl VAT) a month`;
   }
   const room = roomOf(draft);
   const hours = Number(draft.duration_minutes) / 60 || 1;
   const ex = Math.round(room.rate * hours);
   const incl = Math.round(ex * 1.15 * 100) / 100;
-  return af ? `R${ex} uitgesluit BTW (R${incl} ingesluit BTW)` : `R${ex} excl VAT (R${incl} incl VAT)`;
+  return af ? `R${groupMoney(ex)} uitgesluit BTW (R${groupMoney(incl)} ingesluit BTW)` : `R${groupMoney(ex)} excl VAT (R${groupMoney(incl)} incl VAT)`;
 }
 
 function payloadOf(draft) {
@@ -430,7 +454,10 @@ function sideAnswer(draft, text, lang) {
 function closedReply(draft, lang) {
   const saved = draft.date;
   draft.date = '';
-  if (Live.publicHoliday(saved)) return { reply: Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks', lang), draft };
+  if (Live.publicHoliday(saved)) {
+    const again = lang === 'af' ? ' Kies \'n ander weeksdag, dan gaan ons voort.' : ' Pick another weekday and we will carry on.';
+    return { reply: Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks', lang) + again, draft };
+  }
   if (draft.kind === 'boardroom') return { reply: B.closedMessage(saved), draft };
   return { reply: lang === 'af' ? 'Daardie dag is toe vir hierdie bespreking. Kies die volgende oop weeksdag.' : 'That day is closed for this booking. Pick the next open weekday.', draft };
 }
@@ -447,7 +474,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
     }
   }
   let draft = draftIn ? { ...blank(), ...draftIn } : null;
-  const trimmed = String(message || '').trim();
+  const trimmed = Live.normalizeTypos(String(message || '').trim());
   const now = opts.now || new Date();
   const explicit = /\b(?:can|could|will) you book me\b|\bplease book me\b|\bek wil (?:graag )?bespreek\b/i.test(trimmed);
   const start = /^(?:i want to book|i'd like to book|please book|ek wil bespreek|bespreek asseblief)\b/i.test(trimmed);
@@ -456,20 +483,23 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const afBook = /\b(?:bespreek|boek)\b/i.test(trimmed) && /\b(?:lessenaar|halwe|hele dag|dagpas|raadsaal|vergaderkamer|kantoor 14|virtuele|desk|chamber)\b/i.test(trimmed);
   const mixed = /\b(?:ek|wil|graag)\b/i.test(trimmed) && /\b(?:book|bespreek|boek)\b/i.test(trimmed) && /\b(?:desk|lessenaar|room|kantoor|raadsaal|boardroom|chamber)\b/i.test(trimmed);
   const raad = /\b(?:raadsaal|die raadsaal|vergaderkamer|village chamber|\bchamber\b)\b/i.test(trimmed) && /\b(?:bespreek|book|boek|wil)\b/i.test(trimmed) && !hasWhen;
-  const wants = explicit || apply || afBook || mixed || raad || (start && !hasWhen);
+  const priceAsk = /\b(?:how much|what would|what(?:'s| is) the (?:price|cost)|wat kos|hoeveel (?:kos|sou))\b/i.test(trimmed) && /\b(?:boardroom|raadsaal|chamber)\b/i.test(trimmed) && /\b(?:hours?|ure|uur)\b/i.test(trimmed);
+  const workshopN = (trimmed.match(/\b(?:workshop|event|funksie)\b[^.]{0,30}\b(\d{1,2})\b/i) || [])[1];
+  const bigWorkshop = Boolean(workshopN && Number(workshopN) > 12);
+  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || (start && !hasWhen);
   if (!draft && !wants) return null;
   if (!draft) draft = blank();
-  if (opts.lang === 'af' || /\b(?:ek|asseblief|graag|halwe|lessenaar|raadsaal)\b/i.test(trimmed)) draft.lang = 'af';
+  if (opts.lang === 'af' || /\b(?:ek|asseblief|graag|halwe|lessenaar|raadsaal|los dit|vergeet dit|openingstye)\b/i.test(trimmed)) draft.lang = 'af';
   const lang = draft.lang || opts.lang || 'en';
   if (/^(?:never mind|nevermind|forget it|forget that|cancel|stop that|los dit|vergeet dit|kanselleer)\b/i.test(trimmed)) {
     const left = lang === 'af' ? 'Geen probleem. Ek los die bespreking.' : 'No problem. I have left that booking.';
-    if (/\b(opening hours|what time (?:do you|are you) open|julle ure|oop ure|wanneer is julle oop)\b/i.test(trimmed)) {
+    if (/\b(opening hours|openingstye|openingstyd|what time (?:do you|are you) open|julle ure|oop ure|wanneer is julle oop)\b/i.test(trimmed)) {
       const hours = lang === 'af'
         ? 'Die ontvangs is Maandag tot Vrydag oop, 08:00-17:00. Raadsale kan 07:00-20:00 bespreek word.'
         : 'The front desk is open Monday to Friday, 08:00-17:00. Boardrooms can be booked from 07:00 to 20:00.';
-      return { reply: left + '\n\n' + hours, draft: null, abandoned: true };
+      return { reply: left + '\n\n' + hours, draft: null, abandoned: true, lang };
     }
-    return { reply: left, draft: null, abandoned: true };
+    return { reply: left, draft: null, abandoned: true, lang };
   }
   const aside = sideAnswer(draft, trimmed, lang);
   if (aside && draft.kind) return { reply: aside, draft };
@@ -491,6 +521,13 @@ async function bookingTurn(message, draftIn, opts = {}) {
   grab(draft, trimmed, now);
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const today = Live.sastToday(now);
+  if (draft.kind === 'desk' && draft.date && draft.date > Live.addDays(today, D.BOOK_AHEAD_DAYS)) {
+    const saved = draft.date;
+    draft.date = '';
+    return { reply: lang === 'af'
+      ? `${saved} is meer as 90 dae vooruit. Ons neem lessenaarbesprekings tot drie maande vooruit. Kies 'n vroeër datum.`
+      : `${saved} is more than 90 days ahead. We take desk bookings up to three months ahead. Please choose an earlier date.`, draft };
+  }
   if (draft.date && draft.date < today) {
     const passed = draft.date;
     draft.date = '';
@@ -506,6 +543,12 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   if (needsQuote(draft)) return quoteReply(draft, lang);
   if (draft.quoted && !needsQuote(draft)) draft.quoted = false;
+  if (priceAsk) {
+    const nextQ = ask(draft, lang, false);
+    const offer = lang === 'af' ? 'Ek kan dit vir jou bespreek.' : 'I can book that if you want.';
+    draft.pending = missingKey(draft);
+    return { reply: (lang === 'af' ? 'Dit kos ' : 'That is ') + priceLine(draft, lang) + '.\n\n' + offer + (nextQ ? '\n\n' + nextQ : ''), draft };
+  }
   if (draft.switchedToHalf) {
     draft.switchedToHalf = false;
     draft.pending = 'half';

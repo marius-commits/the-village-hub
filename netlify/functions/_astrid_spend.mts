@@ -16,8 +16,8 @@ export function capZar(): number {
 }
 
 export function zarPerTurn(): number {
-  const n = Number(process.env.ASTRID_ZAR_PER_TURN || 0.2);
-  return Number.isFinite(n) && n > 0 ? n : 0.2;
+  const n = Number(process.env.ASTRID_ZAR_PER_TURN || 0.02);
+  return Number.isFinite(n) && n > 0 ? n : 0.02;
 }
 
 export function zarForUsage(usage?: { input?: number; output?: number; cacheRead?: number; cacheCreate?: number } | null): number {
@@ -26,8 +26,10 @@ export function zarForUsage(usage?: { input?: number; output?: number; cacheRead
   const cacheRead = Number(usage && usage.cacheRead) || 0;
   const cacheCreate = Number(usage && usage.cacheCreate) || 0;
   if (input <= 0 && output <= 0 && cacheRead <= 0 && cacheCreate <= 0) return zarPerTurn();
-  const inRate = Number(process.env.ASTRID_ZAR_PER_MILLION_IN || 18);
-  const outRate = Number(process.env.ASTRID_ZAR_PER_MILLION_OUT || 90);
+  // Claude Haiku 5.5 list price, prompts under 100k tokens: $0.10 in, $0.50 out,
+  // 5-minute cache write $0.125 (1.25x), cache read $0.01 (0.1x). R18 per US dollar.
+  const inRate = Number(process.env.ASTRID_ZAR_PER_MILLION_IN || 1.8);
+  const outRate = Number(process.env.ASTRID_ZAR_PER_MILLION_OUT || 9);
   const rin = Number.isFinite(inRate) ? inRate : 18;
   const rout = Number.isFinite(outRate) ? outRate : 90;
   const zar = (input / 1_000_000) * rin

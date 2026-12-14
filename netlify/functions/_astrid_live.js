@@ -83,8 +83,14 @@ function withoutGreeting(text) {
     .replace(/^\s*m[ôo]re\s*(?:[,!.]+|$)/i, ' ');
 }
 
+function normalizeTypos(text) {
+  return String(text || '')
+    .replace(/\bbordrooms?\b/gi, 'boardroom')
+    .replace(/\bboardroms?\b/gi, 'boardroom')
+    .replace(/\btomm?orow\b/gi, 'tomorrow');
+}
 function parseDate(text, now = new Date()) {
-  const t = ' ' + withoutGreeting(text).toLowerCase().replace(/[’']/g, '').replace(/[.,!?;()]/g, ' ') + ' ';
+  const t = ' ' + withoutGreeting(normalizeTypos(text)).toLowerCase().replace(/[’']/g, '').replace(/[.,!?;()]/g, ' ') + ' ';
   const today = sastToday(now);
   if (/\b(day after tomorrow|oormôre|oormore)\b/.test(t)) return addDays(today, 2);
   if (/\b(today|vandag|this (morning|afternoon)|vanmiddag|vanoggend)\b/.test(t)) return today;
@@ -133,7 +139,7 @@ function parseTimeRange(text) {
 }
 
 function productOf(text) {
-  const t = String(text || '').toLowerCase();
+  const t = normalizeTypos(text).toLowerCase();
   // Office 14 is a bookable meeting room, not a monthly private office.
   if (/\boffice\s*14\b|kantoor\s*14/.test(t)) return 'boardroom';
   if (/board ?rooms?|meeting ?rooms?|vergaderkamer|raadsa(a)?l|chamber|meeting space|\bmeeting\b|vergadering/.test(t)) return 'boardroom';
@@ -400,4 +406,4 @@ async function lookup(text, now = new Date(), io, opts = {}) {
   }
 }
 
-module.exports = { weekdayDate, publicHoliday, holidayText, dayTextIn, whyClosed, closedLine, nextOpen, sastToday, addDays, deskOpen, roomOpen, withoutGreeting, nextOpenDay, parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };
+module.exports = { weekdayDate, publicHoliday, holidayText, dayTextIn, whyClosed, closedLine, nextOpen, sastToday, addDays, deskOpen, roomOpen, withoutGreeting, normalizeTypos, nextOpenDay, parseDate, parseTimeRange, productOf, language, signals, lookup, freeWindows, money, withVat, SITE };
