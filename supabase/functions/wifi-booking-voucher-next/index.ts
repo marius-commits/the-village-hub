@@ -1,3 +1,4 @@
+// wifi-booking-voucher v24 (14 Dec 2026, HD-91): estate gate codes in this same "Booking confirmed" email, when the website booking asked for them.
 // wifi-booking-voucher v23 (10 Dec 2026, Claude): ONE customer email per booking.
 //   The Wi-Fi email is now the "Booking confirmed" email: full booking details + Wi-Fi code + menu link
 //   (_confirmation_email.js). The website no longer sends its own confirmation for paid bookings.
@@ -44,9 +45,12 @@
 //   {"mode":"template_status"}
 //   any mode + "dry_run":true                 never mints, never sends, writes nothing
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { alreadyConfirmed, confirmationEmail, describeBooking, validityText, websiteReference, wifiOnlyEmail } from "./_confirmation_email.js";
+import { alreadyConfirmed, confirmationEmail, describeBooking, gateEnqueueBody, validityText, websiteReference, wifiOnlyEmail } from "./_confirmation_email.js";
 
-const VERSION = "v23";
+const VERSION = "v24";
+const GATE_FN_URL = "https://lcrjcdlydlfrohtppmky.supabase.co/functions/v1/gate-code";
+const GATE_WAIT_MS = 16 * 60 * 1000;
+const GATE_BAD = new Set(["failed", "cancelled", "manual"]);
 const TZ = "Africa/Johannesburg";
 const PHONE_ID = "1433234323205615";
 const WABA_ID = "967974709349129";
@@ -378,12 +382,55 @@ async function resendSend(c: any, msg: { to: string[]; bcc?: string[]; subject: 
   return { id: d.id };
 }
 
-/** v23: the email for one booking. Full confirmation, or the code alone when a confirmation has already gone out. */
-function composeEmail(b: Booking, site: Site, v: { code: string; minutes: unknown; net: string }, codeOnly = false) {
+/** v23: the email for one booking. Full confirmation, or the code alone when a confirmation has already gone out.
+ *  v24: gate is set only for the combined email, and only when this booking asked for estate gate codes. */
+function composeEmail(b: Booking, site: Site, v: { code: string; minutes: unknown; net: string }, codeOnly = false, gate?: { jobs?: any[]; follow?: boolean; silent?: boolean }) {
   const d = describeBooking(b, site);
   const wifi = { network: v.net, code: String(v.code), validity: validityText(v.minutes) };
   const only = codeOnly || alreadyConfirmed(site);
-  return { ...(only ? wifiOnlyEmail(d, wifi) : confirmationEmail(d, wifi)), codeOnly: only };
+  return { ...(only ? wifiOnlyEmail(d, wifi) : confirmationEmail(d, wifi, gate)), codeOnly: only };
+}
+
+async function gateCall(c: any, body: Record<string, unknown>) {
+  const key = await secret(c, "WIFI_FN_KEY", "wifi_fn_key");
+  if (!key) throw new Error("wifi_fn_key missing");
+  const r = await fetch(GATE_FN_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-vh-key": key },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(12000),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d?.ok === false) throw new Error(`gate-code ${body.mode} ${r.status}: ${String(d?.error ?? "failed").slice(0, 180)}`);
+  return d;
+}
+
+function paidAgeMs(site: Site, now: Date) {
+  const t = site?.row?.paid_at;
+  if (!t) return Number.POSITIVE_INFINITY;
+  const ms = now.getTime() - new Date(t).getTime();
+  return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
+}
+
+/** What to do with estate gate codes on the combined email. Never throws. */
+async function gatePlan(c: any, b: Booking, site: Site, now: Date): Promise<{ action: "none" | "wait" | "mark" | "release"; gate?: { jobs?: any[]; follow?: boolean; silent?: boolean } }> {
+  const st = (job: any) => String(job?.status ?? "").toLowerCase();
+  let jobs: any[];
+  try {
+    const d = await gateCall(c, { mode: "status", booking_ref: b.id });
+    jobs = Array.isArray(d?.jobs) ? d.jobs : [];
+  } catch (e) {
+    await logEvent(c, "warn", "gate_status_failed", b.id, { error: String(e).slice(0, 300) });
+    // Cannot see the jobs: do not hold the confirmation. Ask gate-code to send the code on its own.
+    return { action: "release", gate: { follow: true } };
+  }
+  if (jobs.length === 0) return { action: "none" };
+  if (jobs.every((job) => st(job) === "ready" && clean(job.code))) return { action: "mark", gate: { jobs } };
+  const giveUp = jobs.some((job) => GATE_BAD.has(st(job))) || paidAgeMs(site, now) >= GATE_WAIT_MS;
+  if (!giveUp) return { action: "wait" };
+  // Every pass failed, was cancelled, or needs a hand-made code: Christel is already on it, so do not promise a follow-up.
+  if (jobs.every((job) => GATE_BAD.has(st(job)))) return { action: "release", gate: { silent: true } };
+  return { action: "release", gate: { follow: true } };
 }
 
 /** Sends every queued booking email. Each row is claimed (pending -> sending) first so overlapping runs cannot double send;
@@ -421,6 +468,23 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
       const site = await websiteBooking(c, b);
       const v = { code: r.voucher_code, minutes: r.validity_minutes, net };
       let mail = composeEmail(b, site, v);
+      const asked = Number(site?.row?.gate_codes) > 0;
+      let gateAction: "mark" | "release" | null = null;
+      if (!mail.codeOnly && asked) {
+        const plan = await gatePlan(c, b, site, now);
+        if (plan.action === "wait") {
+          // Put the claim back. The 5-minute sweep tries again. This is not a failed attempt.
+          await c.from("wa_wifi_vouchers").update({ email_status: "pending", updated_at: now.toISOString() }).eq("id", r.id).eq("email_status", "sending");
+          await logEvent(c, "info", "gate_wait", r.booking_ref, { age_min: Math.round(paidAgeMs(site, now) / 60000) });
+          res.push({ booking: r.booking_ref, status: "waiting_for_gate" });
+          continue;
+        }
+        if (plan.gate) mail = composeEmail(b, site, v, false, plan.gate);
+        if (plan.action === "mark" || plan.action === "release") gateAction = plan.action;
+      } else if (mail.codeOnly && asked) {
+        // The website fallback already confirmed. gate-code emails the code once it is released.
+        gateAction = "release";
+      }
       const send = () => resendSend(c, { to: [r.contact_email], bcc: String(r.contact_email).toLowerCase() === HELLO ? [] : [HELLO], subject: mail.subject, html: mail.html, text: mail.text }, `${mail.codeOnly ? "vh-wifi-code" : "vh-confirm"}-${r.booking_ref}`);
       let s: { id: string | null };
       try { s = await send(); }
@@ -429,11 +493,22 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
         if (!(e instanceof ResendError && e.status === 409 && e.code === "invalid_idempotent_request")) throw e;
         await logEvent(c, "warn", "confirmation_already_sent", r.booking_ref, { code_only: mail.codeOnly });
         if (mail.codeOnly || attempts > 1) s = { id: null }; // our own earlier attempt got through
-        else { mail = composeEmail(b, site, v, true); s = await send(); } // the website's fallback got there first
+        else {
+          mail = composeEmail(b, site, v, true); // the website's fallback got there first
+          if (asked) gateAction = "release";
+          s = await send();
+        }
       }
       const upd: any = { email_status: "sent", email_sent_at: new Date().toISOString(), email_provider_id: s.id, email_attempts: attempts, email_error: null, email_subject: mail.subject, email_html: mail.html, email_text: mail.text };
       if (r.status === "email_pending") { upd.status = "sent"; upd.sent_at = upd.email_sent_at; }
       await c.from("wa_wifi_vouchers").update(upd).eq("id", r.id);
+      if (gateAction === "mark") {
+        try { await gateCall(c, { mode: "mark_notified", booking_ref: b.id, via: "confirmation" }); }
+        catch (e) { await logEvent(c, "error", "gate_mark_failed", b.id, { error: String(e).slice(0, 300) }); }
+      } else if (gateAction === "release") {
+        try { await gateCall(c, { mode: "release", booking_ref: b.id }); }
+        catch (e) { await logEvent(c, "error", "gate_release_failed", b.id, { error: String(e).slice(0, 300) }); }
+      }
       res.push({ booking: r.booking_ref, status: "sent", kind: mail.codeOnly ? "wifi_code_only" : "booking_confirmed" });
     } catch (e) {
       const final = attempts >= 3;
@@ -622,7 +697,18 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   // v23: queued even when the WhatsApp failed, because this email is the only confirmation. Never re-queued once queued.
   if (email && (liveOk || opts.test)) {
     if (existing?.email_status) row.email_status = existing.email_status;
-    else { row.email_status = "pending"; if (opts.test) row.contact_email = cfg.test_email; }
+    else {
+      row.email_status = "pending";
+      if (opts.test) row.contact_email = cfg.test_email;
+      else {
+        // First time this confirmation is queued. Idempotent on the gate-code side; a failure must not stop the Wi-Fi code.
+        const gateBody = gateEnqueueBody(b, site);
+        if (gateBody) {
+          try { await gateCall(c, gateBody); }
+          catch (e) { await logEvent(c, "error", "gate_enqueue_failed", b.id, { error: String(e).slice(0, 300) }); }
+        }
+      }
+    }
   }
   await c.from("wa_wifi_vouchers").upsert(row, { onConflict: "booking_ref" });
   return { ...out, status: row.status, channel, email_status: row.email_status ?? null, send_to_masked: String(row.send_to ?? "").replace(/.(?=.{4})/g, "•"), voucher_minted: !!row.minted_at, email_subject: row.email_subject ?? null, message_text: row.message_text, email_text: opts.test ? row.email_text : undefined, email_html: opts.test ? row.email_html : undefined, error: row.error ?? null };

@@ -1,8 +1,10 @@
 // Access codes for the estate security gate.
 //
 // Both booking forms ask whether the person needs codes and how many. When
-// they do, the people below get an email straight away. The same people are
-// told when that booking is paid, or when an unpaid hold lapses.
+// they do, the people below get an email straight away. The codes themselves
+// are made automatically once the booking is paid. The team only steps in if
+// a "Gate code needed by hand" email arrives. The same people are told when
+// that booking is paid, or when an unpaid hold lapses.
 
 const T = require('./_emails');
 const { shell, esc, BRAND } = T;
@@ -60,7 +62,7 @@ function alert(b, what) {
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px;">${rows.map(r =>
     `<tr><td style="padding:3px 14px 3px 0;vertical-align:top;font:600 13px/1.6 Arial,sans-serif;color:${BRAND.muted};white-space:nowrap;">${r[0]}</td><td style="padding:3px 0;font:400 14px/1.6 Arial,sans-serif;color:${BRAND.ink};">${esc(r[1])}</td></tr>`).join('')}</table>
       <p style="margin:0 0 14px;"><strong>Booking status</strong> ${status}</p>
-      <p style="margin:0 0 6px;"><strong>To do</strong> Arrange the codes and send them to ${esc(b.first_name)} before they arrive. Replying to this email reaches them directly.</p>
+      <p style="margin:0 0 6px;">The ${n === 1 ? 'code is' : 'codes are'} made automatically once the booking is paid. You only need to act if you get a 'Gate code needed by hand' email.</p>
     `, `${codes(n)} for ${esc(name)} on ${what.date}.`),
   };
 }

@@ -763,7 +763,7 @@
   var MAX_GATE = 60;
   function gate(){ var el = form.querySelector('input[name="gate"]:checked'); return el ? el.value : null; }
   function gateCodes(){ if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
-  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. We will contact you with ' + (n === 1 ? 'it' : 'them') + ' before your visit.' : ''; }
+  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. Your gate access ' + (n === 1 ? 'code comes' : 'codes come') + ' with your booking confirmation by email and WhatsApp.' : ''; }
   $$('input[name="gate"]').forEach(function(r){ r.addEventListener('change', function(){ $('#err-gate').style.display = 'none'; $('#gateCount').hidden = gate() !== 'yes'; }); });
   $('#gate_codes').addEventListener('input', function(){ clearErr($('#gate_codes')); });
 
