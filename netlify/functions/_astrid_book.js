@@ -7,6 +7,7 @@
 const D = require('./_deskday');
 const B = require('./_boardroom');
 const Live = require('./_astrid_live.js');
+const Intent = require('./_astrid_intent.js');
 const cfg = {
   dryRun() { return String(process.env.ASTRID_BOOKING_DRY_RUN || 'true').toLowerCase() !== 'false'; },
   commit() { return String(process.env.ASTRID_BOOKING_COMMIT || '').toLowerCase() === 'true'; },
@@ -215,6 +216,11 @@ function grab(draft, text, now) {
     if (/own|bring our own|ons eie/i.test(t)) draft.catering = 'own';
     else if (/no catering|none|geen|no thanks|^no$/i.test(t)) draft.catering = 'none';
     else if (/village table|catering|coffee|lunch|yes|ja|please|asseblief/i.test(t)) draft.catering = 'village_table';
+  }
+  const introName = t.match(/\b(?:my name is|i am|i'm|ek is|naam is)\s+([A-Za-zÀ-ÿ]{2,})(?:\s+([A-Za-zÀ-ÿ]{2,}))?/i);
+  if (introName && !draft.first_name) {
+    draft.first_name = introName[1];
+    if (introName[2]) draft.last_name = introName[2];
   }
   const named = bareName(t);
   if (named && key !== 'company' && key !== 'billing' && (key === 'name' || !draft.first_name)) {
@@ -455,7 +461,8 @@ function quoteReply(draft, lang) {
   draft.confirmed = false;
   const fullName = [draft.first_name, draft.last_name].filter(Boolean).join(' ');
   const named = fullName ? fullName + ', ' : '';
-  const reply = `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}).${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
+  const when = [draft.date, draft.start].filter(Boolean).join(' at ');
+  const reply = `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}). The boardroom holds 12.${when ? ' I have ' + when + '.' : ''}${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
   return { reply, draft, escalate: true, quote: true };
 }
 
@@ -484,7 +491,13 @@ function summary(draft) {
     ? (af ? 'Warm lessenaar, ' : 'Hot desk, ') + (count > 1 ? count + ' × ' : '') + (draft.product === 'half' ? (af ? 'halwe dag (4 uur)' : 'half day (4 hours)') : draft.product === 'day' ? (af ? 'hele dag' : 'full day') : draft.product === 'hour' ? (af ? 'per uur' : 'by the hour') : draft.product)
     : room.title;
   if (af) return `Gaan asseblief dit na voor ek bespreek.\n\n- Vertrek: ${what}\n- Wanneer: ${when}\n- Mense: ${draft.guests || '1'}\n- ${who}, ${draft.email}, ${draft.phone}\n- Faktuur: ${bill}${draft.company_name ? ', ' + draft.company_name : ''}\n- Hekkodes: ${draft.gate_codes}\n- Prys: ${priceLine(draft, 'af')}\n\n'n Onbetaalde houvas duur tot die tyd op jou faktuur, dan verval die bespreking as dit nie betaal is nie. Antwoord ja om te bespreek.`;
-  return `Please check this before I book it.\n\n- Room: ${what}\n- When: ${when}\n- People: ${draft.guests || '1'}\n- ${who}, ${draft.email}, ${draft.phone}\n- Invoice: ${draft.billing}${draft.company_name ? ', ' + draft.company_name : ''}\n- Gate codes: ${draft.gate_codes}\n- Price: ${priceLine(draft, 'en')}\n\nAn unpaid hold lasts until the time on your invoice, then the booking lapses if it is not paid. Reply yes to book.`;
+  const hoursBooked = draft.kind === 'desk' && draft.product === 'hour' ? Number(draft.duration_minutes) / 60 : 0;
+  const cheaper = hoursBooked * 60 > 250
+    ? '\n\nA full day is R250 excl VAT, which costs less.'
+    : hoursBooked * 60 > 150
+      ? '\n\nA half day (4 hours) is R150 excl VAT, which costs less.'
+      : '';
+  return `Please check this before I book it.\n\n- Room: ${what}\n- When: ${when}\n- People: ${draft.guests || '1'}\n- ${who}, ${draft.email}, ${draft.phone}\n- Invoice: ${draft.billing}${draft.company_name ? ', ' + draft.company_name : ''}\n- Gate codes: ${draft.gate_codes}\n- Price: ${priceLine(draft, 'en')}${cheaper}\n\nAn unpaid hold lasts until the time on your invoice, then the booking lapses if it is not paid. Reply yes to book.`;
 }
 
 function sideAnswer(draft, text, lang) {
@@ -525,6 +538,9 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   let draft = draftIn ? { ...blank(), ...draftIn } : null;
   const trimmed = Live.normalizeTypos(String(message || '').trim());
+  if (Intent.memberSelf(trimmed)) {
+    return { reply: 'You already have a plan. Book it in the member app:\nhttps://members.villagehub.co.za/', draft: null, member: true };
+  }
   const now = opts.now || new Date();
   const explicit = /\b(?:can|could|will) you book me\b|\bplease book me\b|\bek wil (?:graag )?bespreek\b/i.test(trimmed);
   const start = /^(?:i want to book|i'd like to book|please book|ek wil bespreek|bespreek asseblief)\b/i.test(trimmed);
@@ -539,8 +555,8 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const askingPrice = /\b(?:how much|what(?:'s| is) the (?:price|cost|rate)|wat kos|hoeveel|price|cost)\b/i.test(trimmed);
   const bookProduct = !askingPrice && !/\b(?:tour|viewing|quote)\b/i.test(trimmed) && /\b(?:book|bespreek|boek)\b/i.test(trimmed) && /\b(?:desk|lessenaar|boardroom|raadsaal|chamber|kantoor|office|day pass|dagpas|half|hour|uur)\b/i.test(trimmed) && !/^(?:is|are|do|does|any|kan julle|is daar)\b/i.test(trimmed);
   const hourlyDesk = !askingPrice && /\b(?:desk|lessenaar)\b/i.test(trimmed) && /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(trimmed);
-  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk;
-  const split = splitAbandon(trimmed);
+  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk || Intent.bookingRequest(trimmed);
+  const split = Intent.abandonOf(trimmed) || splitAbandon(trimmed);
   if (split && (draft || split.rest)) {
     const left = draft ? 'No problem. I have left that booking.' : '';
     return { reply: left, draft: null, abandoned: true, remainder: split.rest, lang: 'en' };
@@ -551,6 +567,17 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   if (!draft && !wants) return null;
   if (!draft) draft = blank();
+  if (!draft.kind && Intent.bookingRequest(trimmed)) {
+    const s = Intent.slotsOf(trimmed);
+    if (s.room) draft.kind = 'boardroom';
+    else if (s.desk || s.half || s.full || s.hourly) {
+      draft.kind = 'desk';
+      if (s.full) draft.product = 'day';
+      else if (s.half) draft.product = 'half';
+      else if (s.hourly) draft.product = 'hour';
+      if (s.period) draft.half = s.period;
+    }
+  }
   draft.lang = 'en';
   const lang = 'en';
   const aside = sideAnswer(draft, trimmed, lang);
@@ -570,7 +597,10 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   const before = [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const priorKind = draft.kind;
-  if (isChange(trimmed) || (priorKind && productMention(trimmed)) || (draft.product === 'half' && /\b(?:afternoon|morning|middag|oggend)\b/i.test(trimmed)) || (draft.summaryShown && (clockIn(trimmed) || hoursIn(trimmed) || Live.parseDate(trimmed, now)))) applyChange(draft, trimmed, now);
+  if (isChange(trimmed) || (priorKind && productMention(trimmed)) || Intent.hasRevision(trimmed, draft) || (draft.product === 'half' && /\b(?:afternoon|morning|middag|oggend)\b/i.test(trimmed)) || (draft.summaryShown && (clockIn(trimmed) || hoursIn(trimmed) || Live.parseDate(trimmed, now)))) {
+    applyChange(draft, trimmed, now);
+    Intent.applyRevision(draft, trimmed);
+  }
   grab(draft, trimmed, now);
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const today = Live.sastToday(now);
@@ -586,6 +616,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
     draft.date = '';
     return { reply: lang === 'af' ? `${passed} is verby. Kies 'n datum van vandag af.` : `${passed} has already passed. Pick a date from today onwards.`, draft };
   }
+  if (needsQuote(draft) || draft.quoted) return quoteReply(draft, lang);
   if (draft.date && ((Live.publicHoliday(draft.date)) || (draft.kind === 'boardroom' && B.isClosedDate(draft.date) && !isWeekend(draft.date)))) {
     return closedReply(draft);
   }
@@ -594,7 +625,6 @@ async function bookingTurn(message, draftIn, opts = {}) {
     draft.date = '';
     return { reply: lang === 'af' ? `${saved} is 'n naweek. Lessenaars is toe op Saterdae en Sondae. Kies 'n weeksdag.` : `${saved} is a weekend. Desks are closed on Saturdays and Sundays. Pick a weekday.`, draft };
   }
-  if (needsQuote(draft)) return quoteReply(draft, lang);
   if (draft.quoted && !needsQuote(draft)) draft.quoted = false;
   if (priceAsk) {
     const nextQ = ask(draft, lang, false);
@@ -615,7 +645,8 @@ async function bookingTurn(message, draftIn, opts = {}) {
   else draft.misses = 0;
   if (key && draft.misses >= 2 && !changed) {
     draft.pending = key;
-    return { handoff: true, draft, reply: '' };
+    draft.misses = 1;
+    return { reply: ask(draft, 'en', true), draft };
   }
   if (draft.summaryShown && changed && !key) {
     draft.summaryShown = true;

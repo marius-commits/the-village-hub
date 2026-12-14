@@ -90,6 +90,7 @@ function normalizeTypos(text) {
     .replace(/\braadsals?\b/gi, 'raadsaal')
     .replace(/\bdsks?\b/gi, 'desk')
     .replace(/\bbok\b/gi, 'book')
+    .replace(/\bles+e?na+r\b/gi, 'lessenaar')
     .replace(/\btomm?orow\b/gi, 'tomorrow');
 }
 function parseDate(text, now = new Date()) {

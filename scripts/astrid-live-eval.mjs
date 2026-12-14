@@ -70,7 +70,7 @@ export async function localRegressions() {
   bad = await Book.bookingTurn('banana', bad.draft, { now: NOW });
   check('V03b', bad.reply !== first && /10am|10h00/.test(bad.reply), bad.reply.slice(0, 80));
   const hand = await Book.bookingTurn('banana', bad.draft, { now: NOW });
-  check('V03c', hand.handoff === true, 'handed to the model');
+  check('V03c', hand.handoff !== true && /time|10am|10h00/.test(hand.reply) && !/Something else|I'm here and working/.test(hand.reply), hand.reply.slice(0, 80));
 
   const summary2 = await Book.bookingTurn('I agree', { ...readyBoardroom(), summaryShown: true }, { now: NOW });
   const moved = await Book.bookingTurn('actually make it 2027-01-21', summary2.draft, { now: NOW });

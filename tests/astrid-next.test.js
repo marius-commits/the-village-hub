@@ -802,12 +802,9 @@ test('(f) a question about 16 Dec covers desks, boardrooms and the hours, not on
     for (const q of ['Are you open on 16 Dec?', 'What about 16 December?', '16 Dec?']) {
       const turn = await laterTurn(core, q, { now: DEC15 });
       assert.equal(turn.model, 'topic', q);
-      assert.match(turn.reply, /Wednesday, 16 December 2026 at a glance/, q);
-      assert.match(turn.reply, /public holiday \(Day of Reconciliation\), so the Hub is closed that day/, q);
-      assert.match(turn.reply, /Hot desks on Thursday, 17 December 2026/, q);
-      assert.match(turn.reply, /Boardrooms on Thursday, 17 December 2026/, q);
-      assert.match(turn.reply, /Opening hours:\nThe front desk is open Monday to Friday, 08:00-17:00/, q);
-      assert.deepEqual(turn.actions.map((a) => a.url), ['https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2026-12-17#book', 'https://www.villagehub.co.za/book-boardroom?date=2026-12-17'], q);
+      assert.match(turn.reply, /public holiday \(Day of Reconciliation\)/, q);
+      assert.match(turn.reply, /next open day is Thursday, 17 December 2026/, q);
+      assert.doesNotMatch(turn.reply, /Seats still free|36 of|at a glance/, q);
       assert.doesNotMatch(turn.reply, CONTACT_RE, q);
       styleOk(turn.reply);
     }
@@ -822,10 +819,9 @@ test('(f) a question about 16 Dec covers desks, boardrooms and the hours, not on
     assert.match(closure.reply, /Boardrooms on Monday, 4 January 2027/);
     const af = await laterTurn(core, 'Is julle oop op 16 Desember?', { now: DEC15 });
     assert.equal(af.language, 'en');
-    assert.match(af.reply, /Wednesday, 16 December 2026 at a glance/);
     assert.match(af.reply, /public holiday \(Day of Reconciliation\)/);
-    assert.match(af.reply, /Hot desks on Thursday, 17 December 2026/);
-    assert.match(af.reply, /Boardrooms on Thursday, 17 December 2026/);
+    assert.match(af.reply, /next open day/);
+    assert.doesNotMatch(af.reply, /at a glance|Seats still free/);
     assert.doesNotMatch(af.reply, /neutedop|Warm lessenaars|Vriendelike/);
   } finally {
     core.setLiveIo(false);

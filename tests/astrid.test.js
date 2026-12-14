@@ -78,7 +78,7 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
     channel: 'whatsapp', external_ref: 'wa-2', message: 'I want a boardroom',
   }, { 'x-astrid-secret': 'test-secret-not-real' }, '203.0.113.28');
   assert.equal(allowed.status, 200);
-  assert.match((await allowed.json()).reply, /book/i);
+  assert.match((await allowed.json()).reply, /book|which date/i);
 
   const quote = await (await post({
     channel: 'web', external_ref: 't-quote', message: 'Please send a custom quote for 12 people',
