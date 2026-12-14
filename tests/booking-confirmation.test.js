@@ -158,6 +158,8 @@ test('a paid website desk booking gets one email with the details and the code, 
   assert.equal(net.minted, 1);
   assert.equal(net.wa.length, 1);
   assert.equal(net.wa[0].template.name, 'vh_booking_welcome_menu');
+  assert.equal(net.wa[0].template.components[0].parameters[4].text, '🔑 Code: *code1*');
+  assert.doesNotMatch(JSON.stringify(net.wa[0]), /Estate gate/);
   const m = toClients()[0];
   assert.equal(m.from, 'The Village Hub <hello@villagehub.co.za>');
   assert.deepEqual(m.bcc, ['hello@villagehub.co.za']);
@@ -270,6 +272,8 @@ function readyJob(i, code) {
 }
 const modes = (m) => net.gate.calls.filter(c => c.body.mode === m);
 const ago = (min) => new Date(Date.parse(NOW) - min * 60000).toISOString();
+const waCode = () => net.wa[0].template.components[0].parameters[4].text;
+const WIFI_ONLY = '🔑 Code: *code1*';
 
 test('gate section for one person: code, name, window, gate line and the pass image, then marked notified', async () => {
   net.gate.jobs = [readyJob(1, '48291')];
@@ -279,6 +283,9 @@ test('gate section for one person: code, name, window, gate line and the pass im
   assert.equal(toClients().length, 1);
   assert.equal(net.wa.length, 1);
   assert.equal(net.wa[0].template.name, 'vh_booking_welcome_menu');
+  assert.equal(waCode(), '🔑 Code: *code1* Estate gate code: 48291');
+  assert.equal(net.wa[0].template.components[0].parameters[3].text, '📶 Wi-Fi: *The Village Hub Guest*');
+  for (const p of net.wa[0].template.components[0].parameters) assert.doesNotMatch(p.text, /[\r\n\t]| {5}/);
   const enq = modes('enqueue');
   assert.equal(enq.length, 1);
   assert.equal(enq[0].key, 'k');
@@ -307,6 +314,7 @@ test('gate section for one person: code, name, window, gate line and the pass im
   assert.equal(modes('release').length, 0);
   await call({ mode: 'sweep' });
   assert.equal(modes('enqueue').length, 1); // idempotent: not queued again
+  assert.equal(net.wa.length, 1);
 });
 
 test('gate section for three people, one block each', async () => {
@@ -323,6 +331,7 @@ test('gate section for three people, one block each', async () => {
   assert.ok(m.text.includes('For: Thandi Guest 3'));
   assert.equal((m.html.match(/width="260"/g) || []).length, 3);
   assert.equal(modes('enqueue')[0].body.people.map(p => p.last_name).join(','), 'Mokoena,Guest 2,Guest 3');
+  assert.equal(waCode(), '🔑 Code: *code1* Estate gate codes: 48291, 48292, 48293');
   assert.equal(modes('mark_notified').length, 1);
   const wifiAt = m.html.indexOf('YOUR WI-FI');
   const gateAt = m.html.indexOf('ESTATE GATE');
@@ -330,20 +339,25 @@ test('gate section for three people, one block each', async () => {
   assert.ok(wifiAt < gateAt && gateAt < arriveAt);
 });
 
-test('not ready and paid less than 16 minutes ago: the email stays pending, the WhatsApp still goes', async () => {
+test('not ready and paid less than 16 minutes ago: the email and the WhatsApp both wait, then the code goes in the template', async () => {
   net.gate.jobs = [{ person_index: 1, first_name: 'Thandi', last_name: 'Mokoena', status: 'running', code: null, window: WINDOW, pass_url: null }];
   net.bookings = [webBooking(1)];
   db.desk_day_bookings = [deskRow(1, { gate_codes: 1, paid_at: ago(15) })];
   await call({ mode: 'sweep' });
   await call({ mode: 'sweep' });
   assert.equal(toClients().length, 0);
-  assert.equal(net.wa.length, 1);
-  assert.equal(net.wa[0].template.name, 'vh_booking_welcome_menu');
+  assert.equal(net.wa.length, 0);
   assert.equal(net.minted, 1);
   assert.equal(db.wa_wifi_vouchers[0].email_status, 'pending');
   assert.equal(modes('enqueue').length, 1);
   assert.equal(modes('release').length, 0);
   assert.equal(modes('mark_notified').length, 0);
+  net.gate.jobs = [readyJob(1, '48291')];
+  await call({ mode: 'sweep' });
+  assert.equal(toClients().length, 1);
+  assert.equal(net.wa.length, 1);
+  assert.equal(net.wa[0].template.name, 'vh_booking_welcome_menu');
+  assert.equal(waCode(), '🔑 Code: *code1* Estate gate code: 48291');
 });
 
 test('16 minutes and still not ready: confirmation goes without the code, then the job is released', async () => {
@@ -353,6 +367,7 @@ test('16 minutes and still not ready: confirmation goes without the code, then t
   await call({ mode: 'sweep' });
   assert.equal(toClients().length, 1);
   assert.equal(net.wa.length, 1);
+  assert.equal(waCode(), WIFI_ONLY);
   const m = toClients()[0];
   assert.ok(m.html.includes(FOLLOW));
   assert.ok(m.text.includes(FOLLOW));
@@ -376,6 +391,7 @@ test('every gate job failed: the confirmation goes, with no follow-up line, and 
   assert.ok(m.text.includes('Gate access: 2 codes requested'));
   assert.equal(modes('release').length, 1);
   assert.equal(net.wa.length, 1);
+  assert.equal(waCode(), WIFI_ONLY);
 });
 
 test('a failed job inside 16 minutes does not hold the confirmation, and does not print a partial code', async () => {
@@ -388,6 +404,7 @@ test('a failed job inside 16 minutes does not hold the confirmation, and does no
   await call({ mode: 'sweep' });
   assert.equal(toClients().length, 1);
   assert.equal(net.wa.length, 1);
+  assert.equal(waCode(), WIFI_ONLY);
   assert.ok(toClients()[0].text.includes(FOLLOW));
   assert.doesNotMatch(toClients()[0].html + toClients()[0].text, /ESTATE GATE|Code: /);
   assert.equal(modes('release').length, 1);
@@ -404,6 +421,7 @@ test('when the website has already confirmed, the Wi-Fi email still goes at once
   assert.equal(modes('release').length, 1);
   assert.equal(modes('mark_notified').length, 0);
   assert.equal(net.wa.length, 1);
+  assert.equal(waCode(), WIFI_ONLY);
 });
 
 test('a gate-code failure never blocks the Wi-Fi code or the confirmation', async () => {
@@ -414,6 +432,7 @@ test('a gate-code failure never blocks the Wi-Fi code or the confirmation', asyn
   await call({ mode: 'sweep' });
   assert.equal(toClients().length, 1);
   assert.equal(net.wa.length, 1);
+  assert.equal(waCode(), WIFI_ONLY);
   assert.equal(net.minted, 1);
   assert.ok((db.wifi_events_log || []).some(r => r.event === 'gate_enqueue_failed'));
 });
@@ -438,6 +457,8 @@ test('no gate section, and the same email as a booking that did not ask, when ga
     assert.equal(m.html, plain.html);
     assert.equal(m.text, plain.text);
     assert.doesNotMatch(m.html + m.text, /ESTATE GATE|will follow|security gate/i);
+    assert.equal(waCode(), WIFI_ONLY);
+    assert.doesNotMatch(JSON.stringify(net.wa[0]), /Estate gate/);
   }
 });
 
@@ -460,6 +481,21 @@ test('gate codes asked for on the website show in the combined email, and only t
   const yes = M.confirmationEmail(M.describeBooking(b, { kind: 'desk', row: deskRow(1, { gate_codes: 3 }) }), wifi);
   assert.match(yes.text, /Gate access: 3 codes requested/); assert.match(yes.html, /contact you with your access codes before your visit/);
   for (const g of [0, null, undefined]) assert.doesNotMatch(M.confirmationEmail(M.describeBooking(b, { kind: 'desk', row: deskRow(1, { gate_codes: g }) }), wifi).text, /gate/i);
+});
+
+test('the WhatsApp note is a single space on the Wi-Fi code variable, and nothing when there is no code', () => {
+  assert.equal(M.gateCodeNote([]), '');
+  assert.equal(M.gateCodeNote([null, '', '   ']), '');
+  assert.equal(M.gateCodeNote(['48291']), ' Estate gate code: 48291');
+  assert.equal(M.gateCodeNote(['48291\n', '48\t292', '48293']), ' Estate gate codes: 48291, 48292, 48293');
+  assert.doesNotMatch(M.gateCodeNote(['48291', '48292']), /[\r\n\t]| {5}/);
+  const vars = { arrival_extra: '🔑 Code: *code1*', arrival_info_net: '📶 Wi-Fi: *N*', wifi_line: 'line' };
+  assert.equal(M.withGateCode(vars, []), vars);
+  const next = M.withGateCode(vars, ['48291']);
+  assert.equal(next.arrival_extra, '🔑 Code: *code1* Estate gate code: 48291');
+  assert.equal(next.wifi_line, 'line Estate gate code: 48291');
+  assert.equal(next.arrival_info_net, '📶 Wi-Fi: *N*');
+  assert.equal(vars.arrival_extra, '🔑 Code: *code1*');
 });
 
 test('the enqueue body is the booker plus Guest 2 onwards, and never more than 10', () => {

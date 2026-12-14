@@ -146,6 +146,30 @@ export function describeBooking(b, site) {
   };
 }
 
+/** " Estate gate code: 48291", or the plural with a comma list. Empty when there is no code, so the WhatsApp is unchanged.
+ *  One space only: Meta rejects newlines, tabs, and more than four spaces in a row inside a template variable. */
+export function gateCodeNote(codes) {
+  const list = [];
+  for (const raw of codes || []) {
+    const code = String(raw ?? "").replace(/\s/g, "");
+    if (code) list.push(code);
+  }
+  if (!list.length) return "";
+  return ` ${list.length === 1 ? "Estate gate code" : "Estate gate codes"}: ${list.join(", ")}`;
+}
+
+/** Append the note to the variables that already carry the Wi-Fi code. The network-only slot is left alone.
+ *  Returns the same object when there is nothing to add. */
+export function withGateCode(vars, codes) {
+  const note = gateCodeNote(codes);
+  if (!note || !vars) return vars;
+  const out = { ...vars };
+  for (const key of ["wifi_line", "wifi_code", "arrival_info", "arrival_info_warm", "arrival_extra"]) {
+    if (typeof out[key] === "string") out[key] += note;
+  }
+  return out;
+}
+
 /** People for gate-code: the booker, then Guest 2, Guest 3, ... up to 10. null when none were asked for. */
 export function gateEnqueueBody(b, site) {
   const row = site?.row;

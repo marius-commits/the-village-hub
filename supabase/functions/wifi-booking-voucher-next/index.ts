@@ -1,4 +1,4 @@
-// wifi-booking-voucher v24 (14 Dec 2026, HD-91): estate gate codes in this same "Booking confirmed" email, when the website booking asked for them.
+// wifi-booking-voucher v24 (14 Dec 2026, HD-91): estate gate codes in the "Booking confirmed" email, and in the existing Wi-Fi WhatsApp (appended to the code variable) when a pass is ready.
 // wifi-booking-voucher v23 (10 Dec 2026, Claude): ONE customer email per booking.
 //   The Wi-Fi email is now the "Booking confirmed" email: full booking details + Wi-Fi code + menu link
 //   (_confirmation_email.js). The website no longer sends its own confirmation for paid bookings.
@@ -45,7 +45,7 @@
 //   {"mode":"template_status"}
 //   any mode + "dry_run":true                 never mints, never sends, writes nothing
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { alreadyConfirmed, confirmationEmail, describeBooking, gateEnqueueBody, validityText, websiteReference, wifiOnlyEmail } from "./_confirmation_email.js";
+import { alreadyConfirmed, confirmationEmail, describeBooking, gateEnqueueBody, validityText, websiteReference, wifiOnlyEmail, withGateCode } from "./_confirmation_email.js";
 
 const VERSION = "v24";
 const GATE_FN_URL = "https://lcrjcdlydlfrohtppmky.supabase.co/functions/v1/gate-code";
@@ -364,6 +364,22 @@ async function sendWhatsApp(c: any, to: string, vars: Record<string, string>, pr
   return { wamid, template: tplName, parameter_format: named ? "NAMED" : "POSITIONAL", preview };
 }
 
+/** WhatsApp held for a gate code. codes empty: the approved template text is unchanged. */
+async function sendHeldWhatsApp(c: any, r: any, codes: string[]) {
+  if (!r.send_to || !r.wa_vars || r.wa_message_id) return;
+  const vars = withGateCode(r.wa_vars, codes);
+  try {
+    const s = await sendWhatsApp(c, r.send_to, vars, r.message_text, `vhwifi|${r.booking_ref}|${r.send_to}`, "utility");
+    const upd: any = { status: "sent", sent_at: new Date().toISOString(), wa_message_id: s.wamid ?? null, error: null };
+    if ((s as any).preview) upd.message_text = (s as any).preview;
+    if (codes.length) upd.wa_vars = vars;
+    await c.from("wa_wifi_vouchers").update(upd).eq("id", r.id);
+  } catch (e) {
+    await c.from("wa_wifi_vouchers").update({ status: "error", error: String(e).slice(0, 300) }).eq("id", r.id);
+    await logEvent(c, "error", "whatsapp_send_failed", r.booking_ref, { error: String(e).slice(0, 300) });
+  }
+}
+
 // ---------- email (v21: Resend, from hello@villagehub.co.za) ----------
 class ResendError extends Error {
   status: number; code: string;
@@ -470,20 +486,20 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
       let mail = composeEmail(b, site, v);
       const asked = Number(site?.row?.gate_codes) > 0;
       let gateAction: "mark" | "release" | null = null;
-      if (!mail.codeOnly && asked) {
-        const plan = await gatePlan(c, b, site, now);
-        if (plan.action === "wait") {
+      let plan: { action: string; gate?: { jobs?: any[]; follow?: boolean; silent?: boolean } } | null = null;
+      if (asked) {
+        plan = await gatePlan(c, b, site, now);
+        if (!mail.codeOnly && plan.action === "wait") {
           // Put the claim back. The 5-minute sweep tries again. This is not a failed attempt.
+          // The Wi-Fi WhatsApp waits with the email, so the gate code can go in the same template.
           await c.from("wa_wifi_vouchers").update({ email_status: "pending", updated_at: now.toISOString() }).eq("id", r.id).eq("email_status", "sending");
           await logEvent(c, "info", "gate_wait", r.booking_ref, { age_min: Math.round(paidAgeMs(site, now) / 60000) });
           res.push({ booking: r.booking_ref, status: "waiting_for_gate" });
           continue;
         }
-        if (plan.gate) mail = composeEmail(b, site, v, false, plan.gate);
-        if (plan.action === "mark" || plan.action === "release") gateAction = plan.action;
-      } else if (mail.codeOnly && asked) {
-        // The website fallback already confirmed. gate-code emails the code once it is released.
-        gateAction = "release";
+        if (!mail.codeOnly && plan.gate) mail = composeEmail(b, site, v, false, plan.gate);
+        if (mail.codeOnly) gateAction = "release"; // the website fallback already confirmed
+        else if (plan.action === "mark" || plan.action === "release") gateAction = plan.action;
       }
       const send = () => resendSend(c, { to: [r.contact_email], bcc: String(r.contact_email).toLowerCase() === HELLO ? [] : [HELLO], subject: mail.subject, html: mail.html, text: mail.text }, `${mail.codeOnly ? "vh-wifi-code" : "vh-confirm"}-${r.booking_ref}`);
       let s: { id: string | null };
@@ -508,6 +524,12 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
       } else if (gateAction === "release") {
         try { await gateCall(c, { mode: "release", booking_ref: b.id }); }
         catch (e) { await logEvent(c, "error", "gate_release_failed", b.id, { error: String(e).slice(0, 300) }); }
+      }
+      if (asked && r.channel === "whatsapp" && !r.wa_message_id) {
+        const codes = plan?.action === "mark"
+          ? [...(plan.gate?.jobs ?? [])].sort((a, b2) => Number(a.person_index) - Number(b2.person_index)).map((j) => clean(j.code)).filter(Boolean)
+          : [];
+        await sendHeldWhatsApp(c, r, codes);
       }
       res.push({ booking: r.booking_ref, status: "sent", kind: mail.codeOnly ? "wifi_code_only" : "booking_confirmed" });
     } catch (e) {
@@ -684,7 +706,12 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   const liveOk = cfg.live_send === true && !opts.test;
   if (opts.test) { row.send_to = channel === "whatsapp" ? cfg.test_whatsapp : cfg.test_email; }
   const due = new Date(row.send_after) <= opts.now;
-  if ((liveOk || opts.test) && due && channel === "whatsapp") {
+  // The gate code is not ready yet (about 10 minutes). Hold this WhatsApp until the confirmation
+  // email decides, then append the code to the existing Wi-Fi variable. No code: send the usual text.
+  const holdWaForGate = (liveOk || opts.test) && due && channel === "whatsapp" && Number(site?.row?.gate_codes) > 0;
+  if (holdWaForGate) {
+    row.status = "queued";
+  } else if ((liveOk || opts.test) && due && channel === "whatsapp") {
     try {
       const r = await sendWhatsApp(c, row.send_to, msg.vars, msg.wa, opts.test && opts.resend ? `vhwifi|${b.id}|${row.send_to}|r${Date.now()}` : `vhwifi|${b.id}|${row.send_to}`, opts.test ? "internal" : "utility");
       row.status = "sent"; row.sent_at = new Date().toISOString(); row.wa_message_id = r.wamid ?? null; if ((r as any).preview) row.message_text = (r as any).preview; out.whatsapp = { wamid: r.wamid, template: (r as any).template };
