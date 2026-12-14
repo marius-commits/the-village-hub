@@ -8,6 +8,7 @@
 //     node scripts/astrid-live-eval.mjs
 
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -107,6 +108,65 @@ export async function localRegressions() {
   check('S17', !/confidence/.test(stripped) && /See you then/.test(stripped) && !/confidence/.test(core.houseStyle('Hi.\n{"confidence":0.2,"escalate":true}')), stripped);
 
   check('cache', spend.zarForUsage({ input: 0, output: 0, cacheRead: 1_000_000, cacheCreate: 0 }) === 1.8, 'cache-read priced');
+  const spendSrc = fs.readFileSync(new URL('../netlify/functions/_astrid_spend.mts', import.meta.url), 'utf8');
+  const mig = fs.readFileSync(new URL('../supabase/migrations/20261214140000_astrid_spend_cache_tokens.sql', import.meta.url), 'utf8');
+  check('spend-fallback', /6-param failed/.test(spendSrc) && /4-param/.test(spendSrc) && !/drop function/i.test(mig) && /p_cache_read integer/.test(mig), 'additive spend');
+
+  assert.equal(Live.parseDate('next Tuesday', NOW), '2026-12-15');
+  assert.equal(Live.parseDate('volgende Dinsdag', NOW), '2026-12-15');
+  assert.equal(Live.parseDate('next Friday', NOW), '2026-12-25');
+  check('S28', Live.parseDate('next Tuesday', NOW) === '2026-12-15' && Live.parseDate('next Friday', NOW) === '2026-12-25', 'shared dates');
+  check('N16', Live.parseDate('volgende Dinsdag', NOW) === '2026-12-15', 'af tuesday');
+
+  const deskSat = await Book.bookingTurn('Can you book me a desk for Saturday 9 January 2027?', null, { now: NOW });
+  check('B10', /closed on Saturdays and Sundays/.test(deskSat.reply) && !/quote from the team/.test(deskSat.reply), deskSat.reply.slice(0, 140));
+
+  const spaced = core.stripMeta('See you.\n{ "confidence": 0.95,\n "escalate": false }');
+  check('S29', !/confidence/.test(spaced) && /See you/.test(spaced), spaced);
+
+  let mid = await Book.bookingTurn('I want to book a boardroom', null, { now: NOW });
+  mid = await Book.bookingTurn('2027-01-20', mid.draft, { now: NOW });
+  mid = await Book.bookingTurn('actually start at 14:00', mid.draft, { now: NOW });
+  check('N07', mid.draft.start === '14:00', mid.reply.slice(0, 80));
+  const emailed = await Book.bookingTurn('change my email to new@example.com', { ...readyBoardroom(), email: 'ada@example.com' }, { now: NOW });
+  check('N13', emailed.draft.email === 'new@example.com' && /new@example.com/.test(emailed.reply) && !/DRY-/.test(emailed.reply), emailed.reply.slice(0, 80));
+  let voPlan = await Book.bookingTurn('I want to apply for a virtual office', null, { now: NOW });
+  voPlan = await Book.bookingTurn('Village Address', voPlan.draft, { now: NOW });
+  voPlan = await Book.bookingTurn('make it Village Virtual Pro', voPlan.draft, { now: NOW });
+  check('N06', voPlan.draft.plan === 'Village Virtual Pro', voPlan.reply.slice(0, 80));
+
+  const chamber = await Book.bookingTurn('I want to book the Village Chamber', null, { now: NOW });
+  check('N01', chamber.draft.room === 'chamber' && chamber.draft.kind === 'boardroom', chamber.reply.slice(0, 80));
+  check('N01price', /R350/.test(Book.priceLine({ kind: 'boardroom', room: 'chamber', duration_minutes: '60' }, 'en')), 'chamber rate');
+
+  const three = Book.priceLine({ kind: 'desk', product: 'day', desk_count: '3' }, 'en');
+  check('N05', /3 desks/.test(three) && /R750/.test(three), three);
+
+  let fuzzyHalf = await Book.bookingTurn('I want to book a desk', null, { now: NOW });
+  fuzzyHalf = await Book.bookingTurn('half day', fuzzyHalf.draft, { now: NOW });
+  fuzzyHalf = await Book.bookingTurn('afternon', fuzzyHalf.draft, { now: NOW });
+  check('V03', fuzzyHalf.draft.half === 'afternoon', fuzzyHalf.reply.slice(0, 60));
+  const dated = await Book.bookingTurn('2027-03-02', { kind: 'desk', product: 'day', date: '', billing: 'personal', pending: 'name' }, { now: NOW });
+  check('V02', dated.draft && dated.draft.date === '2027-03-02' && /first and last name|naam/.test(dated.reply) && !/calendar|08:00-/.test(dated.reply), dated && dated.reply.slice(0, 80));
+
+  const nine = await Book.bookingTurn('half past nine', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '' }, { now: NOW });
+  check('time-half', nine.draft.start === '09:30', nine.reply.slice(0, 40));
+  const qto = await Book.bookingTurn('quarter to ten', { kind: 'boardroom', room: 'boardroom', date: '2027-01-20', start: '' }, { now: NOW });
+  check('time-quarter', qto.draft.start === '09:45', 'quarter');
+  let four = await Book.bookingTurn('I want to book a desk', null, { now: NOW });
+  four = await Book.bookingTurn('by the hour', four.draft, { now: NOW });
+  four = await Book.bookingTurn('2027-01-20', four.draft, { now: NOW });
+  four = await Book.bookingTurn('4 hours', four.draft, { now: NOW });
+  check('half-day-offer', four.draft.product === 'half' && /half day \(4 hours\)/.test(four.reply), four.reply.slice(0, 100));
+
+  const mixed = await Book.bookingTurn('ek wil a desk book for next Friday', null, { now: NOW });
+  check('N09', mixed && mixed.draft.kind === 'desk' && mixed.draft.lang === 'af' && /Kersdag|vakansiedag/.test(mixed.reply) && !/Which one|Hot desk can be/.test(mixed.reply), mixed && mixed.reply.slice(0, 140));
+
+  const bye = await Book.bookingTurn('never mind, what are your opening hours?', { kind: 'desk', product: 'day', date: '2027-01-20' }, { now: NOW });
+  check('V11b', bye.draft === null && /left that booking/.test(bye.reply) && /08:00-17:00/.test(bye.reply), bye.reply.slice(0, 140));
+
+  const afSign = await core.runTurn({ channel: 'web', externalRef: 'af-sign', message: 'Ek stem saam', contact: {}, isTest: true, introShown: true, now: NOW, draft: { ...readyBoardroom(), lang: 'af', summaryShown: false, terms_accepted: false } });
+  check('B17sign', /Vriendelike groete/.test(afSign.turn.reply) && !/Kind regards/.test(afSign.turn.reply) && !/\bpersonal\b/.test(afSign.turn.reply) && !/\bhours\b/.test(afSign.turn.reply), afSign.turn.reply.slice(0, 180));
   return out;
 }
 

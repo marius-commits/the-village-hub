@@ -1,20 +1,18 @@
--- Add cache-read and cache-creation tokens to the daily spend increment.
--- Additive: the existing zar, calls, input and output counters stay, and the
--- new counts are added on top. Defaults keep a 4-argument call working.
+-- Additive only. Adds cache-token columns and a 6-argument overload.
+-- The existing 4-argument astrid_add_spend stays, so a caller that has not
+-- been updated still increments the day's spend.
 
 alter table public.astrid_daily_spend
   add column if not exists cache_read_tokens integer not null default 0,
   add column if not exists cache_creation_tokens integer not null default 0;
-
-drop function if exists public.astrid_add_spend(date, numeric, integer, integer);
 
 create or replace function public.astrid_add_spend(
   p_day date,
   p_zar numeric,
   p_in integer,
   p_out integer,
-  p_cache_read integer default 0,
-  p_cache_create integer default 0
+  p_cache_read integer,
+  p_cache_create integer
 )
 returns numeric
 language plpgsql

@@ -214,8 +214,8 @@ test('boardroom price, quote before summary, changes, re-ask, abandon and Afrika
   assert.match(big.reply, /ada@example.com/);
   assert.doesNotMatch(big.reply, /Reply yes to book/);
   const sat = await Book.bookingTurn('Can you book me a desk for Saturday 9 January 2027?', null, { now });
-  assert.match(sat.reply, /quote from the team/);
-  assert.doesNotMatch(sat.reply, /Reply yes to book/);
+  assert.match(sat.reply, /closed on Saturdays and Sundays/);
+  assert.doesNotMatch(sat.reply, /quote from the team|Reply yes to book/);
   let clock = await Book.bookingTurn('I want to book a boardroom', null, { now });
   clock = await Book.bookingTurn('2027-01-20', clock.draft, { now });
   clock = await Book.bookingTurn('10am', clock.draft, { now });
@@ -272,6 +272,9 @@ test('trailing confidence JSON is stripped and next Friday is Christmas', async 
   const stripped = core.stripMeta('The day pass is R287.50.\n{"confidence":0.4,"escalate":false,"reason":""}');
   assert.doesNotMatch(stripped, /confidence/);
   assert.match(stripped, /R287\.50/);
+  const spaced = core.stripMeta('Hello.\n{ "confidence": 0.95,\n  "escalate": false }');
+  assert.doesNotMatch(spaced, /confidence/);
+  assert.match(spaced, /Hello/);
   assert.doesNotMatch(core.houseStyle('Hello.\n{"confidence":0.2,"escalate":true}'), /confidence/);
   core.setLiveIo(false);
   delete process.env.ASTRID_LOG_SECRET;
@@ -342,7 +345,8 @@ test('sixty checked behaviours', async () => {
     ['next friday on a friday', () => assert.equal(Live.parseDate('next Friday', new Date('2027-01-22T08:00:00Z')), '2027-01-29')],
     ['this friday on a monday', () => assert.equal(Live.parseDate('this Friday', new Date('2026-12-14T06:00:00Z')), '2026-12-18')],
     ['next friday on a monday is christmas week', () => assert.equal(Live.parseDate('next Friday', new Date('2026-12-14T06:00:00Z')), '2026-12-25')],
-    ['next tuesday on a monday is the following week', () => assert.equal(Live.parseDate('next Tuesday', new Date('2026-12-14T06:00:00Z')), '2026-12-22')],
+    ['next tuesday on a monday is tomorrow', () => assert.equal(Live.parseDate('next Tuesday', new Date('2026-12-14T06:00:00Z')), '2026-12-15')],
+    ['volgende dinsdag on a monday is tomorrow', () => assert.equal(Live.parseDate('volgende Dinsdag', new Date('2026-12-14T06:00:00Z')), '2026-12-15')],
     ['holiday named', () => assert.ok(Live.publicHoliday('2026-12-16'))],
     ['19 Dec rooms closed', () => assert.equal(Live.roomOpen('2026-12-19'), false)],
     ['3 Jan rooms closed', () => assert.equal(Live.roomOpen('2027-01-03'), false)],

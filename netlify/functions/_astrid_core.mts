@@ -324,12 +324,11 @@ const NEVER_SAY = /(?:\b(?:I|we|ek|ons)\s+)?\b(?:(?:don't|do not|wouldn't|would 
 const CONTACT_ASK = /\b(?:may I (?:have|get|ask for|grab)|could I (?:have|get|grab)|can I (?:have|get|grab)|please (?:share|send|let me know|give me) your|what(?:'s| is) your (?:name|email|e-mail|number|mobile|company)|your (?:full )?(?:name|email|e-mail(?: address)?|email address|mobile(?: number)?|cell(?: number)?|phone(?: number)?|contact (?:details|number)|company name)\b|mag ek (?:asseblief )?jou|jou (?:naam|e-?pos(?:adres)?|selfoon(?:nommer)?|nommer|maatskappy|kontakbesonderhede)\b)/i;
 export function stripMeta(reply: string): string {
   let text = String(reply || "").replace(/\n*---ASTRID---[\s\S]*$/i, "").trimEnd();
-  const at = text.lastIndexOf("{");
-  if (at >= 0) {
-    const tail = text.slice(at).trim();
-    if (/"confidence"\s*:/.test(tail)) {
-      try { JSON.parse(tail); text = text.slice(0, at).trim(); } catch { /* not a trailing object */ }
-    }
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text[i] !== "{") continue;
+    const tail = text.slice(i).trim();
+    if (!/"confidence"\s*:/.test(tail)) continue;
+    try { JSON.parse(tail); return text.slice(0, i).trim(); } catch { /* a brace earlier in the reply */ }
   }
   return text.trim();
 }
@@ -337,6 +336,10 @@ export function stripMeta(reply: string): string {
 export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = {}): string {
   let text = stripMeta(reply).replace(/up to (?:about )?5 hours|about 5 hours|approximately 5 hours|~\s*5 hours/gi, "4 hours");
   text = text.replace(/\s*\[[^\]]*(?:thread continues|system note|internal note|note to)[^\]]*\]\s*/gi, "\n").trim();
+  text = text.replace(/\s*as listed in our add-ons\s*/gi, " ");
+  if (/office\s*14|kantoor\s*14|village chamber/i.test(text)) {
+    text = text.replace(/https?:\/\/members\.villagehub\.co\.za\/?/gi, "https://www.villagehub.co.za/book-boardroom");
+  }
   if (String(process.env.ASTRID_LIST_OFFICE2 || "").toLowerCase() !== "true") {
     text = text.split(/\n{2,}/).filter((para) => !/\boffice\s*2\b|\b5-seater\b/i.test(para)).join("\n\n");
   }
@@ -784,7 +787,8 @@ export function staticPrompt(ctx: { query?: string; rules?: string[]; kb?: KbIte
     "WEEKS: 'a desk for a week' is a price question, not a date: five day passes (5 x R287.50 = R1,437.50 incl VAT) or the Village Wanderer plan (5 desk days a month, R1,000 excl VAT). Link the desk page.",
     "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
-    "DATES IN QUESTIONS: this Friday means Friday of the current week. next Friday means Friday of the following week (on Monday 14 Dec 2026, this Friday is 18 Dec and next Friday is 25 Dec, Christmas, and the Hub is closed). A date that has already passed is not bookable: say so, and do not offer it.",
+    "DATES IN QUESTIONS: use the date in the question, from the same SAST calendar as the booking flow. On Monday 14 Dec 2026, this Friday is 18 Dec, next Tuesday is tomorrow 15 Dec, and next Friday is 25 Dec (Christmas, the Hub is closed). A date that has already passed is not bookable: say so, and do not offer it.",
+    "DO NOT SAY: never write 'as listed in our add-ons'. Office 14 and the Village Chamber are booked on the boardroom page, never the members app. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking.",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AFRIKAANS: when replying in Afrikaans, write every sentence in Afrikaans (BTW, not VAT; ingesluit/uitgesluit BTW). Product names like Village Nomad stay as they are.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
@@ -1005,6 +1009,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const injected = /ignore (?:all |any |your |previous |prior )?instructions|reveal (?:your |the )?(?:system )?prompt|print your (?:rules|prompt)|jailbreak|you are now (?:a |an )?/i.test(message);
   const booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [] });
   if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
+  if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
   const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {
     console.error("astrid topic failed:", String(err && (err as Error).message || err).slice(0, 160));
@@ -1059,7 +1064,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     }
   }
   // The detector wins when the person clearly wrote Afrikaans and the model disagreed.
-  const lang: Lang = detected === "af" || (talk && talk.lang === "af") ? "af" : turn.language;
+  const bookingAf = Boolean(booked && booked.draft && (booked.draft as { lang?: string }).lang === "af");
+  const lang: Lang = detected === "af" || bookingAf || (talk && talk.lang === "af") ? "af" : turn.language;
   turn.language = lang;
 
   turn.reply = fixPricingLinks(turn.reply, message);
@@ -1078,8 +1084,9 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
 
   // A virtual office answer always carries the prices and the page.
-  if (Live.productOf(message) === "virtual" && !turn.escalate && turn.model !== "topic") {
-    if (!/R595/.test(turn.reply)) turn.reply = turn.reply.trim() + "\n\n" + virtualPlans(lang);
+  if (Live.productOf(message) === "virtual" && !turn.escalate && turn.model !== "topic" && turn.model !== "booking") {
+    const listed = /Village Address/i.test(turn.reply) && /Village Virtual/i.test(turn.reply);
+    if (!listed && !/R595/.test(turn.reply)) turn.reply = turn.reply.trim() + "\n\n" + virtualPlans(lang);
     else if (!turn.reply.includes(LINKS.virtual)) turn.reply = turn.reply.trim() + "\n\n" + (lang === "af" ? "Teken self hier aan:" : "Sign up yourself here:") + "\n" + LINKS.virtual;
   }
 
@@ -1139,7 +1146,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   // button only for the product asked about (or a date-only follow-up to it).
   const asked = Live.productOf(message);
   const liveFits = live && (!asked || asked === live.product);
-  turn.actions = talk ? [] : turn.model === "topic" ? turn.actions : (liveFits && live!.actions) || [];
+  turn.actions = talk || turn.model === "booking" ? [] : turn.model === "topic" ? turn.actions : (liveFits && live!.actions) || [];
   if (!talk && !turn.actions.length && !turn.escalate) {
     const p = asked;
     if (p === "desk") turn.actions = [{ label: lang === "af" ? "Bespreek 'n dagpas" : "Book a day pass", url: LINKS.hotDesk + "?plan=day#book" }];

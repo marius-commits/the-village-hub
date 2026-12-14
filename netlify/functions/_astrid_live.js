@@ -63,15 +63,17 @@ function nextOf(month, day, today) {
 // A weekday relative to today (SAST). Weeks run Monday to Sunday.
 //   "Friday" / "this Friday": the one in the current week, or today if it is that day.
 //   On Monday 14 Dec, "this Friday" is 18 Dec.
-//   "next Friday" / "volgende Vrydag": that weekday in the following week.
-//   On Monday 14 Dec, "next Friday" is 25 Dec.
+//   "next" / "volgende": that weekday in the following week, except when it is
+//   tomorrow. On Monday 14 Dec, "next Tuesday" is 15 Dec and "next Friday" is 25 Dec.
 function isoDow(date) { const w = D.weekday(date); return w === 0 ? 7 : w; }
 function weekdayDate(want, qualifier, today) {
+  const soon = (want - D.weekday(today) + 7) % 7;
   if (qualifier === 'next' || qualifier === 'volgende') {
+    if (soon === 1) return addDays(today, 1);
     const nextMonday = addDays(today, 8 - isoDow(today));
     return addDays(nextMonday, (want === 0 ? 7 : want) - 1);
   }
-  return addDays(today, (want - D.weekday(today) + 7) % 7);
+  return addDays(today, soon);
 }
 
 // "Goeie môre" is a greeting, not "tomorrow".

@@ -769,7 +769,8 @@ test('(e) relative dates follow the SAST calendar: "this Friday" on a Friday is 
   const MON = new Date('2026-12-14T06:00:00Z');
   assert.equal(Live.parseDate('this Friday', MON), '2026-12-18');
   assert.equal(Live.parseDate('next Friday', MON), '2026-12-25');
-  assert.equal(Live.parseDate('next Tuesday', MON), '2026-12-22');
+  assert.equal(Live.parseDate('next Tuesday', MON), '2026-12-15');
+  assert.equal(Live.parseDate('volgende Dinsdag', MON), '2026-12-15');
   assert.equal(Live.parseDate('next Monday', SAT), '2026-12-14');
   assert.equal(Live.parseDate('this Friday', SAT), '2026-12-18');
   // 00:30 SAST on Friday is still Thursday in UTC: SAST wins.

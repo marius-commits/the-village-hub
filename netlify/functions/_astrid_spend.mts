@@ -63,15 +63,27 @@ export async function recordTurn(now = new Date(), usage?: { input?: number; out
   const cacheRead = Number(usage && usage.cacheRead) || 0;
   const cacheCreate = Number(usage && usage.cacheCreate) || 0;
   memory.set(day, (memory.get(day) || 0) + add);
-  try {
-    const total = await L.sb("/rest/v1/rpc/astrid_add_spend", {
-      method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ p_day: day, p_zar: add, p_in: input, p_out: output, p_cache_read: cacheRead, p_cache_create: cacheCreate }),
-    });
+  const call = (body: Record<string, unknown>) => L.sb("/rest/v1/rpc/astrid_add_spend", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(body),
+  });
+  const remember = (total: unknown) => {
     const n = typeof total === "number" ? total : Number(total);
     if (Number.isFinite(n)) memory.set(day, n);
-  } catch { /* the in-memory count still stops this instance; it does not overwrite the shared total */ }
+  };
+  try {
+    remember(await call({ p_day: day, p_zar: add, p_in: input, p_out: output, p_cache_read: cacheRead, p_cache_create: cacheCreate }));
+  } catch (err) {
+    const why = String(err && (err as Error).message || err).slice(0, 300);
+    console.error("astrid spend 6-param failed:", why);
+    try {
+      remember(await call({ p_day: day, p_zar: add, p_in: input, p_out: output }));
+      console.error("astrid spend used the 4-param fallback");
+    } catch (err2) {
+      console.error("astrid spend 4-param failed:", String(err2 && (err2 as Error).message || err2).slice(0, 300));
+    }
+  }
 }
 
 export function resetSpendForTests() { memory.clear(); }
