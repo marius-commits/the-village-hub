@@ -9,14 +9,28 @@ const M = require('./_marketing');
 
 const LEAD_COLS = 'id,created_at,status,product,first_name,last_name,company,email,phone,owner,first_response_at,next_action,next_action_at,last_contacted_at,last_contact_channel';
 const LEAD_COLS_BASE = 'id,created_at,status,product,first_name,last_name,company,email,phone,owner,first_response_at';
+// Toured and Nurture count as open once the enum migration exists. Until
+// then the wider filter errors and we use the original four statuses.
+const OPEN_EXT = 'new,contacted,viewing_booked,toured,quoted,nurture';
+const OPEN_BASE = 'new,contacted,viewing_booked,quoted';
 
 async function openLeads() {
-  try {
-    return await L.selectRows('leads', `status=in.(new,contacted,viewing_booked,quoted)&select=${LEAD_COLS}&order=created_at.asc&limit=100`);
-  } catch (err) {
-    if (!/column|schema cache/i.test(err.message)) throw err;
-    return L.selectRows('leads', `status=in.(new,contacted,viewing_booked,quoted)&select=${LEAD_COLS_BASE}&order=created_at.asc&limit=100`);
+  const attempts = [
+    [OPEN_EXT, LEAD_COLS],
+    [OPEN_BASE, LEAD_COLS],
+    [OPEN_EXT, LEAD_COLS_BASE],
+    [OPEN_BASE, LEAD_COLS_BASE],
+  ];
+  let last;
+  for (const [statuses, cols] of attempts) {
+    try {
+      return await L.selectRows('leads', `status=in.(${statuses})&select=${cols}&order=created_at.asc&limit=100`);
+    } catch (err) {
+      last = err;
+      if (!/column|schema cache|enum|invalid input|toured|nurture/i.test(err.message || '')) throw err;
+    }
   }
+  throw last;
 }
 
 exports.handler = async function (event) {

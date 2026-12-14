@@ -35,6 +35,8 @@ h1 { font-family: var(--vh-display); font-size: 1.55rem; margin: 0 0 6px; font-w
 .card, .who, .small, .note { overflow-wrap: anywhere; }
 
 main { max-width: 760px; margin: 0 auto; padding: 14px 12px 96px; }
+body.crm-on { background: var(--vh-cream); }
+main.crm-on { max-width: 1440px; }
 .section-title { font-family: var(--vh-display); font-size: 1.35rem; margin: 4px 0 8px; font-weight: 600; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .card { background: #fff; border: 1px solid var(--vh-sand); border-radius: 14px; padding: 14px; }

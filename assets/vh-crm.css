@@ -1,0 +1,114 @@
+/* Leads pipeline. Cream, gold and ink on the existing command-centre chrome. */
+main.crm-on { max-width: 1440px; }
+
+.crm-shell { color: var(--vh-ink); }
+.crm-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
+.crm-title { font-family: var(--vh-display); font-size: 1.45rem; margin: 0; font-weight: 600; color: var(--vh-ink); }
+.crm-banner { background: #fff; border: 1px solid var(--vh-sand); border-left: 4px solid var(--vh-gold); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 13px; color: var(--vh-ink); }
+
+.crm-lanes, .crm-views { display: flex; gap: 6px; margin: 0 0 8px; }
+.crm-lanes button, .crm-views button, .crm-stages button {
+  border: 1px solid var(--vh-sand); background: #fff; color: var(--vh-bark);
+  border-radius: 999px; min-height: 40px; padding: 8px 12px; font-weight: 650; font-size: 14px;
+}
+.crm-lanes button { flex: 1; }
+.crm-lanes button.on, .crm-views button.on, .crm-stages button.on {
+  background: var(--vh-ink); color: #fff; border-color: var(--vh-ink);
+}
+.crm-views button { flex: 1; }
+
+.crm-filters { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+.crm-filters .field { background: #fff; }
+
+.crm-stages { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; -webkit-overflow-scrolling: touch; }
+.crm-stages button { flex: none; }
+.crm-stages button small { display: block; font-weight: 600; font-size: 11px; opacity: .8; }
+.crm-stages .gap { width: 8px; flex: none; }
+
+.crm-board { display: flex; gap: 10px; align-items: flex-start; overflow-x: auto; padding-bottom: 16px; -webkit-overflow-scrolling: touch; }
+.crm-col {
+  flex: 0 0 100%;
+  background: rgba(255, 255, 255, .72);
+  border: 1px solid var(--vh-sand);
+  border-radius: 16px;
+  padding: 8px;
+  min-height: 140px;
+}
+.crm-col.over { outline: 2px solid var(--vh-gold); background: #fff; }
+.crm-col.nurture { border-style: dashed; border-color: var(--vh-gold); }
+.crm-col-head { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; padding: 4px 6px 8px; border-top: 3px solid var(--vh-gold); }
+.crm-col-head h3 { margin: 0; font-family: var(--vh-display); font-size: 1.05rem; font-weight: 600; }
+.crm-col-head span { font-size: 12px; color: #6f6355; font-weight: 650; }
+.crm-col-empty { font-size: 13px; color: #6f6355; padding: 12px 6px; }
+
+.crm-card {
+  background: #fff; border: 1px solid var(--vh-sand); border-radius: 14px; padding: 10px;
+  margin-top: 8px; box-shadow: 0 8px 20px -16px rgba(31, 29, 26, .45);
+}
+.crm-card.hot { border-color: #e3b4a8; }
+.crm-card.warn { border-color: #e6d3a1; }
+[data-open] { cursor: pointer; }
+.crm-card header, .crm-open {
+  display: block; width: 100%; text-align: left; background: transparent; border: 0; padding: 0; color: inherit;
+}
+.crm-card h3 { margin: 0; font-size: 16px; }
+.crm-meta { margin: 4px 0 0; color: #6f6355; font-size: 13px; }
+.crm-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.crm-next { margin: 6px 0 0; font-size: 13px; }
+.crm-owner {
+  width: 28px; height: 28px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--vh-gold); color: var(--vh-ink); font-size: 11px; font-weight: 750; flex: none;
+}
+.crm-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.crm-move { width: 100%; margin-top: 8px; }
+
+.crm-person { width: 100%; text-align: left; }
+.crm-person h3 { margin: 0; font-size: 16px; }
+
+.crm-overlay { position: relative; }
+.crm-drawer, .crm-sheet {
+  position: fixed; inset: 0; z-index: 60; background: rgba(31, 29, 26, .45);
+  display: flex; justify-content: flex-end;
+}
+.crm-sheet { align-items: flex-end; justify-content: center; }
+.crm-panel {
+  background: var(--vh-cream); width: min(460px, 100%); height: 100%; overflow: auto;
+  padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+.crm-sheet-panel {
+  background: #fff; width: min(520px, 100%); max-height: 88vh; overflow: auto;
+  border-radius: 18px 18px 0 0; padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.crm-panel h2, .crm-sheet-panel h2 { font-family: var(--vh-display); font-size: 1.45rem; margin: 0 0 4px; font-weight: 600; }
+.crm-k { font-size: 12px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: #6f6355; margin: 14px 0 4px; }
+.crm-attr { background: #fff; border: 1px solid var(--vh-sand); border-radius: 12px; padding: 8px 10px; }
+.crm-attr p { margin: 4px 0; font-size: 14px; }
+.crm-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.crm-quick button { min-height: 40px; }
+
+.tl-readonly, .tl-gap, .tl-empty { font-size: 12px; color: #6b645b; margin: 0 0 .5rem; }
+.tl-gap { background: #fdf3e0; color: #6a5016; border-radius: .6rem; padding: .55rem .7rem; }
+.tl-list { display: flex; flex-direction: column; gap: .55rem; }
+.tl-item { border-left: 3px solid var(--vh-gold); padding: .15rem 0 .15rem .7rem; }
+.tl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .55rem; font-size: 12px; color: #5c564e; }
+.tl-ch { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; color: var(--vh-bark); }
+.tl-ico { width: 14px; height: 14px; display: block; }
+.tl-dir { font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 10px; padding: 1px 6px; border-radius: 99px; background: #f4efe8; }
+.tl-inbound { background: #e7eefb; color: #2f5597; }
+.tl-outbound { background: #eef3e4; color: #5c6b36; }
+.tl-status { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #8a8176; }
+.tl-preview, .tl-body { font-size: 13px; color: var(--vh-ink); margin: .25rem 0 0; white-space: pre-wrap; }
+.tl-expand summary { cursor: pointer; font-size: 13px; color: var(--vh-ink); }
+.crm-activity { border-top: 1px solid var(--vh-sand); margin-top: 8px; padding-top: 6px; }
+.crm-activity p { margin: 6px 0; font-size: 13px; }
+
+@media (min-width: 700px) {
+  .crm-filters { grid-template-columns: 1.4fr .8fr .8fr; }
+}
+@media (min-width: 900px) {
+  .crm-col { flex-basis: 250px; }
+  .crm-col.nurture { margin-left: 14px; }
+  .crm-stages { display: none; }
+  .crm-move { width: auto; }
+}
