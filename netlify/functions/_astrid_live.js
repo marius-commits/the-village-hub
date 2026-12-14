@@ -87,6 +87,9 @@ function normalizeTypos(text) {
   return String(text || '')
     .replace(/\bbordrooms?\b/gi, 'boardroom')
     .replace(/\bboardroms?\b/gi, 'boardroom')
+    .replace(/\braadsals?\b/gi, 'raadsaal')
+    .replace(/\bdsks?\b/gi, 'desk')
+    .replace(/\bbok\b/gi, 'book')
     .replace(/\btomm?orow\b/gi, 'tomorrow');
 }
 function parseDate(text, now = new Date()) {

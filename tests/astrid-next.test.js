@@ -510,7 +510,7 @@ test('after a full answer with a booking link she never asks for contact details
     ['Do you have desks tomorrow?', fri, /hot-desk-stellenbosch\?plan=day&date=2027-01-25/],           // weekend path
     ['Any desks free tomorrow?', DEC15, /hot-desk-stellenbosch\?plan=day&date=2026-12-17/],            // public holiday path
     ['Is a desk free tomorrow? I want to book a day pass', NOW, /hot-desk-stellenbosch\?plan=day&date=2027-01-20/],
-    ['I want to book the boardroom tomorrow 10-12', NOW, /book-boardroom\?date=2027-01-20/],
+    ['I want to book the boardroom tomorrow 10-12', NOW, /How many people\?/],
     ['I want a private office for 4 people', NOW, /private-offices-stellenbosch/],
     ['I want to sign up for a virtual office', NOW, /virtual-office-stellenbosch/],
   ];

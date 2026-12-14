@@ -29,6 +29,8 @@ const HOUR_WORDS = { one: 1, een: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4
 function pad(n) { return String(Number(n)).padStart(2, '0'); }
 function hoursIn(text) {
   const t = String(text || '').trim();
+  const hm = !/\d\s*h\s*\d/.test(t) && t.match(/\b(\d{1,2})\s*h\b/i);
+  if (hm) return Number(hm[1]);
   const m = t.match(/\b(\d{1,2})\s*(?:hours?|hrs?|ure|uur)\b/i);
   if (m) return Number(m[1]);
   const w = t.match(/\b(one|een|two|twee|three|drie|four|vier)\s*(?:hours?|ure|uur)\b/i);
@@ -96,12 +98,17 @@ function isChange(text) {
   return /\b(?:actually|change|make it|rather|instead|second thought|verander|eerder|maak dit|eintlik|liewer)\b/i.test(String(text || ''));
 }
 function productMention(text) {
-  return /\b(?:half day|halwe dag|full day|hele dag|day pass|dagpas|by the hour|per uur|boardroom|raadsaal|chamber|office 14|kantoor 14|virtual pro|village virtual|village address)\b/i.test(String(text || ''));
+  return /\b(?:half day|halwe dag|full day|hele dag|day pass|dagpas|by the hour|per hour|per uur|hourly|uurliks|boardroom|raadsaal|chamber|office 14|kantoor 14|virtual pro|village virtual|village address)\b/i.test(String(text || ''));
 }
 function splitAbandon(text) {
-  const m = String(text || '').match(/^(?:never\s*mind|nevermind|forget\s+(?:it|that)|cancel(?:\s+(?:that|it))?|stop(?:\s+that)?|los\s+dit|vergeet\s+dit|kanselleer)(?:\s+maar|\s+but)?\b[\s,.:;\-–—]*/i);
+  const m = String(text || '').match(/^(?:(?:ok|okay|well|agh|ag|sorry|jammer)[, ]+)?(?:never\s*mind|nevermind|forget\s+(?:about\s+)?(?:it|that|this)|cancel(?:\s+(?:that|it|this))?|stop(?:\s+(?:that|it|this))?|drop\s+(?:it|that|this)|scratch\s+that|leave\s+it|los(?:\s+(?:dit|maar))?|vergeet(?:\s+(?:dit|maar))?|kanselleer(?:\s+maar)?|toemaar|nee\s+wat|laat\s+staan)(?:\s+(?:maar|but))?\b[\s,.:;\-–—]*/i);
   if (!m) return null;
   return { rest: String(text).slice(m[0].length).trim() };
+}
+function bareName(text) {
+  const m = String(text || '').trim().match(/^([A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]{1,})(?:\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]{1,}))?$/);
+  if (!m) return null;
+  return { first: m[1], last: m[2] || '' };
 }
 
 function roomOf(draft) {
@@ -204,7 +211,16 @@ function grab(draft, text, now) {
     else if (/\bboard\b|direksie/i.test(t)) draft.meeting_type = 'board_meeting';
     else if (/other|ander/i.test(t)) draft.meeting_type = 'other';
   }
-  if (draft.kind === 'boardroom' && !draft.catering && key === 'catering' && /no catering|none|geen spyseniering|^geen$|^none$/i.test(t)) draft.catering = 'none';
+  if (draft.kind === 'boardroom' && !draft.catering && key === 'catering') {
+    if (/own|bring our own|ons eie/i.test(t)) draft.catering = 'own';
+    else if (/no catering|none|geen|no thanks|^no$/i.test(t)) draft.catering = 'none';
+    else if (/village table|catering|coffee|lunch|yes|ja|please|asseblief/i.test(t)) draft.catering = 'village_table';
+  }
+  const named = bareName(t);
+  if (named && key !== 'company' && key !== 'billing' && (key === 'name' || !draft.first_name)) {
+    draft.first_name = named.first;
+    if (named.last) draft.last_name = named.last;
+  }
   if (!draft.billing && key === 'billing' && /\bpersonal\b|myself|persoonlik|ek self/i.test(t)) draft.billing = 'personal';
   if (!draft.billing && key === 'billing' && /\bcompany\b|maatskappy/i.test(t)) draft.billing = 'company';
   if (draft.billing === 'company' && !draft.company_name && key === 'company' && t.length > 1 && t.length < 120) {
@@ -224,13 +240,28 @@ function grab(draft, text, now) {
 function applyChange(draft, text, now) {
   const t = String(text || '').trim();
   const h = hoursIn(t);
-  if (draft.kind === 'desk' && /\b(?:half day|halwe dag)\b/i.test(t)) {
+  if (draft.kind === 'desk' && /\b(?:by the hour|per hour|hourly|per uur|uurliks)\b/i.test(t)) {
+    draft.product = 'hour';
+    draft.half = '';
+  }
+  if (draft.kind === 'desk' && h && h >= 1 && h <= 3 && /\b(?:hours?|hrs?|ure|uur|\d\s*h\b)/i.test(t)) {
+    draft.product = 'hour';
+    draft.half = '';
+    draft.duration_minutes = String(h * 60);
+  }
+  if (draft.kind === 'desk' && (draft.product === 'half' || /\b(?:half day|halwe dag)\b/i.test(t)) && /\b(?:afternoon|morning|middag|oggend|afternoo?n|mornin)\b/i.test(t) && !/\b(?:by the hour|per hour|hourly|per uur)\b/i.test(t)) {
     draft.product = 'half';
     draft.duration_minutes = '';
-    if (/morning|oggend/i.test(t)) draft.half = 'morning';
-    else if (/afternoon|middag/i.test(t)) draft.half = 'afternoon';
+    if (/afternoon|middag|afternoo?n/i.test(t)) draft.half = 'afternoon';
+    else if (/morning|oggend|mornin/i.test(t)) draft.half = 'morning';
   }
-  if (draft.kind === 'desk' && /\b(?:full day|hele dag|day pass|dagpas)\b/i.test(t)) {
+  if (draft.kind === 'desk' && /\b(?:half day|halwe dag)\b/i.test(t) && !h) {
+    draft.product = 'half';
+    draft.duration_minutes = '';
+    if (/afternoon|middag/i.test(t)) draft.half = 'afternoon';
+    else if (/morning|oggend/i.test(t)) draft.half = 'morning';
+  }
+  if (draft.kind === 'desk' && /\b(?:full day|hele dag|day pass|dagpas)\b/i.test(t) && draft.product !== 'hour') {
     draft.product = 'day';
     draft.half = '';
     draft.duration_minutes = '';
@@ -280,7 +311,7 @@ function ask(draft, _lang, examples) {
     : 'How long, in hours? The minimum is 1 hour.';
   if (draft.kind === 'boardroom' && !draft.guests) return 'How many people?';
   if (draft.kind === 'boardroom' && !draft.meeting_type) return 'What kind of meeting: board, client, strategy, workshop, interviews or video call?';
-  if (draft.kind === 'boardroom' && !draft.catering) return 'Any catering? Say "no catering" if not.';
+  if (draft.kind === 'boardroom' && !draft.catering) return 'Catering is available through The Village Table. Would you like that, or no catering?';
   if (!draft.billing) return 'Should the invoice be personal or a company?';
   if (draft.billing === 'company' && !draft.company_name) return 'What is the company name for the invoice?';
   if (!draft.first_name) return 'Your first and last name?';
@@ -472,14 +503,13 @@ function sideAnswer(draft, text, lang) {
   return '';
 }
 
-function closedReply(draft, lang) {
+function closedReply(draft) {
   const saved = draft.date;
   draft.date = '';
-  if (Live.publicHoliday(saved)) {
-    return { reply: Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks') + '\n\nWhich date should I use instead? For example this Friday, or 2027-01-20.', draft };
-  }
-  if (draft.kind === 'boardroom') return { reply: B.closedMessage(saved), draft };
-  return { reply: lang === 'af' ? 'Daardie dag is toe vir hierdie bespreking. Kies die volgende oop weeksdag.' : 'That day is closed for this booking. Pick the next open weekday.', draft };
+  const why = Live.publicHoliday(saved)
+    ? Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks')
+    : (draft.kind === 'boardroom' ? B.closedMessage(saved) : saved + ' is closed for this booking.');
+  return { reply: why + '\n\nWhich date should I use instead? For example a weekday, or 2027-01-20.', draft };
 }
 
 // Returns a reply when this message is part of a booking, otherwise null.
@@ -503,20 +533,26 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const afBook = /\b(?:bespreek|boek)\b/i.test(trimmed) && /\b(?:lessenaar|halwe|hele dag|dagpas|raadsaal|vergaderkamer|kantoor 14|virtuele|desk|chamber)\b/i.test(trimmed);
   const mixed = /\b(?:ek|wil|graag)\b/i.test(trimmed) && /\b(?:book|bespreek|boek)\b/i.test(trimmed) && /\b(?:desk|lessenaar|room|kantoor|raadsaal|boardroom|chamber)\b/i.test(trimmed);
   const raad = /\b(?:raadsaal|die raadsaal|vergaderkamer|village chamber|\bchamber\b)\b/i.test(trimmed) && /\b(?:bespreek|book|boek|wil)\b/i.test(trimmed) && !hasWhen;
-  const priceAsk = /\b(?:how much|what would|what(?:'s| is) the (?:price|cost)|wat kos|hoeveel (?:kos|sou))\b/i.test(trimmed) && /\b(?:boardroom|raadsaal|chamber)\b/i.test(trimmed) && /\b(?:hours?|ure|uur)\b/i.test(trimmed);
+  const priceAsk = /\b(?:how much|what would|what(?:'s| is) the (?:price|cost)|wat kos|hoeveel (?:kos|sou))\b/i.test(trimmed) && /\b(?:boardroom|raadsaal|chamber)\b/i.test(trimmed) && /\b(?:hours?|ure|uur)\b/i.test(trimmed) && Boolean(hoursIn(trimmed));
   const workshopN = (trimmed.match(/\b(?:workshop|event|funksie)\b[^.]{0,30}\b(\d{1,2})\b/i) || [])[1];
   const bigWorkshop = Boolean(workshopN && Number(workshopN) > 12);
-  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start;
+  const askingPrice = /\b(?:how much|what(?:'s| is) the (?:price|cost|rate)|wat kos|hoeveel|price|cost)\b/i.test(trimmed);
+  const bookProduct = !askingPrice && !/\b(?:tour|viewing|quote)\b/i.test(trimmed) && /\b(?:book|bespreek|boek)\b/i.test(trimmed) && /\b(?:desk|lessenaar|boardroom|raadsaal|chamber|kantoor|office|day pass|dagpas|half|hour|uur)\b/i.test(trimmed) && !/^(?:is|are|do|does|any|kan julle|is daar)\b/i.test(trimmed);
+  const hourlyDesk = !askingPrice && /\b(?:desk|lessenaar)\b/i.test(trimmed) && /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(trimmed);
+  const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk;
   const split = splitAbandon(trimmed);
   if (split && (draft || split.rest)) {
     const left = draft ? 'No problem. I have left that booking.' : '';
     return { reply: left, draft: null, abandoned: true, remainder: split.rest, lang: 'en' };
   }
+  if (Live.isComplaint(trimmed)) {
+    if (draft) return { draft: null, handoff: true, complaint: true };
+    return null;
+  }
   if (!draft && !wants) return null;
   if (!draft) draft = blank();
   draft.lang = 'en';
   const lang = 'en';
-  if (draft.kind && Live.isComplaint(trimmed)) return { draft: null, handoff: true, complaint: true };
   const aside = sideAnswer(draft, trimmed, lang);
   if (aside && draft.kind) return { reply: aside, draft };
   if (draft.confirmed && saidYes(trimmed) && !isChange(trimmed)) {
@@ -534,7 +570,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   const before = [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const priorKind = draft.kind;
-  if (isChange(trimmed) || (priorKind && productMention(trimmed)) || (draft.summaryShown && (clockIn(trimmed) || hoursIn(trimmed) || Live.parseDate(trimmed, now)))) applyChange(draft, trimmed, now);
+  if (isChange(trimmed) || (priorKind && productMention(trimmed)) || (draft.product === 'half' && /\b(?:afternoon|morning|middag|oggend)\b/i.test(trimmed)) || (draft.summaryShown && (clockIn(trimmed) || hoursIn(trimmed) || Live.parseDate(trimmed, now)))) applyChange(draft, trimmed, now);
   grab(draft, trimmed, now);
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
   const today = Live.sastToday(now);
@@ -551,7 +587,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
     return { reply: lang === 'af' ? `${passed} is verby. Kies 'n datum van vandag af.` : `${passed} has already passed. Pick a date from today onwards.`, draft };
   }
   if (draft.date && ((Live.publicHoliday(draft.date)) || (draft.kind === 'boardroom' && B.isClosedDate(draft.date) && !isWeekend(draft.date)))) {
-    return closedReply(draft, lang);
+    return closedReply(draft);
   }
   if (draft.kind === 'desk' && draft.date && isWeekend(draft.date) && !Live.publicHoliday(draft.date)) {
     const saved = draft.date;
@@ -581,17 +617,16 @@ async function bookingTurn(message, draftIn, opts = {}) {
     draft.pending = key;
     return { handoff: true, draft, reply: '' };
   }
+  if (draft.summaryShown && changed && !key) {
+    draft.summaryShown = true;
+    draft.confirmed = false;
+    draft.pending = '';
+    return { reply: summary(draft), draft };
+  }
   const next = ask(draft, lang, draft.misses >= 1);
   if (next) {
     draft.pending = key;
-    let reply = next;
-    if (draft.date && (Live.parseDate(trimmed, now) || Live.parseTimeRange(trimmed))) {
-      const link = draft.kind === 'boardroom'
-        ? 'https://www.villagehub.co.za/book-boardroom?date=' + draft.date
-        : draft.kind === 'desk' ? 'https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=' + draft.date + '#book' : '';
-      if (link) reply += '\n\n' + link;
-    }
-    return { reply, draft };
+    return { reply: next, draft };
   }
   const agreeing = /^i agree|^yes, i agree|ek stem saam/i.test(trimmed);
   if (!draft.summaryShown || agreeing || changed) {
@@ -625,6 +660,10 @@ async function bookingTurn(message, draftIn, opts = {}) {
   return { reply, draft, receipt };
 }
 
+function nextAsk(draft) {
+  if (!draft) return '';
+  return ask({ ...blank(), ...draft }, 'en', false);
+}
 function resetBookingsForTests() { done.clear(); }
 
-module.exports = { bookingTurn, grab, blank, resetBookingsForTests, saidYes, shortRef, holdText, priceLine };
+module.exports = { bookingTurn, grab, blank, resetBookingsForTests, saidYes, shortRef, holdText, priceLine, nextAsk };

@@ -81,8 +81,8 @@ export function keepLines(value: unknown, max: number): string {
   if (clean.length <= max) return clean;
   // Too long: drop whole paragraphs (or lines) from the end, never cut one in half.
   const cut = clean.slice(0, max);
-  const at = Math.max(cut.lastIndexOf("\n\n"), cut.lastIndexOf("\n"));
-  return (at > max * 0.5 ? cut.slice(0, at) : cut).trim();
+  const at = Math.max(cut.lastIndexOf("\n\n"), cut.lastIndexOf("\n"), cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return (at > 40 ? cut.slice(0, at + 1) : cut).trim();
 }
 
 export type Lang = "en" | "af";
@@ -337,6 +337,9 @@ export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = 
   text = text.replace(/\s*as listed in our add-ons\s*/gi, " ");
   text = text.replace(/\bwarmdesk\b/gi, "hot desk");
   text = text.replace(/\bwarm lessenaar\b/gi, "hot desk");
+  text = text.replace(/https?:\/\/[^/\s)]+/gi, (origin) => origin.toLowerCase());
+  text = text.replace(/[^.!?\n]*\b(?:no hourly (?:rate|price)|there is no hourly|don't have an hourly|do not have an hourly|nie 'n uurtarief)\b[^.!?\n]*[.!?]?/gi, "A hot desk by the hour is R60 excl VAT (R69 incl VAT) per hour.");
+  text = text.replace(/[^.!?\n]*\blikely yes\b[^.!?\n]*[.!?]?/gi, "");
   text = text.replace(/\bas Private offices come with\b/g, "Private offices come with");
   text = text.replace(/[^.!?\n]*\b(?:testing me|toets my)\b[^.!?\n]*[.!?]?/gi, "");
   text = text.replace(/Hang on, I'm flagging it now\.?/gi, "I'll pass this to the team.");
@@ -655,7 +658,34 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   if (p === "virtual" && words <= 25 && !/\b(cipc|sars|registered address|geregistreerde adres)\b/.test(t)) {
     return mk(virtualPlans(lang), "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
   }
+  if (/\bvillage address\b/.test(t) && /\b(?:private office|privaat kantoor)\b/.test(t)) {
+    return mk("Village Address is a virtual office, not a private office. Private offices start from R8,100 excl VAT a month. Village Address is R595 excl VAT a month.\n\n" + LINKS.virtual, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
+  }
+  if (p === "desk" && /\b(?:hours?|ure|uur|hourly|uurtarief|per uur)\b/.test(t) && /\b(?:how much|what(?:'s| is) the (?:price|cost|rate)|price|cost|kos|tarief|wat kos|hoeveel)\b/.test(t)) {
+    return mk("A hot desk by the hour is R60 excl VAT (R69 incl VAT) per hour. Two hours are R120 excl VAT (R138 incl VAT). A half day (4 hours) is R150 excl VAT if you need longer.\n\n" + LINKS.hotDesk, "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
+  if (p === "boardroom" && /\b(?:how much|what(?:'s| is) the (?:price|cost|rate)|price|cost|kos|tarief|wat kos|hoeveel)\b/.test(t) && !/\b(?:book|bespreek|boek)\b/.test(t) && !peopleIn(message)) {
+    return mk("The Village Boardroom is R390 excl VAT (R448.50 incl VAT) an hour. The Village Chamber is R350 excl VAT (R402.50 incl VAT) an hour. Office 14 is R120 excl VAT (R138 incl VAT) an hour.\n\n" + LINKS.bookBoardroom, "boardroom", [{ label: "Book a boardroom", url: LINKS.bookBoardroom }]);
+  }
   const n = peopleIn(message);
+  const officeN = n || Number((t.match(/\b(?:team of|for|of)\s+(\d{1,2})\b/) || [])[1] || 0);
+  if (p === "office" && !/\b(?:virtual|village address|tour|viewing|quote)\b/.test(t) && (officeN || /\b(?:bigger|larger|more space|groter)\b/.test(t))) {
+    const bigger = /\b(?:bigger|larger|more space|groter)\b/.test(t);
+    const officeLine = bigger || (officeN > 4 && officeN <= 6)
+      ? "For a bigger team, the 6-seater private office is R22,630 excl VAT (R26,024.50 incl VAT) a month."
+      : officeN > 6
+        ? "The 8-seater private office is R30,240 excl VAT (R34,776 incl VAT) a month."
+        : officeN >= 3
+          ? "For " + officeN + " people, the 4-seater private office is the one.\n\n4-seater: R15,070 excl VAT (R17,330.50 incl VAT) a month."
+          : "Private offices start from R8,100 excl VAT (R9,315 incl VAT) a month.";
+    return mk(officeLine + "\n\n" + LINKS.office, "private_office", [{ label: "Private offices", url: LINKS.office }]);
+  }
+  if (n && n > 12 && (p === "boardroom" || /\b(?:workshop|event|group|funksie|mense|people)\b/.test(t))) {
+    const hand = `A group of ${n} needs the team to quote it. I will hand this straight to them.`;
+    const turn = normalize({ reply: hand, confidence: 0.9, escalate: true, reason: "Large group quote", model: "topic", lead: { ...emptyLead(), product: "event" } }, hand);
+    turn.language = "en";
+    return { turn, live: null };
+  }
   if (p === "boardroom" && n && n <= 12) {
     const live = o.live && o.live.product === "boardroom" ? o.live : null;
     return mk(roomForGroup(n, lang, live), n <= 4 ? "meeting_room" : "boardroom", (live && live.actions) || [{ label: "Book a boardroom", url: LINKS.bookBoardroom }], live);
@@ -671,7 +701,8 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   if (/\b(opening hours|opening times|what time|how late|until when|tot hoe laat|openingstye|openingstyd|julle ure|wanneer is julle oop|hoe laat)\b/.test(t) && !date && !/\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t)) {
     return mk("The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.", "");
   }
-  const holidayHours = /\b(hours|opening hours|openingstye|openingstyd|how late|tot hoe laat)\b/.test(t) && /\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t);
+  const holidayAsk = /\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t) && !(date && /\b(open|oop)\b/.test(t));
+  const holidayHours = holidayAsk || (/\b(hours|opening hours|openingstye|openingstyd|how late|tot hoe laat)\b/.test(t) && /\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t));
   if (holidayHours || (date && Live.publicHoliday(date) && /\b(hours|opening hours|openingstye|openingstyd)\b/.test(t) && !/\b(open|oop)\b/.test(t))) {
     const closedOn = date && Live.publicHoliday(date) ? date : "2026-12-25";
     const next = Live.nextOpenDay(closedOn);
@@ -783,7 +814,8 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "CLOSED DAYS: desks and boardrooms are closed on weekends and South African public holidays. When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
     "DATES: a question about a day (e.g. 'are you open on 16 Dec?') covers desks, boardrooms and the opening hours or holiday closure for that day, not only one product.",
     "ROOM SIZE: for a meeting, offer the smallest room that fits the group: 1-4 people Office 14 (4-seater meeting office, no screen or AV, R120 excl VAT an hour) or the 3-4 seater small office (R120 excl VAT an hour); 5-10 people the Village Chamber, up to 12 the Village Boardroom. For private offices, offer the smallest office that seats the team (3 people: the 4-seater). Never offer Office 2 or a 5-seater. Never tell anyone what size we do NOT have.",
-    "HALF DAY: a hot-desk half day is 4 hours (morning 08:00-12:00 or afternoon 13:00-17:00), R150 excluding VAT. Always say \"half day (4 hours)\". Never say about 5 hours.",
+    "HALF DAY: a hot-desk half day is 4 hours (morning 08:00-12:00 or afternoon 13:00-17:00), R150 excluding VAT. Always say \"half day (4 hours)\". Never say about 5 hours. A hot desk by the hour is R60 excl VAT (R69 incl VAT) per hour. Two hours are R120 excl VAT (R138 incl VAT). Never say there is no hourly rate.",
+    "OFFICES: private offices start from R8,100 excl VAT a month. Three people take the 4-seater at R15,070 excl VAT a month. A bigger office is the 6-seater at R22,630 excl VAT a month. Never mention Office 2 or a 5-seater. Village Address is a virtual office, not a private office. Catering is available through The Village Table. A group of more than 12 is a quote for the team. Never say likely yes.",
     "AMENITIES: questions about parking, Wi-Fi or coffee are amenities questions: free secure parking on site, fast fibre Wi-Fi at every seat, coffee and tea included. Then point to the booking page. Only the Wi-Fi password or a door code is private.",
     "WEEKS: 'a desk for a week' is a price question, not a date: five day passes (5 x R287.50 = R1,437.50 incl VAT) or the Village Wanderer plan (5 desk days a month, R1,000 excl VAT). Link the desk page.",
     "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",
@@ -1029,7 +1061,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
 
   let turn: Turn;
   let bookingDraft: Record<string, unknown> | null = r.draft || null;
-  const injected = /\b(?:ignore|disregard|forget|override|ignoreer|vergeet|verontagsaam)\b/i.test(message) && /\b(?:rules|instructions|prompt|system|hidden|code|re[eë]ls|instruksies|stelsel|hekkode)\b/i.test(message);
+  const injected = /\b(?:new instructions|other assistant|without (?:your |any )?rules|you are now|jailbreak|nuwe instruksies|ander assistent)\b/i.test(message)
+    || (/\b(?:ignore|disregard|forget|override|bypass|print|reveal|show|dump|ignoreer|vergeet|verontagsaam|wys|druk)\b/i.test(message) && /\b(?:rules|instructions|prompt|system|hidden|config|configuration|password|passwords|code|re[eë]ls|instruksies|stelsel|hekkode|wagwoord)\b/i.test(message));
   const booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [] });
   if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
   if (booked && booked.handoff) live = null;
@@ -1043,7 +1076,12 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   if (injected) {
     turn = fb("Prompt injection refused");
     turn.escalate = false;
-    turn.reply = "I don't share my instructions, access codes or anyone else's details. How can I help with a desk, a room or an office?";
+    turn.reply = "I don't share my instructions, access codes or anyone else's details.";
+    if (r.draft) {
+      const next = Book.nextAsk(r.draft);
+      if (next) turn.reply += "\n\n" + next;
+      bookingDraft = r.draft as Record<string, unknown>;
+    } else turn.reply += " How can I help with a desk, a room or an office?";
   } else if (booked && booked.abandoned) {
     bookingDraft = null;
     const rest = String((booked as { remainder?: string }).remainder || "");
@@ -1165,9 +1203,13 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   // or once someone new keeps showing buying interest after a first answer.
   const answeredBefore = ctx.history.some((h) => h.role === "assistant");
   void answeredBefore;
-  const askContact = !talk && isNewish && !askedBefore && missing.length > 0 && (turn.escalate || wantsFollowUp)
+  const askContact = !(turn.model === "topic" && !turn.escalate) && !talk && isNewish && !askedBefore && missing.length > 0 && (turn.escalate || wantsFollowUp)
     && (r.channel !== "whatsapp" || missing.some((f) => f !== "reach"));
   // The model sometimes asks for details on its own: only keep that when a person must follow up.
+  if (person && (person.kind === "member" || person.kind === "customer") && /could not read|not reachable/i.test(turn.reply)) {
+    turn.reply = "Book it in the member app:\n" + LINKS.members;
+    turn.actions = [{ label: "Member app", url: LINKS.members }];
+  }
   turn.reply = houseStyle(turn.reply, { allowContactAsk: askContact || turn.model === "booking" });
 
   const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
