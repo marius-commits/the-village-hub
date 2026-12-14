@@ -426,8 +426,9 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
 
 function stripSignOffs(body: string): string {
   return String(body || "")
-    .replace(/(?:^|\n)[ \t]*(?:kind regards|warm regards|best regards|regards|vriendelike groete|groete|beste wense)[,!]?(?:[ \t]*\n[ \t]*|[ \t]*,[ \t]*)astrid\b[^\n]*/gi, "")
-    .replace(/(?:^|\n)[ \t]*(?:kind regards|warm regards|best regards|vriendelike groete|beste wense)[,!]?[ \t]*(?=\n|$)/gi, "")
+    .replace(/(?:^|\n|[.!?]\s+)[^\n]{0,40}?\b(?:kind|warm|best)\s+regards\b[,!]?(?:\s*\n\s*|\s*,\s*)astrid\b[^\n]*/gi, "")
+    .replace(/(?:^|\n)[ \t]*(?:kind regards|warm regards|best regards|vriendelike groete|groete|beste wense)[,!]?[ \t]*(?=\n|$)/gi, "")
+    .replace(/(?:^|\n)[ \t]*astrid\b[ \t]*$/gi, "")
     .split(/\n{2,}/).filter((para) => !/^\s*(?:kind|warm|best)?\s*regards\b/i.test(para.trim())).join("\n\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -1308,6 +1309,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn.reply = T.en.hi(name) + "\n\n" + turn.reply;
   }
   if (turn.faq) turn.escalate = false;
+  if (/Prompt injection|safety_refusal/.test(turn.reason) || classified.intent === "safety_refusal") turn.reply = dropAfrikaans(turn.reply);
   turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
   if (r.channel === "email") turn.html = emailHtml(turn.reply);
   // Buttons only when they match what this message is about: none for small talk, and a calendar
@@ -1331,7 +1333,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
       return await postLog(secret, {
         action: "log_turn", channel: r.channel, external_ref: r.externalRef, is_test: r.isTest, page_url: r.pageUrl || "",
         contact: turn.contact, user_message: message, language: lang, known_member: knownMember,
-        intent: { buying: turn.buying, signals: sig, classifier: { intent: classified.intent, slots: classified.slots, faq_topic: classified.faq_topic, source: classified.source, calls: classified.calls } }, source_ref: r.sourceRef || undefined,
+        intent: { buying: turn.buying, signals: sig, classifier: { intent: classified.intent, slots: classified.slots, faq_topic: classified.faq_topic, source: classified.source, calls: classified.calls, fallback: classified.fallback || "" } }, source_ref: r.sourceRef || undefined,
         admin_base: r.adminBase || undefined, alert_on_test: r.alertOnTest === true || undefined,
         live: live ? { product: live.product, date: live.date, live: live.live } : null, latency_ms: latencyMs,
         handover: turn.escalate ? turn.handover : undefined,
@@ -1350,6 +1352,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   };
   const logged = opts.deferLog ? null : await log();
   return { turn, known, conversationId: (logged && logged.conversation_id) || ctx.conversationId, logged, latencyMs, log, bookingDraft, classifier: classified };
+}
+
+export function dropAfrikaans(text: string): string {
+  const af = /\b(?:ek|jy|jou|julle|asseblief|instruksies|reëls|geen|graag|hulle|nie)\b/i;
+  return String(text || "").split(/\n{2,}/).map((para) => para.split(/(?<=[.!?])\s+/).filter((s) => !af.test(s)).join(" ").trim()).filter(Boolean).join("\n\n");
 }
 
 function answerForTopic(topic: string, now: Date): string {

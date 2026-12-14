@@ -213,6 +213,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
     return json(200, publicTurn(result.turn, {
       conversation_id: result.conversationId,
       draft: result.bookingDraft || null,
+      ...(isTest && result.classifier ? { classifier: result.classifier } : {}),
       ...(trusted ? { latency_ms: result.latencyMs, lead_action: result.logged && result.logged.lead_action, person_kind: result.logged && result.logged.person_kind } : {}),
     }), origin);
   }

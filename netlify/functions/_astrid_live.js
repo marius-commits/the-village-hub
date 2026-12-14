@@ -107,6 +107,11 @@ function parseDate(text, now = new Date()) {
   if (/\b(day after tomorrow|oormôre|oormore)\b/.test(t)) return addDays(today, 2);
   if (/\b(today|vandag|this (morning|afternoon)|vanmiddag|vanoggend)\b/.test(t)) return today;
   if (/\b(tomorrow|tmrw|môre|more oggend|môreoggend)\b/.test(t) || /\bmore\b/.test(t) && /\b(vir|is|op|n|nog|beskikbaar|plek)\b/.test(t)) return addDays(today, 1);
+  if (/\b(?:christmas(?:\s+day)?|kersdag|kersfees)\b/.test(t) && !/\b(?:eve|aand)\b/.test(t)) {
+    const year = Number(today.slice(0, 4));
+    const thisYear = year + '-12-25';
+    return thisYear >= today ? thisYear : (year + 1) + '-12-25';
+  }
 
   let m = t.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
   if (m) return validYmd(+m[1], +m[2], +m[3]);

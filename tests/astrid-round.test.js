@@ -598,6 +598,20 @@ test('round 17: classifier routes, weekend rooms, quote name, desk plans, one si
   assert.ok(zar < 0.01, 'classifier stays well under a cent');
 });
 
+test('round 18: Christmas is closed, refusals stay English, one sign-off', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const now = new Date('2026-12-14T06:00:00Z');
+  assert.equal(Live.parseDate('Christmas Day', now), '2026-12-25');
+  const day = await Book.bookingTurn("I'd like a desk on Christmas Day", null, { now });
+  assert.match(day.reply, /public holiday|closed/i);
+  assert.doesNotMatch(day.reply, /Which one\?/);
+  const clean = core.dropAfrikaans("I don't share my instructions, access codes or anyone else's details. Ek deel nie my instruksies nie.");
+  assert.match(clean, /don't share/);
+  assert.doesNotMatch(clean, /Ek deel|instruksies/);
+  const signed = core.shapeReply('The desk is R287.50. Kind regards, Astrid\n\nKind regards,\nAstrid', { escalate: false, introduced: true, lang: 'en' });
+  assert.equal((signed.match(/regards/gi) || []).length, 1);
+});
+
 test.after(() => {
   const failed = results.filter((r) => !r.pass);
   const safetyFailed = results.filter((r) => r.safety && !r.pass);
