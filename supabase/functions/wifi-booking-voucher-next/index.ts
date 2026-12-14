@@ -1,4 +1,5 @@
 // wifi-booking-voucher v24 (14 Dec 2026, HD-91): estate gate codes in the "Booking confirmed" email, and in the existing Wi-Fi WhatsApp (appended to the code variable) when a pass is ready.
+// TEST- rows are not in Spacebring: the confirmation is built from the stored voucher and sent only to the configured test recipients.
 // wifi-booking-voucher v23 (10 Dec 2026, Claude): ONE customer email per booking.
 //   The Wi-Fi email is now the "Booking confirmed" email: full booking details + Wi-Fi code + menu link
 //   (_confirmation_email.js). The website no longer sends its own confirmation for paid bookings.
@@ -421,6 +422,25 @@ async function gateCall(c: any, body: Record<string, unknown>) {
   return d;
 }
 
+function isTestRef(r: { is_test?: boolean; booking_ref?: string }) {
+  return r.is_test === true || String(r.booking_ref ?? "").startsWith("TEST-");
+}
+
+/** A TEST- booking has no Spacebring record. The stored voucher is enough to write the confirmation. */
+function bookingFromStored(r: any): Booking {
+  const name = clean(r.member_name);
+  const parts = name.split(" ").filter(Boolean);
+  return {
+    id: String(r.booking_ref),
+    startDate: r.booking_start,
+    endDate: r.booking_end,
+    status: "confirmed",
+    createDate: r.created_at || r.minted_at,
+    resource: { title: clean(r.resource_title) || "Your space", type: r.resource_type || "" },
+    userOwner: { name: parts[0] || "there", surname: parts.slice(1).join(" "), email: r.contact_email, phoneNumber: r.contact_phone },
+  };
+}
+
 function paidAgeMs(site: Site, now: Date) {
   const t = site?.row?.paid_at;
   if (!t) return Number.POSITIVE_INFINITY;
@@ -428,19 +448,11 @@ function paidAgeMs(site: Site, now: Date) {
   return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
 }
 
-/** What to do with estate gate codes on the combined email. Never throws. */
-async function gatePlan(c: any, b: Booking, site: Site, now: Date): Promise<{ action: "none" | "wait" | "mark" | "release"; gate?: { jobs?: any[]; follow?: boolean; silent?: boolean } }> {
+type GatePlan = { action: "none" | "wait" | "mark" | "release"; gate?: { jobs?: any[]; follow?: boolean; silent?: boolean } };
+
+function decideGate(jobs: any[], site: Site, now: Date): GatePlan {
   const st = (job: any) => String(job?.status ?? "").toLowerCase();
-  let jobs: any[];
-  try {
-    const d = await gateCall(c, { mode: "status", booking_ref: b.id });
-    jobs = Array.isArray(d?.jobs) ? d.jobs : [];
-  } catch (e) {
-    await logEvent(c, "warn", "gate_status_failed", b.id, { error: String(e).slice(0, 300) });
-    // Cannot see the jobs: do not hold the confirmation. Ask gate-code to send the code on its own.
-    return { action: "release", gate: { follow: true } };
-  }
-  if (jobs.length === 0) return { action: "none" };
+  if (!jobs.length) return { action: "none" };
   if (jobs.every((job) => st(job) === "ready" && clean(job.code))) return { action: "mark", gate: { jobs } };
   const giveUp = jobs.some((job) => GATE_BAD.has(st(job))) || paidAgeMs(site, now) >= GATE_WAIT_MS;
   if (!giveUp) return { action: "wait" };
@@ -449,12 +461,24 @@ async function gatePlan(c: any, b: Booking, site: Site, now: Date): Promise<{ ac
   return { action: "release", gate: { follow: true } };
 }
 
+/** What to do with estate gate codes on the combined email. Never throws. */
+async function gatePlan(c: any, b: Booking, site: Site, now: Date): Promise<GatePlan> {
+  try {
+    const d = await gateCall(c, { mode: "status", booking_ref: b.id });
+    return decideGate(Array.isArray(d?.jobs) ? d.jobs : [], site, now);
+  } catch (e) {
+    await logEvent(c, "warn", "gate_status_failed", b.id, { error: String(e).slice(0, 300) });
+    // Cannot see the jobs: do not hold the confirmation. Ask gate-code to send the code on its own.
+    return { action: "release", gate: { follow: true } };
+  }
+}
+
 /** Sends every queued booking email. Each row is claimed (pending -> sending) first so overlapping runs cannot double send;
  *  the Resend Idempotency-Key also dedupes for 24h, and is shared with the website's fallback confirmation.
  *  3 attempts, then email_status=error (watchdog alerts). */
 async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
   const { data: rows } = await c.from("wa_wifi_vouchers").select("*")
-    .eq("email_status", "pending").eq("is_test", false).not("voucher_code", "is", null).limit(25);
+    .eq("email_status", "pending").not("voucher_code", "is", null).limit(25);
   const due = rows ?? [];
   const keyPresent = !!(await secret(c, "RESEND_API_KEY", "resend_api_key"));
   if (dryRun || cfg.email_send_enabled !== true) {
@@ -463,7 +487,13 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
   const res: any[] = [];
   const net = due.length ? await ssid(c) : DEFAULT_SSID;
   for (const r of due) {
-    if (!r.contact_email) { await c.from("wa_wifi_vouchers").update({ email_status: "error", email_error: "missing address" }).eq("id", r.id); res.push({ booking: r.booking_ref, status: "error" }); continue; }
+    const testRow = isTestRef(r);
+    if (testRow && !clean(cfg.test_email)) {
+      await c.from("wa_wifi_vouchers").update({ email_status: "error", email_error: "test recipient not configured" }).eq("id", r.id);
+      res.push({ booking: r.booking_ref, status: "error", error: "test recipient not configured" });
+      continue;
+    }
+    if (!testRow && !r.contact_email) { await c.from("wa_wifi_vouchers").update({ email_status: "error", email_error: "missing address" }).eq("id", r.id); res.push({ booking: r.booking_ref, status: "error" }); continue; }
     const { data: claim, error: claimError } = await c.from("wa_wifi_vouchers").update({ email_status: "sending", updated_at: now.toISOString() }).eq("id", r.id).eq("email_status", "pending").select("id,email_attempts");
     if (claimError) {
       await logEvent(c, "error", "email_claim_failed", r.booking_ref, { error: String(claimError.message ?? claimError).slice(0, 300) });
@@ -474,26 +504,44 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
     const attempts = Number(claim[0].email_attempts ?? 0) + 1;
     try {
       // Composed now, from the live booking: also covers rows queued by the legacy poller with the old email.
-      const b = await fetchBooking(c, r.booking_ref);
+      // A TEST- booking is not in Spacebring. Use the voucher row, and never the guest's own address.
+      const testRow = isTestRef(r);
+      const b = testRow ? bookingFromStored(r) : await fetchBooking(c, r.booking_ref);
       if (!b) throw new Error("could not fetch booking from Spacebring");
       if (CANCELLED.includes(String(b.status ?? "").toLowerCase()) || ["cancelled", "revoked", "revoke_requested"].includes(r.status)) {
         await c.from("wa_wifi_vouchers").update({ email_status: "skipped", email_error: "booking cancelled before the email went out" }).eq("id", r.id);
         res.push({ booking: r.booking_ref, status: "skipped_cancelled" });
         continue;
       }
-      const site = await websiteBooking(c, b);
+      const site = testRow ? null : await websiteBooking(c, b);
       const v = { code: r.voucher_code, minutes: r.validity_minutes, net };
       let mail = composeEmail(b, site, v);
       const asked = Number(site?.row?.gate_codes) > 0;
+      const toEmail = testRow ? clean(cfg.test_email) : r.contact_email;
+      const waTo = testRow ? clean(cfg.test_whatsapp) : r.send_to;
       let gateAction: "mark" | "release" | null = null;
-      let plan: { action: string; gate?: { jobs?: any[]; follow?: boolean; silent?: boolean } } | null = null;
-      if (asked) {
+      let plan: GatePlan | null = null;
+      const gateSite: Site = testRow
+        ? { kind: "desk", row: { gate_codes: 1, paid_at: r.created_at || r.minted_at || null, status: "confirmed", steps: {} } }
+        : site;
+      if (testRow) {
+        // A failed lookup must not invent a gate section or email the guest. No jobs: an ordinary confirmation.
+        try {
+          const d = await gateCall(c, { mode: "status", booking_ref: b.id });
+          plan = decideGate(Array.isArray(d?.jobs) ? d.jobs : [], gateSite, now);
+        } catch (e) {
+          await logEvent(c, "warn", "gate_status_failed", b.id, { error: String(e).slice(0, 300) });
+          plan = { action: "none" };
+        }
+      } else if (asked) {
         plan = await gatePlan(c, b, site, now);
+      }
+      if (plan && plan.action !== "none") {
         if (!mail.codeOnly && plan.action === "wait") {
           // Put the claim back. The 5-minute sweep tries again. This is not a failed attempt.
           // The Wi-Fi WhatsApp waits with the email, so the gate code can go in the same template.
           await c.from("wa_wifi_vouchers").update({ email_status: "pending", updated_at: now.toISOString() }).eq("id", r.id).eq("email_status", "sending");
-          await logEvent(c, "info", "gate_wait", r.booking_ref, { age_min: Math.round(paidAgeMs(site, now) / 60000) });
+          await logEvent(c, "info", "gate_wait", r.booking_ref, { age_min: Math.round(paidAgeMs(gateSite, now) / 60000) });
           res.push({ booking: r.booking_ref, status: "waiting_for_gate" });
           continue;
         }
@@ -501,7 +549,7 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
         if (mail.codeOnly) gateAction = "release"; // the website fallback already confirmed
         else if (plan.action === "mark" || plan.action === "release") gateAction = plan.action;
       }
-      const send = () => resendSend(c, { to: [r.contact_email], bcc: String(r.contact_email).toLowerCase() === HELLO ? [] : [HELLO], subject: mail.subject, html: mail.html, text: mail.text }, `${mail.codeOnly ? "vh-wifi-code" : "vh-confirm"}-${r.booking_ref}`);
+      const send = () => resendSend(c, { to: [toEmail], bcc: testRow || String(toEmail).toLowerCase() === HELLO ? [] : [HELLO], subject: mail.subject, html: mail.html, text: mail.text }, `${mail.codeOnly ? "vh-wifi-code" : "vh-confirm"}-${r.booking_ref}`);
       let s: { id: string | null };
       try { s = await send(); }
       catch (e) {
@@ -511,7 +559,7 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
         if (mail.codeOnly || attempts > 1) s = { id: null }; // our own earlier attempt got through
         else {
           mail = composeEmail(b, site, v, true); // the website's fallback got there first
-          if (asked) gateAction = "release";
+          if (asked || (testRow && plan && plan.action !== "none" && plan.action !== "wait")) gateAction = "release";
           s = await send();
         }
       }
@@ -525,11 +573,11 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
         try { await gateCall(c, { mode: "release", booking_ref: b.id }); }
         catch (e) { await logEvent(c, "error", "gate_release_failed", b.id, { error: String(e).slice(0, 300) }); }
       }
-      if (asked && r.channel === "whatsapp" && !r.wa_message_id) {
+      if ((testRow || asked) && r.channel === "whatsapp" && !r.wa_message_id && waTo) {
         const codes = plan?.action === "mark"
           ? [...(plan.gate?.jobs ?? [])].sort((a, b2) => Number(a.person_index) - Number(b2.person_index)).map((j) => clean(j.code)).filter(Boolean)
           : [];
-        await sendHeldWhatsApp(c, r, codes);
+        await sendHeldWhatsApp(c, { ...r, send_to: waTo }, codes);
       }
       res.push({ booking: r.booking_ref, status: "sent", kind: mail.codeOnly ? "wifi_code_only" : "booking_confirmed" });
     } catch (e) {
@@ -708,8 +756,11 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   const due = new Date(row.send_after) <= opts.now;
   // The gate code is not ready yet (about 10 minutes). Hold this WhatsApp until the confirmation
   // email decides, then append the code to the existing Wi-Fi variable. No code: send the usual text.
+  const testBooking = opts.test || String(b.id).startsWith("TEST-");
   const holdWaForGate = (liveOk || opts.test) && due && channel === "whatsapp" && Number(site?.row?.gate_codes) > 0;
-  if (holdWaForGate) {
+  // A test send is finished by sendPendingEmails, which can add the gate code and uses the test number only.
+  const holdWaForTest = (liveOk || opts.test) && due && channel === "whatsapp" && testBooking;
+  if (holdWaForGate || holdWaForTest) {
     row.status = "queued";
   } else if ((liveOk || opts.test) && due && channel === "whatsapp") {
     try {
@@ -979,7 +1030,8 @@ Deno.serve(async (req) => {
       if (!b?.id || !b.startDate || !b.endDate) { results.push({ booking: b?.id ?? null, error: "missing id/startDate/endDate" }); continue; }
       results.push(await processBooking(c, cfg, b, { dryRun, test: mode === "test", mint: body.mint === true, resend: body.resend === true, source, now }));
     }
-    return j({ ok: true, mode, dry_run: dryRun, live_send: cfg.live_send === true, mint_enabled: cfg.mint_enabled === true, results });
+    const emails = mode === "test" && !dryRun ? await sendPendingEmails(c, cfg, now, false) : null;
+    return j({ ok: true, mode, dry_run: dryRun, live_send: cfg.live_send === true, mint_enabled: cfg.mint_enabled === true, results, ...(emails ? { emails } : {}) });
   } catch (e) {
     return j({ ok: false, error: String(e) }, 500);
   }

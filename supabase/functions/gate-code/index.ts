@@ -7,7 +7,8 @@
 // The code and a screenshot of the pass are stored (bucket gate-passes, private) and sent to the person by
 // email (Resend, hello@villagehub.co.za) and WhatsApp (Hub line), no approval step and no 08:00-19:00 window
 // (Marius, 12 Dec 2026, like Wi-Fi codes) - unless the job is held for the combined booking-confirmed email
-// (delivery.hold_for_confirmation=true, set by the Wi-Fi/confirmation function), which then includes the code.
+// (delivery.hold_for_confirmation=true, set by the Wi-Fi/confirmation function). While that hold is in
+// force this function sends nothing: the confirmation email and its WhatsApp carry the code, once.
 // A failed job alerts Christel to make the pass by hand. Only ONE Revyl run at a time (one MEL account).
 // A login-looking failure pauses the whole flow (config.paused) so the MEL account can never be locked by retries.
 //
@@ -24,6 +25,7 @@
 // Never returns or logs a secret.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { VH_SIGNATURE_HTML } from "./_signature.js";
+import { heldForConfirmation } from "./_hold.js";
 
 const VERSION = "gate-code v1";
 const REVYL = "https://backend.revyl.ai";
@@ -304,14 +306,16 @@ async function deliverReady(c: any, cfg: any) {
   const { data: ready } = await c.from("gate_code_jobs").select("*").eq("status", "ready").is("notified_at", null).limit(10);
   const out: any[] = [];
   for (const job of ready ?? []) {
-    // Held for the combined booking-confirmed email: WhatsApp goes now, the email waits for the confirmation
-    // (mark_notified) or a release; after 30 min it goes on its own as a safety net.
-    const held = job.delivery?.hold_for_confirmation === true && !job.delivery?.released &&
-      (Date.now() - new Date(job.finished_at ?? job.updated_at).getTime()) / 60000 < 30;
+    // Held for the booking confirmation: send nothing. The confirmation's email and WhatsApp
+    // carry the code. After a release, or 30 minutes, this function may send it itself.
+    if (heldForConfirmation(job)) {
+      out.push({ job: job.id, held: true, email: false, whatsapp: false });
+      continue;
+    }
     const img = await signed(c, job.pass_image_path);
     const d: any = { ...(job.delivery ?? {}) };
     const email = job.is_test ? cfg.test_email : job.email;
-    if (email && !d.email_id && !held) {
+    if (email && !d.email_id) {
       try {
         const m = gateEmail(job, img);
         const attachments: any[] = [];
@@ -331,7 +335,7 @@ async function deliverReady(c: any, cfg: any) {
         if ((r as any).wamid) { d.wamid = (r as any).wamid; d.wa_via = (r as any).via; d.wa_at = new Date().toISOString(); delete d.wa_error; } else d.wa_skipped = (r as any).skipped;
       } catch (e) { d.wa_error = String(e).slice(0, 200); }
     }
-    const done = held ? false : (!!d.email_id || !!d.wamid);
+    const done = !!d.email_id || !!d.wamid;
     await c.from("gate_code_jobs").update({ delivery: d, notified_at: done ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", job.id);
     out.push({ job: job.id, email: !!d.email_id, whatsapp: !!d.wamid, wa_via: d.wa_via ?? null, wa_error: d.wa_error ?? null, email_error: d.email_error ?? null });
   }
