@@ -10,14 +10,15 @@
 
 const VAT = 0.15;
 
-// Sign-ups on the offer close at the end of this day, South African time.
-const OFFER_ENDS = '2026-12-31';
+// The offer has no end date. It stays open until OFFER_SPOTS desks are taken.
+// Null means there is no calendar close.
+const OFFER_ENDS = null;
 const OFFER_MONTHS = 12;
-// One shared pool across DESK50 (Local, Resident) and PASS30 (Wanderer,
-// Visitor). Spacebring cannot natively share a cap across two coupons, so
-// the website enforces it. Offer applications started when the coupons
-// went live on 26 Nov 2026.
-const OFFER_SPOTS = 12;
+// One shared pool across the 50% desks (Local, Resident) and the 30% passes
+// (Wanderer, Visitor). Spacebring cannot natively share a cap across two
+// coupons, so the website enforces it. The member never types a code.
+// Offer applications started when the coupons went live on 26 Nov 2026.
+const OFFER_SPOTS = 15;
 const OFFER_STARTED = '2026-11-26';
 const OFFER_DEAD_STATUSES = ['declined', 'rejected', 'spam', 'cancelled', 'withdrawn', 'failed'];
 
@@ -47,6 +48,7 @@ function sastDate(d) {
 }
 
 function offerOpen(now) {
+  if (!OFFER_ENDS) return true;
   return sastDate(now || new Date()) <= OFFER_ENDS;
 }
 
@@ -56,7 +58,7 @@ function countsTowardOffer(row) {
 }
 
 // Application rows are the source of truth. Coupon redemptions, if known,
-// are a floor so a hand-applied coupon still counts toward the 12.
+// are a floor so a hand-applied coupon still counts toward the 15.
 function spotsTaken(rows, couponRedemptions) {
   const fromApps = (rows || []).filter(countsTowardOffer).length;
   const fromCoupons = Number(couponRedemptions) || 0;
@@ -68,7 +70,7 @@ function spotsLeft(taken) {
 }
 
 function spotsFullMessage() {
-  return 'The introductory offer of 12 spots is fully subscribed. WhatsApp us on 063 260 3513 to sign up at the standard price, or check back after 31 December.';
+  return 'The offer of 15 desks is fully subscribed. WhatsApp us on 063 260 3513 to sign up at the standard price.';
 }
 
 // Everything an email or a page needs to state the price of one plan.
