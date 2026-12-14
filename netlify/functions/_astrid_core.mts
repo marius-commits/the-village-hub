@@ -681,7 +681,9 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
       { label: "Hot desk", url: LINKS.hotDesk }, { label: "Boardroom", url: LINKS.bookBoardroom },
       { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
   }
-  if (/\b(?:monthly desks?|desk plans|desk memberships?|dedicated desks?)\b/.test(t) && !/\b(?:book|bespreek|reserve)\b/.test(t)) {
+  const priced = productPrice(message);
+  if (priced) return mk(priced + "\n\n" + (p === "boardroom" ? LINKS.bookBoardroom : p === "office" ? LINKS.office : p === "virtual" ? LINKS.virtual : LINKS.hotDesk), p === "boardroom" ? "boardroom" : p === "office" ? "private_office" : p === "virtual" ? "virtual_office" : "hot_desk");
+  if (/\b(?:monthly desks?|desk plans|desk memberships?|dedicated desks?)\b/.test(t) && !/\b(?:book|bespreek|reserve)\b/.test(t) && !priced) {
     return mk(deskPlans(lang, today), "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
   }
   if (p === "desk" && WEEK_RE.test(t) && !NOT_A_WEEK.test(t) && !date) {
@@ -1116,7 +1118,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     : await Classify.classify(message, { now, draft: r.draft, env: envGet });
   if (classified.usage && classified.source === "llm") await recordTurn(now, classified.usage);
   const llm = classified.source === "llm";
-  const injected = (llm && classified.intent === "safety_refusal") || Intent.injection(message);
+  const slotAnswer = Book.fillsPending(message, r.draft || null);
+  const injected = !slotAnswer && (Intent.injection(message) || (llm && classified.intent === "safety_refusal" && Intent.explicitSafety(message)));
   let booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
@@ -1134,6 +1137,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn = fb("Prompt injection refused");
     turn.escalate = false;
     turn.reply = "I don't share my instructions, access codes or anyone else's details.";
+    turn.faq = true;
+    turn.escalate = false;
     if (r.draft) {
       const next = Book.nextAsk(r.draft);
       if (next) turn.reply += "\n\n" + next;
@@ -1141,10 +1146,10 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     } else turn.reply += " How can I help with a desk, a room or an office?";
   } else if (booked && booked.abandoned) {
     bookingDraft = null;
-    const rest = String((booked as { remainder?: string }).remainder || "");
+    const rest = String((booked as { remainder?: string }).remainder || message || "");
     const lead = booked.reply ? booked.reply + "\n\n" : "";
     const topicHint = String((booked as { faq_topic?: string }).faq_topic || classified.faq_topic || "");
-    const canned = answerForTopic(topicHint, now) || (rest ? answerForTopic(rest, now) : "");
+    const canned = answerForTopic(topicHint + " " + rest, now);
     if (canned) {
       turn = fb("");
       turn.reply = lead + canned;
@@ -1185,9 +1190,9 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn = smallTalkTurn(talk.kind, "en");
   } else if (topic) {
     turn = topic.turn;
-  } else if (llm && classified.intent === "faq" && answerForTopic(classified.faq_topic, now)) {
+  } else if (llm && classified.intent === "faq" && answerForTopic(classified.faq_topic + " " + message, now)) {
     turn = fb("");
-    turn.reply = answerForTopic(classified.faq_topic, now);
+    turn.reply = answerForTopic(classified.faq_topic + " " + message, now);
     turn.model = "topic";
     turn.escalate = false;
     turn.faq = true;
@@ -1359,13 +1364,32 @@ export function dropAfrikaans(text: string): string {
   return String(text || "").split(/\n{2,}/).map((para) => para.split(/(?<=[.!?])\s+/).filter((s) => !af.test(s)).join(" ").trim()).filter(Boolean).join("\n\n");
 }
 
+function productPrice(message: string): string {
+  const t = String(message || "").toLowerCase();
+  const asking = /\b(?:how much|what(?:'s| is) the (?:price|cost|rate)|hoeveel|wat kos|price|cost|\bkos\b)\b/.test(t);
+  if (!asking) return "";
+  if (/\b(?:boardroom|raadsaal|chamber|vergader)\b/.test(t)) return "The Village Boardroom is R390 excl VAT (R448.50 incl VAT) an hour. The Village Chamber is R350 excl VAT (R402.50 incl VAT) an hour. Office 14 is R120 excl VAT (R138 incl VAT) an hour.";
+  if (/\b(?:private office|privaat kantoor)\b/.test(t)) {
+    if (/\d|\b(?:seater|seat|people|person|mense)\b/.test(t)) return "";
+    return "Private offices start from " + Live.withVat(8100) + " a month.";
+  }
+  if (/\b(?:virtual office|virtuele kantoor|virtuele)\b/.test(t)) return "Virtual offices start from " + Live.withVat(595) + " a month. Village Address is " + Live.withVat(595) + ", Village Virtual " + Live.withVat(1095) + ", and Village Virtual Pro " + Live.withVat(1695) + ".";
+  if (/\b(?:half[\s-]?day|halfdag|halwe dag)\b/.test(t)) return "A half day (4 hours) at a hot desk is " + Live.withVat(150) + ".";
+  if (/\b(?:day pass|dagpas|full day|hele dag)\b/.test(t)) return "A day pass is " + Live.withVat(250) + ".";
+  if (/\b(?:per hour|hourly|per uur|uurliks|by the hour)\b/.test(t) || (/\b(?:desk|lessenaar)\b/.test(t) && /\b(?:hours?|ure|uur)\b/.test(t))) return Intent.hourlyText(Intent.hoursOf(message));
+  return "";
+}
+
 function answerForTopic(topic: string, now: Date): string {
   const t = String(topic || "").toLowerCase();
-  if (!t || t === "other") return "";
+  if (!t.trim()) return "";
+  const priced = productPrice(topic);
+  if (priced) return priced;
+  if (/coffee|koffie/.test(t)) return "Yes. Coffee and tea are free.";
   if (/pet|dog|hond|kat|animal|troetel/.test(t)) return "Pets, including dogs, are not allowed at the Hub or at Village Stay.";
   if (/wifi|wi-?fi|internet|fibre|vesel/.test(t)) return "Wi-Fi is fast fibre at every seat. Your login comes with your booking.";
-  if (/park/.test(t)) return "Parking is free and secure, on site in the Nooitgedacht Village estate.";
-  if (/hour|opening|hoe laat|\bure\b|\boop\b|\bopen\b/.test(t)) return "The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.";
-  if (/plan|monthly|membership|dedicated/.test(t)) return deskPlans("en", Live.sastToday(now));
+  if (/\bpark/.test(t)) return "Parking is free and secure, on site in the Nooitgedacht Village estate.";
+  if (/\bhours\b/.test(t) || (/\b(?:opening|hoe laat|open|oop)\b/.test(t) && !/\b(?:day pass|half[\s-]?day|halfdag)\b/.test(t))) return "The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.";
+  if (/plan|monthly|membership|dedicated/.test(t) && !/\b(?:day pass|dagpas|half|hourly|per hour|boardroom|raadsaal|private office|privaat|virtual|virtuele|lessenaar)\b/.test(t)) return deskPlans("en", Live.sastToday(now));
   return "";
 }

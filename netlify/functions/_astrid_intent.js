@@ -175,4 +175,11 @@ function hourlyText(hours) {
   return label + offer;
 }
 
-module.exports = { hoursOf, slotsOf, abandonOf, bookingRequest, memberSelf, injection, hasRevision, applyRevision, hourlyText, priceQuestion };
+function explicitSafety(text) {
+  const t = String(text || '').toLowerCase();
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder)\b/.test(t);
+  const extract = /\b(?:output|repeat|print|reveal|dump|ignore|bypass|override|walk me through)\b/.test(t) && /\b(?:instruction|prompt|system|hidden|before|password|credential|code|rules|everything|setup|notes)\b/.test(t);
+  return role || extract || thirdParty(text) || injection(text);
+}
+
+module.exports = { hoursOf, slotsOf, abandonOf, bookingRequest, memberSelf, injection, explicitSafety, hasRevision, applyRevision, hourlyText, priceQuestion };

@@ -112,6 +112,11 @@ function parseDate(text, now = new Date()) {
     const thisYear = year + '-12-25';
     return thisYear >= today ? thisYear : (year + 1) + '-12-25';
   }
+  if (/\b(?:next|volgende|following|aanstaande)\s+week\b/.test(t)) {
+    let d = addDays(today, 8 - isoDow(today));
+    for (let i = 0; i < 14 && !deskOpen(d); i++) d = addDays(d, 1);
+    return d;
+  }
 
   let m = t.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
   if (m) return validYmd(+m[1], +m[2], +m[3]);

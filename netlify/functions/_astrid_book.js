@@ -153,7 +153,7 @@ function nameFrom(text) {
   const t = String(text || '').trim();
   const intro = t.match(/\b(?:my name is|i am|i'm|ek is|naam is|call me|this is|dit is|ek heet)\s+([A-Za-zÀ-ÿ'’-]{2,}(?:\s+[A-Za-zÀ-ÿ'’-]{2,}){0,2})/i);
   if (intro) return splitName(intro[1]);
-  if (/\b(?:meeting|vergadering|catering|people|hours|uur|desk|boardroom|quote|yes|no)\b/i.test(t)) return null;
+  if (/\b(?:meeting|vergadering|catering|spys|people|hours|uur|desk|boardroom|quote|yes|no|personal|persoonlik|company|maatskappy)\b/i.test(t)) return null;
   if (/^[A-Za-zÀ-ÿ'’-]{2,}(?:\s+[A-Za-zÀ-ÿ'’-]{2,}){0,2}$/.test(t)) return splitName(t);
   return null;
 }
@@ -177,7 +177,7 @@ function applyRouteSlots(draft, slots, overwrite) {
   const hours = Number(slots.duration_hours);
   if (hours >= 1 && hours <= 12 && (overwrite || !draft.duration_minutes)) draft.duration_minutes = String(hours * 60);
   if (slots.people && (overwrite || !draft.guests)) draft.guests = String(slots.people);
-  if (slots.name && !draft.first_name) {
+  if (slots.name && !draft.first_name && draft.pending === 'name') {
     const who = nameFrom(String(slots.name));
     if (who) { draft.first_name = who.first; if (who.last) draft.last_name = who.last; }
   }
@@ -289,7 +289,7 @@ function grab(draft, text, now) {
     if (introName[2]) draft.last_name = introName[2];
   }
   const named = bareName(t);
-  if (named && key !== 'company' && key !== 'billing' && (key === 'name' || !draft.first_name)) {
+  if (named && key === 'name') {
     draft.first_name = named.first;
     if (named.last) draft.last_name = named.last;
   }
@@ -297,8 +297,11 @@ function grab(draft, text, now) {
     const who = nameFrom(t);
     if (who) { draft.first_name = who.first; if (who.last) draft.last_name = who.last; }
   }
-  if (!draft.billing && key === 'billing' && /\bpersonal\b|myself|persoonlik|ek self/i.test(t)) draft.billing = 'personal';
-  if (!draft.billing && key === 'billing' && /\bcompany\b|maatskappy/i.test(t)) draft.billing = 'company';
+  if (!draft.billing && /\b(?:personal|myself|persoonlik|ek self)\b/i.test(t) && t.split(/\s+/).length <= 4) {
+    draft.billing = 'personal';
+    if (/^(?:personal|persoonlik|myself)$/i.test(draft.first_name || '')) draft.first_name = '';
+  }
+  if (!draft.billing && /\b(?:company|maatskappy)\b/i.test(t) && t.split(/\s+/).length <= 4 && key !== 'name') draft.billing = 'company';
   if (draft.billing === 'company' && !draft.company_name && key === 'company' && t.length > 1 && t.length < 120) {
     draft.company_name = t.replace(/[<>]/g, '').slice(0, 120);
   }
@@ -636,7 +639,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const hourlyDesk = !askingPrice && /\b(?:desk|lessenaar)\b/i.test(trimmed) && /\b(?:by the hour|per hour|per uur|hourly|uurliks)\b/i.test(trimmed);
   const route = opts.route && opts.route.source === 'llm' ? opts.route : null;
   if (route && route.intent === 'abandon_then_question') {
-    return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: '', faq_topic: route.faq_topic || '', lang: 'en' };
+    return { reply: draft ? 'No problem. I have left that booking.' : '', draft: null, abandoned: true, remainder: trimmed, faq_topic: route.faq_topic || '', lang: 'en' };
   }
   if (route && route.intent === 'member_self_id') {
     return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
@@ -807,4 +810,14 @@ function nextAsk(draft) {
 }
 function resetBookingsForTests() { done.clear(); }
 
-module.exports = { bookingTurn, grab, blank, resetBookingsForTests, saidYes, shortRef, holdText, priceLine, nextAsk };
+function fillsPending(message, draft) {
+  if (!draft || !(draft.kind || draft.pending)) return false;
+  const key = draft.pending || missingKey({ ...blank(), ...draft });
+  const t = String(message || '').trim();
+  if (key === 'catering' && cateringOf(t)) return true;
+  if ((key === 'billing' || !draft.billing) && /\b(?:personal|persoonlik|company|maatskappy|myself)\b/i.test(t) && t.split(/\s+/).length <= 4) return true;
+  if (key === 'yes' || key === 'terms') return /^(?:yes|ja|ok|i agree)\b/i.test(t);
+  return false;
+}
+
+module.exports = { bookingTurn, grab, blank, resetBookingsForTests, saidYes, shortRef, holdText, priceLine, nextAsk, fillsPending };
