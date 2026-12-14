@@ -57,7 +57,7 @@ function pack(intent, slots, faq, source, calls, usage, fallback) {
     source: source || 'rules',
     calls: calls || 0,
     usage: usage || null,
-    fallback: String(fallback || '').slice(0, 40),
+    fallback: String(fallback || '').slice(0, 120),
   };
 }
 
@@ -65,9 +65,10 @@ function fallbackCode(err) {
   const msg = String(err && (err.message || err) || '');
   if (/timeout/i.test(msg)) return 'timeout';
   const status = err && (err.status || err.statusCode);
-  if (status) return 'http_' + status;
+  const detail = msg.replace(/(sk|nf|key|token)[-_][A-Za-z0-9_-]{6,}/gi, '').replace(/\s+/g, ' ').trim().slice(0, 90);
+  if (status) return ('http_' + status + (detail ? ' ' + detail : '')).slice(0, 120);
   if (/json|no json|unexpected token/i.test(msg)) return 'parse';
-  return 'error';
+  return detail ? 'error ' + detail : 'error';
 }
 
 function faqGuess(text) {
@@ -134,22 +135,18 @@ async function llmClassify(message, opts) {
   const today = Live.sastToday ? Live.sastToday(opts.now || new Date()) : '';
   const active = Boolean(opts.draft && (opts.draft.kind || opts.draft.quoted));
   const user = 'Today: ' + today + '. Booking active: ' + (active ? 'yes' : 'no') + '.\nMessage: ' + String(message || '').slice(0, 500);
-  const call = (client, prefill, thinking) => withTimeout(client.messages.create({
+  // Match the reply path: no temperature, no assistant prefill. The gateway returns 400 for both.
+  const call = (client, body) => withTimeout(client.messages.create({
     model: MODEL,
     max_tokens: 120,
-    temperature: 0,
-    ...(thinking ? { thinking: { type: 'disabled' } } : {}),
     system: PROMPT,
-    messages: prefill
-      ? [{ role: 'user', content: user }, { role: 'assistant', content: '{' }]
-      : [{ role: 'user', content: user }],
+    messages: [{ role: 'user', content: user }],
+    ...body,
   }), TIMEOUT_MS);
-  // Same client as the reply path: the gateway injects ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL.
-  // An explicit gateway key is only the 401 retry, matching that path.
   let client = new Anthropic();
   let res;
   try {
-    res = await call(client, true, true);
+    res = await call(client, { thinking: { type: 'disabled' } });
   } catch (err) {
     const status = err && (err.status || err.statusCode);
     if (status === 401) {
@@ -157,9 +154,9 @@ async function llmClassify(message, opts) {
       const url = get('NETLIFY_AI_GATEWAY_URL');
       if (!(key && url)) throw err;
       client = new Anthropic({ apiKey: key, baseURL: String(url).replace(/\/v1\/?$/, '') });
-      res = await call(client, true, true);
+      res = await call(client, { thinking: { type: 'disabled' } });
     } else if (status === 400) {
-      res = await call(client, false, false);
+      res = await call(client, { output_config: { effort: 'low' } });
     } else throw err;
   }
   const text = (res.content || []).map((b) => (b && b.text) || '').join('');
