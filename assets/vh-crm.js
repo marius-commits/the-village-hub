@@ -65,6 +65,22 @@
     corporate_event: 'Event',
     other: 'Other'
   };
+  // What the person is asking about. Day passes share the hot_desk product
+  // with monthly desks, so the wording on the row separates them.
+  var TYPES = [
+    { id: 'hot_desk', label: 'Hot desk' },
+    { id: 'private_office', label: 'Private office' },
+    { id: 'virtual_office', label: 'Virtual office' },
+    { id: 'room', label: 'Boardroom' },
+    { id: 'day_pass', label: 'Day pass' },
+    { id: 'other', label: 'Other' }
+  ];
+  var SORTS = [
+    { id: 'newest', label: 'Newest first' },
+    { id: 'oldest', label: 'Oldest first' },
+    { id: 'activity', label: 'Last activity' },
+    { id: 'overdue', label: 'Overdue first' }
+  ];
   var WEEKDAYS = { Mon: 1, Tue: 1, Wed: 1, Thu: 1, Fri: 1 };
   var OPEN_MIN = 8 * 60;
   var CLOSE_MIN = 17 * 60;
@@ -72,6 +88,26 @@
 
   function sourceLabel(code) { return SOURCES[code] || code || 'Unknown'; }
   function productLabel(code) { return PRODUCTS[code] || code || 'Enquiry'; }
+
+  function enquiryType(lead) {
+    var product = lead && lead.product ? String(lead.product) : '';
+    if (product === 'private_office') return 'private_office';
+    if (product === 'virtual_office') return 'virtual_office';
+    if (product === 'boardroom' || product === 'meeting_room') return 'room';
+    if (product === 'hot_desk' || product === 'desk') {
+      var blob = [lead.source_detail, lead.message, lead.external_ref, lead.landing_page].join(' ').toLowerCase();
+      if (/desk_day|day pass|desk self-service/.test(blob)) return 'day_pass';
+      return 'hot_desk';
+    }
+    return 'other';
+  }
+
+  function typeLabel(lead) {
+    var id = typeof lead === 'string' ? lead : enquiryType(lead || {});
+    if (id === 'room' && lead && lead.product === 'meeting_room') return 'Meeting room';
+    var hit = TYPES.filter(function (t) { return t.id === id; })[0];
+    return hit ? hit.label : 'Other';
+  }
   function statusLabel(code) {
     if (code === 'nurture') return NURTURE.label;
     var hit = PIPELINE.filter(function (s) { return s.id === code; })[0];
@@ -305,19 +341,28 @@
   function matchesFilters(lead, ui, team, staffEmail) {
     ui = ui || {};
     if (ui.source && lead.source !== ui.source) return false;
+    if (ui.type && enquiryType(lead) !== ui.type) return false;
     if (!matchesOwner(lead, ui, team, staffEmail)) return false;
     if (!matchesQuery(lead, ui.q)) return false;
     return true;
   }
 
-  function columnSort(a, b) {
-    var pa = Number(a.board_position);
-    var pb = Number(b.board_position);
-    var aOk = Number.isFinite(pa);
-    var bOk = Number.isFinite(pb);
-    if (aOk && bOk && pa !== pb) return pa - pb;
-    if (aOk !== bOk) return aOk ? -1 : 1;
-    return timeMs(a.created_at) - timeMs(b.created_at);
+  function urgency(lead) {
+    if (lead.sla === 'overdue' || lead.customer_waiting) return 0;
+    if (lead.stale || lead.sla === 'due_soon') return 1;
+    if (lead.awaiting_first_reply) return 2;
+    return 3;
+  }
+
+  // Newest created time is the default. board_position is only for a drop
+  // that has not been re-sorted; these modes always win.
+  function compareLeads(a, b, sort) {
+    var mode = sort || 'newest';
+    var created = timeMs(b.created_at) - timeMs(a.created_at);
+    if (mode === 'oldest') return timeMs(a.created_at) - timeMs(b.created_at) || created;
+    if (mode === 'activity') return (latestActivity(b) - latestActivity(a)) || created;
+    if (mode === 'overdue') return (urgency(a) - urgency(b)) || created;
+    return created;
   }
 
   function sumValue(leads) {
@@ -335,8 +380,11 @@
     var bookings = filtered.filter(function (l) { return l.kind_resolved === 'booking'; });
     var other = filtered.filter(function (l) { return l.kind_resolved === 'test' || l.kind_resolved === 'internal'; });
 
+    var sort = ui.sort || 'newest';
     function column(def) {
-      var rows = pipeline.filter(function (l) { return l.status === def.id; }).sort(columnSort);
+      var rows = pipeline.filter(function (l) { return l.status === def.id; }).sort(function (a, b) {
+        return compareLeads(a, b, sort);
+      });
       return { id: def.id, label: def.label, leads: rows, count: rows.length, value: sumValue(rows) };
     }
 
@@ -345,26 +393,14 @@
       if (!listStatus) return LIST_OPEN.indexOf(l.status) >= 0;
       if (listStatus === 'all') return true;
       return l.status === listStatus;
-    }).sort(function (a, b) {
-      var rank = function (l) {
-        var silent = !l.first_response_at && LIST_OPEN.indexOf(l.status) >= 0;
-        var old = silent && (now.getTime() - timeMs(l.created_at) > 24 * 3600 * 1000);
-        if (old) return 0;
-        if (silent) return 1;
-        if (LIST_OPEN.indexOf(l.status) >= 0) return 2;
-        return 3;
-      };
-      var d = rank(a) - rank(b);
-      if (d) return d;
-      return timeMs(a.created_at) - timeMs(b.created_at);
-    });
+    }).sort(function (a, b) { return compareLeads(a, b, sort); });
 
     return {
       columns: PIPELINE.map(column),
       nurture: column(NURTURE),
       list: list,
-      bookings: groupPeople(bookings, team),
-      other: other.slice().sort(function (a, b) { return timeMs(b.created_at) - timeMs(a.created_at); }),
+      bookings: sortGroups(groupPeople(bookings, team), sort),
+      other: other.slice().sort(function (a, b) { return compareLeads(a, b, sort); }),
       counts: {
         pipeline: pipeline.length,
         bookings: bookings.length,
@@ -411,7 +447,26 @@
         internal: internal,
         sources: unique(rows.map(function (l) { return sourceLabel(l.source); }))
       };
-    }).sort(function (a, b) { return timeMs(b.latest.created_at) - timeMs(a.latest.created_at); });
+    });
+  }
+
+  function sortGroups(groups, sort) {
+    var mode = sort || 'newest';
+    function stamp(group) {
+      var created = group.leads.map(function (l) { return timeMs(l.created_at); });
+      if (mode === 'oldest') return Math.min.apply(null, created);
+      if (mode === 'activity') return Math.max.apply(null, group.leads.map(latestActivity));
+      if (mode === 'overdue') {
+        var hot = group.leads.some(function (l) { return urgency(l) < 3; });
+        return (hot ? 1e15 : 0) + Math.max.apply(null, created);
+      }
+      return Math.max.apply(null, created);
+    }
+    return groups.slice().sort(function (a, b) {
+      var d = stamp(b) - stamp(a);
+      if (mode === 'oldest') d = -d;
+      return d;
+    });
   }
 
   function unique(list) {
@@ -496,10 +551,15 @@
     LOST_REASONS: LOST_REASONS,
     SOURCES: SOURCES,
     PRODUCTS: PRODUCTS,
+    TYPES: TYPES,
+    SORTS: SORTS,
     HUB_EMAILS: HUB_EMAILS,
     STALE_DAYS: 5,
     sourceLabel: sourceLabel,
     productLabel: productLabel,
+    enquiryType: enquiryType,
+    typeLabel: typeLabel,
+    compareLeads: compareLeads,
     statusLabel: statusLabel,
     lostLabel: lostLabel,
     sastParts: sastParts,

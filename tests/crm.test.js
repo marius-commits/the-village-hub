@@ -124,6 +124,60 @@ test('search, source and owner filters narrow the board', () => {
   assert.equal(mine.columns[0].leads[0].first_name, 'Adrian');
 });
 
+test('newest created leads sit on top, and type filters the enquiry', () => {
+  const older = lead({ id: 'old', first_name: 'Older', created_at: '2026-12-01T08:00:00.000Z', product: 'private_office' });
+  const newer = lead({ id: 'new', first_name: 'Newer', created_at: '2026-12-14T08:00:00.000Z', product: 'hot_desk' });
+  const pass = lead({
+    id: 'pass', first_name: 'Day', created_at: '2026-12-15T08:00:00.000Z',
+    product: 'hot_desk', source_detail: 'Desk self-service day HD-1', external_ref: 'desk_day:HD-1',
+    source: 'spacebring_self_service',
+  });
+  const room = lead({ id: 'room', first_name: 'Room', created_at: '2026-12-10T08:00:00.000Z', product: 'meeting_room' });
+  const model = CRM.boardModel([older, newer, room], { now: TUE_10, team: TEAM, ui: {} });
+  assert.deepEqual(model.columns[0].leads.map((l) => l.first_name), ['Newer', 'Room', 'Older']);
+  const oldest = CRM.boardModel([older, newer], { now: TUE_10, team: TEAM, ui: { sort: 'oldest' } });
+  assert.deepEqual(oldest.columns[0].leads.map((l) => l.first_name), ['Older', 'Newer']);
+  const desks = CRM.boardModel([older, newer, room], { now: TUE_10, team: TEAM, ui: { type: 'hot_desk' } });
+  assert.deepEqual(desks.columns[0].leads.map((l) => l.first_name), ['Newer']);
+  assert.equal(CRM.enquiryType(pass), 'day_pass');
+  assert.equal(CRM.enquiryType(room), 'room');
+  assert.equal(CRM.typeLabel(room), 'Meeting room');
+  const bookings = CRM.boardModel([
+    lead({ id: 'b1', first_name: 'Early', last_name: '', source: 'repeat_booking', email: 'early@example.co.za', created_at: '2026-11-01T08:00:00.000Z' }),
+    lead({ id: 'b2', first_name: 'Late', last_name: '', source: 'repeat_booking', email: 'late@example.co.za', created_at: '2026-12-12T08:00:00.000Z' }),
+  ], { now: TUE_10, team: TEAM, ui: {} });
+  assert.deepEqual(bookings.bookings.map((g) => g.name), ['Late', 'Early']);
+});
+
+test('the list can group by type and the shell offers sort and type', () => {
+  const ctx = {
+    layout: 'mobile',
+    now: TUE_10,
+    staff: { email: 'christel@villagehub.co.za' },
+    data: {
+      leads: [
+        lead({ id: 'a', first_name: 'Janice', product: 'hot_desk' }),
+        lead({ id: 'b', first_name: 'Adrian', product: 'private_office', created_at: '2026-12-10T08:00:00.000Z' }),
+      ],
+      team: TEAM,
+      crm: { columns: true, stages: true },
+    },
+    ui: { lane: 'pipeline', view: 'list', stage: 'new', q: '', source: '', owner: '', sort: 'newest', type: '', groupType: true, listStatus: 'all' },
+  };
+  const html = Board.shellHtml(ctx);
+  assert.match(html, /Newest first/);
+  assert.match(html, /Overdue first/);
+  assert.match(html, /All types/);
+  assert.match(html, /Day pass/);
+  assert.match(html, /Group by type|Grouped by type/);
+  assert.match(html, /crm-typehead/);
+  assert.match(html, /Hot desk/);
+  assert.match(html, /Private office/);
+  const hotAt = html.indexOf('Hot desk');
+  const privateAt = html.indexOf('Private office');
+  assert.ok(hotAt > 0 && hotAt < privateAt);
+});
+
 test('won, lost and nurture each require their field', () => {
   const existing = lead({ status: 'contacted' });
   assert.match(CRM.statusError(existing, { status: 'won' }), /monthly value/);

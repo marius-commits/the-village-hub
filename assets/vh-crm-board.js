@@ -64,7 +64,7 @@
       '<div class="crm-card-top" data-open="' + esc(lead.id) + '" role="button" tabindex="0">' +
         '<div class="crm-open">' +
         '<h3>' + esc(C().displayName(lead)) + '</h3>' +
-        '<p class="crm-meta">' + esc(C().productLabel(lead.product)) + ' · ' + esc(C().sourceLabel(lead.source)) + ' · ' + esc(C().ageLabel(lead.created_at, opts.now || new Date())) +
+        '<p class="crm-meta">' + esc(C().typeLabel(lead)) + ' · ' + esc(C().sourceLabel(lead.source)) + ' · ' + esc(C().ageLabel(lead.created_at, opts.now || new Date())) +
         (value ? ' · ' + esc(value) + '/mo' : '') + '</p>' +
         badgeHtml(lead) + next +
         '</div><span class="crm-owner" title="' + esc(lead.owner_email || lead.owner || 'Unassigned') + '">' + esc(initials(lead, team)) + '</span></div>' +
@@ -103,7 +103,7 @@
     }).join('');
     return '<article class="card" id="lead-' + esc(lead.id) + '">' +
       '<div class="between"><div><h3>' + esc(C().displayName(lead)) + (lead.company ? ' <span class="muted" style="font-weight:500">· ' + esc(lead.company) + '</span>' : '') + '</h3>' +
-      '<p class="small muted" style="margin:4px 0">' + esc(C().productLabel(lead.product)) + ' · ' + esc(C().sourceLabel(lead.source)) + ' · ' + esc(C().ageLabel(lead.created_at, now)) + ' · ' + esc(C().statusLabel(lead.status)) + '</p>' +
+      '<p class="small muted" style="margin:4px 0">' + esc(C().typeLabel(lead)) + ' · ' + esc(C().sourceLabel(lead.source)) + ' · ' + esc(C().ageLabel(lead.created_at, now)) + ' · ' + esc(C().statusLabel(lead.status)) + '</p>' +
       badgeHtml(lead) +
       (lead.last_contacted_at ? '<p class="small muted" style="margin:6px 0 0">' + esc(channel || 'Contacted') + '</p>' : '') +
       '</div></div>' +
@@ -148,10 +148,11 @@
         C().PIPELINE.concat([C().NURTURE, { id: 'all', label: 'All' }]).map(function (s) {
           return '<option value="' + s.id + '"' + (ui.listStatus === s.id ? ' selected' : '') + '>' + esc(s.label) + '</option>';
         }).join('');
-      var cards = model.list.length
-        ? model.list.map(function (l) { return listCard(l, team, now); }).join('')
-        : '<div class="card empty">No leads here.</div>';
-      return '<select class="field" data-list-status style="margin-bottom:10px">' + opts + '</select><div class="stack">' + cards + '</div>';
+      var cards = listBody(model.list, team, now, ui.groupType);
+      return '<div class="crm-listbar">' +
+        '<select class="field" data-list-status>' + opts + '</select>' +
+        '<button class="btn ' + (ui.groupType ? 'btn-bark' : 'btn-ghost') + '" type="button" data-group-type>' + (ui.groupType ? 'Grouped by type' : 'Group by type') + '</button>' +
+        '</div><div class="stack">' + cards + '</div>';
     }
     var cols = model.columns.concat([model.nurture]);
     var shown = layout === 'mobile'
@@ -162,6 +163,19 @@
       return columnHtml(col, team, { now: now, drag: layout === 'desktop' });
     }).join('') + '</div>';
     return (layout === 'mobile' ? stageChips(model, ui) : '') + board;
+  }
+
+  function listBody(leads, team, now, grouped) {
+    if (!leads.length) return '<div class="card empty">No leads here.</div>';
+    if (!grouped) return leads.map(function (l) { return listCard(l, team, now); }).join('');
+    var html = '';
+    C().TYPES.forEach(function (type) {
+      var rows = leads.filter(function (l) { return C().enquiryType(l) === type.id; });
+      if (!rows.length) return;
+      html += '<h3 class="crm-typehead">' + esc(type.label) + ' <span>' + rows.length + '</span></h3>';
+      html += rows.map(function (l) { return listCard(l, team, now); }).join('');
+    });
+    return html || '<div class="card empty">No leads here.</div>';
   }
 
   function bookingsHtml(model) {
@@ -181,7 +195,7 @@
       var tag = l.kind_resolved === 'test' ? 'Test' : 'Internal';
       return '<article class="card"><button class="crm-person" type="button" data-open="' + esc(l.id) + '">' +
         '<span class="pill">' + tag + '</span> <strong>' + esc(C().displayName(l)) + '</strong>' +
-        '<p class="small muted" style="margin:4px 0">' + esc(C().sourceLabel(l.source)) + ' · ' + esc(C().statusLabel(l.status)) + '</p>' +
+        '<p class="small muted" style="margin:4px 0">' + esc(C().typeLabel(l)) + ' · ' + esc(C().sourceLabel(l.source)) + ' · ' + esc(C().statusLabel(l.status)) + '</p>' +
         '</button></article>';
     }).join('') + '</div>';
   }
@@ -192,6 +206,19 @@
     var keys = Object.keys(seen).sort(function (a, b) { return seen[a].localeCompare(seen[b]); });
     return '<option value="">All sources</option>' + keys.map(function (k) {
       return '<option value="' + esc(k) + '"' + (selected === k ? ' selected' : '') + '>' + esc(seen[k]) + '</option>';
+    }).join('');
+  }
+
+  function typeOptions(selected) {
+    return '<option value="">All types</option>' + C().TYPES.map(function (t) {
+      return '<option value="' + t.id + '"' + (selected === t.id ? ' selected' : '') + '>' + esc(t.label) + '</option>';
+    }).join('');
+  }
+
+  function sortOptions(selected) {
+    var current = selected || 'newest';
+    return C().SORTS.map(function (s) {
+      return '<option value="' + s.id + '"' + (current === s.id ? ' selected' : '') + '>' + esc(s.label) + '</option>';
     }).join('');
   }
 
@@ -226,9 +253,11 @@
         ? '<div class="crm-views"><button type="button" data-view="board" class="' + (ui.view !== 'list' ? 'on' : '') + '">Board</button><button type="button" data-view="list" class="' + (ui.view === 'list' ? 'on' : '') + '">List</button></div>'
         : '') +
       '<div class="crm-filters">' +
-        '<input class="field" id="crmSearch" type="search" placeholder="Search name, phone or email" value="' + esc(ui.q || '') + '" autocomplete="off">' +
-        '<select class="field" data-source>' + sourceOptions(data.leads, ui.source) + '</select>' +
-        '<select class="field" data-owner-filter>' + ownerOptions(data.team, ui.owner) + '</select>' +
+        '<input class="field crm-search" id="crmSearch" type="search" placeholder="Search name, phone or email" value="' + esc(ui.q || '') + '" autocomplete="off">' +
+        '<select class="field" data-sort aria-label="Sort">' + sortOptions(ui.sort) + '</select>' +
+        '<select class="field" data-type aria-label="Type">' + typeOptions(ui.type) + '</select>' +
+        '<select class="field" data-source aria-label="Source">' + sourceOptions(data.leads, ui.source) + '</select>' +
+        '<select class="field" data-owner-filter aria-label="Owner">' + ownerOptions(data.team, ui.owner) + '</select>' +
       '</div>' +
       '<div class="crm-results">' + resultsHtml(ctx) + '</div>' +
       '<div class="crm-overlay">' + overlayHtml(ctx) + '</div>' +
@@ -400,6 +429,8 @@
 
   function onChange(ev, root, ctx) {
     var t = ev.target;
+    if (t.hasAttribute('data-sort')) { ctx.ui.sort = t.value || 'newest'; rerender(root, ctx); return; }
+    if (t.hasAttribute('data-type')) { ctx.ui.type = t.value; rerender(root, ctx); return; }
     if (t.hasAttribute('data-source')) { ctx.ui.source = t.value; rerender(root, ctx); return; }
     if (t.hasAttribute('data-owner-filter')) { ctx.ui.owner = t.value; rerender(root, ctx); return; }
     if (t.hasAttribute('data-list-status')) { ctx.ui.listStatus = t.value; rerender(root, ctx); return; }
@@ -426,6 +457,7 @@
     if (!t) return;
     if (t.hasAttribute('data-lane')) { ui.lane = t.getAttribute('data-lane'); ui.sheet = null; rerender(root, ctx); return; }
     if (t.hasAttribute('data-view')) { ui.view = t.getAttribute('data-view'); rerender(root, ctx); return; }
+    if (t.hasAttribute('data-group-type')) { ui.groupType = !ui.groupType; rerender(root, ctx); return; }
     if (t.hasAttribute('data-stage-tab')) { ui.stage = t.getAttribute('data-stage-tab'); rerender(root, ctx); return; }
     if (t.hasAttribute('data-open')) { ui.drawer = t.getAttribute('data-open'); ui.sheet = null; rerender(root, ctx); return; }
     if (t.hasAttribute('data-close-drawer')) { ui.drawer = null; rerender(root, ctx); return; }

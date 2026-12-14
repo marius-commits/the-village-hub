@@ -253,7 +253,7 @@
     state.leadsPayload = d;
     state.team = d.team || state.team;
     if (!state.crm) {
-      state.crm = { lane: 'pipeline', view: 'board', stage: 'new', q: '', source: '', owner: '', listStatus: '', drawer: null, sheet: null, cache: {} };
+      state.crm = { lane: 'pipeline', view: 'board', stage: 'new', q: '', source: '', owner: '', type: '', sort: 'newest', groupType: false, listStatus: '', drawer: null, sheet: null, cache: {} };
     }
     var main = $('#main');
     main.classList.add('crm-on');
