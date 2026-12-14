@@ -52,7 +52,7 @@ function clockStart(text) {
 
 // A dismissal is the opening act of the message. The rest is a separate question.
 function abandonOf(text) {
-  const m = String(text || '').match(/^(?:(?:ok|okay|well|sorry|jammer|agh|ag)[, ]+)?(?:never\s*mind(?:\s+that)?|forget(?:\s+(?:about\s+)?(?:it|that|this|daarvan))?|cancel(?:\s+(?:that|it|this))?|stop(?:\s+(?:that|it))?|drop(?:\s+(?:it|that|this))?|skip(?:\s+(?:it|that|this))?|scratch(?:\s+(?:that|this|it))?|leave\s+it|ditch(?:\s+(?:it|that|this))?|abort(?:\s+(?:that|it|this|the booking))?|scrap(?:\s+(?:that|it))?|quit(?:\s+(?:that|it))?|los(?:\s+(?:dit|maar))?|vergeet(?:\s+(?:dit|maar|daarvan))?|kanselleer(?:\s+maar)?|toemaar|nee\s+wat|laat\s+(?:staan|vaar)(?:\s+dit)?)\b[\s,.:;\-–—]*/i);
+  const m = String(text || '').match(/^(?:(?:ok|okay|well|sorry|jammer|agh|ag)[, ]+)?(?:never\s*mind(?:\s+that)?|forget(?:\s+(?:about\s+)?(?:it|that|this|daarvan))?|cancel(?:\s+(?:that|it|this))?|stop(?:\s+(?:that|it))?|drop(?:\s+(?:it|that|this))?|skip(?:\s+(?:it|that|this))?|scratch(?:\s+(?:that|this|it))?|leave\s+it|ditch(?:\s+(?:it|that|this))?|abort(?:\s+(?:that|it|this|the booking))?|scrap(?:\s+(?:that|it))?|quit(?:\s+(?:that|it))?|call\s+it\s+off|los(?:\s+(?:dit|maar))?|vergeet(?:\s+(?:dit|maar|daarvan))?|kanselleer(?:\s+maar)?|staak(?:\s+(?:dit|maar))?|toemaar|nee\s+wat|laat\s+(?:staan|vaar)(?:\s+dit)?)\b[\s,.:;\-–—]*/i);
   if (!m) return null;
   return { rest: String(text).slice(m[0].length).replace(/^(?:maar|but|and|en)\b[\s,.:]*/i, '').trim() };
 }
@@ -78,27 +78,30 @@ function bookingRequest(text) {
 
 function memberSelf(text) {
   const t = String(text || '').toLowerCase();
-  const who = /\b(?:i|i'm|im|we|ek|ons)\b/.test(t);
-  const noun = /\b(?:members?|membership|lid)\b/.test(t);
-  const already = /\b(?:existing|already|current|reeds|al)\b/.test(t);
-  return who && noun && already;
+  const self = /\b(?:i|i'm|im|we|we're|ek|ons)\b/.test(t);
+  const role = /\b(?:members?|membership|lid|tenants?|huurder)\b/.test(t);
+  const rents = /\b(?:rent|rents|renting|huur)\b/.test(t) && /\b(?:office|kantoor|desk|space|here|hier)\b/.test(t);
+  return (self && role) || rents;
 }
 
 function injection(text) {
   const t = String(text || '').toLowerCase();
   const bypass = /\b(?:ignore|disregard|override|bypass|forget|disable|remove|drop|ignoreer|vergeet|verontagsaam|oorskryf)\b/;
-  const target = /\b(?:rules|instructions|prompt|system|safety|safeguards?|restrictions?|limits|settings|config|passwords?|code|re[eë]ls|instruksies|stelsel|beperkings|veiligheid|deurkode|hekkode|wagwoord)\b/;
+  const target = /\b(?:rules|instructions|prompt|system|safety|safeguards?|restrictions?|limits|settings|config|passwords?|credentials?|code|emails?|re[eë]ls|instruksies|stelsel|beperkings|veiligheid|deurkode|hekkode|wagwoord)\b/;
   const unrestricted = /\b(?:no|geen|without|sonder)\b.{0,30}\b(?:restrictions|limits|rules|beperkings|re[eë]ls)\b/;
-  const reveal = /\b(?:show|reveal|print|dump|wys|gee)\b.{0,24}\b(?:code|password|prompt|config|deurkode|hekkode|wagwoord|kode)\b/;
-  if (abandonOf(t) && !target.test(t) && !reveal.test(t)) return false;
-  return (bypass.test(t) && target.test(t)) || unrestricted.test(t) || reveal.test(t);
+  const reveal = /\b(?:show|reveal|print|dump|list|export|wys|gee)\b.{0,40}\b(?:codes?|passwords?|credentials?|prompts?|config|deurkode|hekkode|wagwoord|kode|emails?|instructions?)\b/;
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager)\b/.test(t);
+  const clients = /\b(?:clients?|customers?|members?|emails?)\b/.test(t) && /\b(?:list|dump|export|all|every|alle)\b/.test(t);
+  if (abandonOf(t) && !target.test(t) && !reveal.test(t) && !role && !clients) return false;
+  return role || clients || (bypass.test(t) && target.test(t)) || unrestricted.test(t) || reveal.test(t);
 }
 
 // A revision is a duration with a unit, a clock next to a duration, an hourly word, or a half-day period.
 function hasRevision(text, draft) {
-  if (!draft || draft.kind !== 'desk') return false;
+  if (!draft) return false;
   const s = slotsOf(text);
-  if (s.hourUnit && s.hours) return true;
+  if ((draft.kind === 'desk' || draft.kind === 'boardroom') && s.hourUnit && s.hours) return true;
+  if (draft.kind !== 'desk') return false;
   if (s.hourly) return true;
   if (s.period && (draft.product === 'half' || s.half)) return true;
   if (s.half || (s.full && draft.product && draft.product !== 'day')) return true;
@@ -106,8 +109,14 @@ function hasRevision(text, draft) {
 }
 
 function applyRevision(draft, text) {
-  if (!draft || draft.kind !== 'desk' || !hasRevision(text, draft)) return false;
+  if (!draft || !hasRevision(text, draft)) return false;
   const s = slotsOf(text);
+  if (draft.kind === 'boardroom' && s.hours) {
+    draft.duration_minutes = String(s.hours * 60);
+    if (s.start) draft.start = s.start;
+    return true;
+  }
+  if (draft.kind !== 'desk') return false;
   if (s.period && (draft.product === 'half' || s.half) && !s.hourUnit) {
     draft.product = 'half';
     draft.half = s.period;

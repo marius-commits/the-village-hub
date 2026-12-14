@@ -90,6 +90,11 @@ function normalizeTypos(text) {
     .replace(/\braadsals?\b/gi, 'raadsaal')
     .replace(/\bdsks?\b/gi, 'desk')
     .replace(/\bbok\b/gi, 'book')
+    .replace(/\bpls\b/gi, 'please')
+    .replace(/\bplz\b/gi, 'please')
+    .replace(/\bdes+k+\b/gi, 'desk')
+    .replace(/\bful+\b/gi, 'full')
+    .replace(/\bdagp+a?s\b/gi, 'dagpas')
     .replace(/\bles+e?na+r\b/gi, 'lessenaar')
     .replace(/\btomm?orow\b/gi, 'tomorrow');
 }

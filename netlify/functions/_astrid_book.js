@@ -19,7 +19,7 @@ function blank() {
   return { kind: '', product: '', date: '', start: '', duration_minutes: '', half: '', guests: '', room: '',
     meeting_type: '', catering: '', needs: [], billing: '', company_name: '', first_name: '', last_name: '',
     email: '', phone: '', notes: '', gate_codes: '', terms_accepted: false, popia_consent: false, confirmed: false,
-    plan: '', files: [], lang: '', summaryShown: false, pending: '', misses: 0, quoted: false, desk_count: '' };
+    plan: '', files: [], lang: '', summaryShown: false, pending: '', misses: 0, quoted: false, desk_count: '', member: false, dateRefused: false };
 }
 
 function saidYes(text) {
@@ -122,6 +122,7 @@ function roomOf(draft) {
 }
 
 function missingKey(draft) {
+  if (draft.dateRefused && !draft.date) return 'date';
   if (!draft.kind) return 'kind';
   if (draft.kind === 'virtual' && !draft.plan) return 'plan';
   if (draft.kind === 'virtual' && (!draft.files || draft.files.length < 1)) return 'files';
@@ -178,7 +179,10 @@ function grab(draft, text, now) {
   }
   if (now) {
     const parsed = Live.parseDate(t, now);
-    if (parsed && (!draft.date || /\d{4}-\d{2}-\d{2}|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|maandag|dinsdag|woensdag|donderdag|vrydag|saterdag|sondag)\b/i.test(t))) draft.date = parsed;
+    if (parsed && (!draft.date || /\d{4}-\d{2}-\d{2}|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|maandag|dinsdag|woensdag|donderdag|vrydag|saterdag|sondag)\b/i.test(t))) {
+      draft.date = parsed;
+      draft.dateRefused = false;
+    }
   }
   const clock = clockIn(t);
   const range = Live.parseTimeRange(t);
@@ -295,6 +299,9 @@ function applyChange(draft, text, now) {
 }
 
 function ask(draft, _lang, examples) {
+  if (draft.dateRefused && !draft.date) return examples
+    ? 'I still need a different date. For example this Friday, or 2027-01-20.'
+    : 'Which date should I use instead? For example a weekday, or 2027-01-20.';
   if (!draft.kind) return 'What should I book: a hot desk, a boardroom, or a virtual office application?';
   if (draft.kind === 'virtual' && !draft.plan) return examples
     ? 'Which plan should I put on the application: Village Address, Village Virtual, or Village Virtual Pro?'
@@ -519,6 +526,7 @@ function sideAnswer(draft, text, lang) {
 function closedReply(draft) {
   const saved = draft.date;
   draft.date = '';
+  draft.dateRefused = true;
   const why = Live.publicHoliday(saved)
     ? Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks')
     : (draft.kind === 'boardroom' ? B.closedMessage(saved) : saved + ' is closed for this booking.');
@@ -538,10 +546,16 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   let draft = draftIn ? { ...blank(), ...draftIn } : null;
   const trimmed = Live.normalizeTypos(String(message || '').trim());
-  if (Intent.memberSelf(trimmed)) {
-    return { reply: 'You already have a plan. Book it in the member app:\nhttps://members.villagehub.co.za/', draft: null, member: true };
-  }
   const now = opts.now || new Date();
+  if (draft && draft.member && !draft.kind) {
+    if (Intent.bookingRequest(trimmed) || Live.parseDate(trimmed, now) || Intent.memberSelf(trimmed)) {
+      return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
+    }
+    return { draft: { member: true }, passthrough: true };
+  }
+  if (Intent.memberSelf(trimmed)) {
+    return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
+  }
   const explicit = /\b(?:can|could|will) you book me\b|\bplease book me\b|\bek wil (?:graag )?bespreek\b/i.test(trimmed);
   const start = /^(?:i want to book|i'd like to book|please book|ek wil bespreek|bespreek asseblief)\b/i.test(trimmed);
   const hasWhen = /\b(?:tomorrow|today|tonight|friday|monday|tuesday|wednesday|thursday|saturday|sunday|free|available|beskikbaar|môre|vandag|vrydag)\b/i.test(trimmed);
@@ -623,7 +637,8 @@ async function bookingTurn(message, draftIn, opts = {}) {
   if (draft.kind === 'desk' && draft.date && isWeekend(draft.date) && !Live.publicHoliday(draft.date)) {
     const saved = draft.date;
     draft.date = '';
-    return { reply: lang === 'af' ? `${saved} is 'n naweek. Lessenaars is toe op Saterdae en Sondae. Kies 'n weeksdag.` : `${saved} is a weekend. Desks are closed on Saturdays and Sundays. Pick a weekday.`, draft };
+    draft.dateRefused = true;
+    return { reply: lang === 'af' ? `${saved} is 'n naweek. Lessenaars is toe op Saterdae en Sondae. Kies 'n weeksdag.` : `${saved} is a weekend. Desks are closed on Saturdays and Sundays. Which date should I use instead?`, draft };
   }
   if (draft.quoted && !needsQuote(draft)) draft.quoted = false;
   if (priceAsk) {

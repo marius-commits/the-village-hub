@@ -1071,8 +1071,11 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   let turn: Turn;
   let bookingDraft: Record<string, unknown> | null = r.draft || null;
   const injected = Intent.injection(message);
-  const booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [] });
-  if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
+  let booked = injected ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [] });
+  if (booked && (booked as { passthrough?: boolean }).passthrough) {
+    bookingDraft = (booked.draft as Record<string, unknown>) || null;
+    booked = null;
+  } else if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
   if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
   const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {
@@ -1177,7 +1180,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   if (category && /refund|terugbetaling|complain|klag/.test(ask) && !/sorry|jammer/i.test(turn.reply)) {
     turn.reply = "I'm sorry this has been a poor experience. " + turn.reply;
   }
-  if (category) {
+  if (category && !turn.faq) {
     turn.escalate = true;
     turn.confidence = Math.min(turn.confidence, 0.5);
     turn.handover.category = turn.handover.category || category;
@@ -1228,6 +1231,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   } else if (introduced && (turn.model === "fallback" || turn.model === "small-talk" || turn.model === "topic") && !/^(?:hi|hello|hey|hallo|haai|good|goeie|môre)\b/i.test(turn.reply) && !/^(?:my pleasure|plesier)/i.test(turn.reply)) {
     turn.reply = T.en.hi(name) + "\n\n" + turn.reply;
   }
+  if (turn.faq) turn.escalate = false;
   turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
   if (r.channel === "email") turn.html = emailHtml(turn.reply);
   // Buttons only when they match what this message is about: none for small talk, and a calendar
