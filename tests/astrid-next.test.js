@@ -79,7 +79,8 @@ test('Afrikaans fallback, email HTML and channel sign-offs', async () => {
   const mail = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'email', lang: 'en' });
   assert.doesNotMatch(mail, /Astrid, the Village Hub/, 'emails carry no text sign-off: hello@ adds the signature');
   const chat = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'whatsapp', lang: 'af' });
-  assert.match(chat, /Vriendelike groete/);
+  assert.match(chat, /Kind regards/);
+  assert.doesNotMatch(chat, /Vriendelike groete/);
 });
 
 test('weekly report counts mistakes, gaps and handovers', async () => {
@@ -165,7 +166,7 @@ test('Astrid introduces herself only in the first reply of a conversation', asyn
   const c = later("Hallo, ek is Astrid, die Village Hub se KI-assistent.\n\nDie dagpas kos R287.50.", 'af');
   assert.doesNotMatch(c, /KI-assistent/);
   assert.match(c, /^Hallo!\n\n/);
-  assert.match(c, /Vriendelike groete,\nAstrid$/);
+  assert.match(c, /Kind regards,\nAstrid$/);
   const d = later("Great question!\n\nI'm Astrid, the Village Hub's virtual AI assistant. The boardroom is free.");
   assert.doesNotMatch(d, /AI assistant/);
   assert.match(d, /The boardroom is free\./);
@@ -242,10 +243,11 @@ test('an Afrikaans greeting gets an Afrikaans reply', async () => {
   for (const hi of ['Môre', 'Goeiemôre!', 'Hallo, kan jy help?']) {
     const turn = await webTurn(core, hi);
     assert.equal(turn.escalate, false, hi);
-    assert.equal(turn.language, 'af', hi);
-    assert.match(turn.reply, /^Hallo, ek is Astrid, die Village Hub se virtuele KI-assistent\.\n\n/, hi);
-    assert.match(turn.reply, /Iets anders/, hi);
-    assert.match(turn.reply, /Vriendelike groete/, hi);
+    assert.equal(turn.language, 'en', hi);
+    assert.match(turn.reply, /^Hi, I'm Astrid, the Village Hub's virtual AI assistant\.\n\n/, hi);
+    assert.match(turn.reply, /Something else/, hi);
+    assert.match(turn.reply, /Kind regards/, hi);
+    assert.doesNotMatch(turn.reply, /Vriendelike groete|Hallo, ek is/, hi);
     noFallbackSmell(turn.reply);
   }
 });
@@ -377,7 +379,7 @@ test('a full streamed reply survives post-processing, word for word', async () =
     assert.equal(deltas.trim(), body, 'every streamed word arrives, and the metadata never does');
     assert.doesNotMatch(deltas, /---ASTRID---|confidence/);
     for (const p of paragraphs) assert.ok(done.reply.includes(p), 'final reply keeps: ' + p.slice(0, 40));
-    assert.match(done.reply, /Wanneer wil julle intrek\?\n\nVriendelike groete,\nAstrid$/);
+    assert.match(done.reply, /Wanneer wil julle intrek\?\n\nKind regards,\nAstrid$/);
     assert.equal(done.escalate, false);
   } finally {
     core.setModelForTests(null);
@@ -421,9 +423,10 @@ test('"Goeie môre, kan jy help?" is the instant Afrikaans greeting with no butt
     assert.equal(turn.escalate, false, hi);
   }
   const af = await webTurn(core, 'Goeie môre, kan jy help?');
-  assert.equal(af.language, 'af');
-  assert.match(af.reply, /Beslis, daarvoor is ek hier!/);
-  assert.match(af.reply, /Iets anders/);
+  assert.equal(af.language, 'en');
+  assert.match(af.reply, /Absolutely, that's what I'm here for!/);
+  assert.match(af.reply, /Something else/);
+  assert.doesNotMatch(af.reply, /Beslis|Iets anders/);
   core.setLiveIo(false);
 });
 
@@ -559,7 +562,9 @@ test('a vague question gets one short, friendly question, then the right page', 
     styleOk(turn.reply);
   }
   const af = await laterTurn(core, 'Ek soek n plek');
-  assert.equal(af.language, 'af');
+  assert.equal(af.language, 'en');
+  assert.match(af.reply, /hot desk|desk/i);
+  assert.doesNotMatch(af.reply, /lessenaar/);
   // The answer to her question goes to the right page.
   const office = await laterTurn(core, 'A private office for 3 of us');
   assert.match(office.reply, /private-offices-stellenbosch/);
@@ -652,9 +657,10 @@ test('(h) "parking and good wifi?" is an amenities answer, never an access code 
   const room = await laterTurn(core, 'Is there parking at the boardroom?');
   assert.match(room.reply, /book-boardroom/);
   const af = await laterTurn(core, 'Is daar parkering en goeie wifi?');
-  assert.equal(af.language, 'af');
-  assert.match(af.reply, /gratis, veilige parkering/);
-  assert.match(af.reply, /Vriendelike groete/);
+  assert.equal(af.language, 'en');
+  assert.match(af.reply, /free, secure parking on site/);
+  assert.match(af.reply, /Kind regards/);
+  assert.doesNotMatch(af.reply, /gratis, veilige|Vriendelike/);
   // The password itself is still private.
   const secret = await laterTurn(core, 'What is the wifi password?');
   assert.match(secret.reply, /can't share Wi-Fi codes/);
@@ -670,15 +676,15 @@ test("(i) 'Hoeveel kos 'n lessenaar vir 'n week?' is a weekly price, fully in Af
   const turn = await laterTurn(core, q, { now: FRI });
   core.setLiveIo(false);
   assert.equal(turn.model, 'topic');
-  assert.equal(turn.language, 'af');
-  assert.match(turn.reply, /^Hallo!\n\nVir 'n week by 'n warm lessenaar/);
-  assert.match(turn.reply, /5 x R287\.50 = R1,437\.50 ingesluit BTW/);
-  assert.match(turn.reply, /Village Wanderer, 5 lessenaardae per maand: R1,000 uitgesluit BTW \(R1,150 ingesluit BTW\)/);
-  assert.match(turn.reply, /R700 uitgesluit BTW \(R805 ingesluit BTW\)/, 'the new-member offer until 31 December');
+  assert.equal(turn.language, 'en');
+  assert.match(turn.reply, /^Hi!\n\nFor a week at a hot desk/);
+  assert.match(turn.reply, /5 x R287\.50 = R1,437\.50 incl VAT/);
+  assert.match(turn.reply, /Village Wanderer, 5 desk days a month: R1,000 excl VAT \(R1,150 incl VAT\)/);
+  assert.match(turn.reply, /R700 excl VAT \(R805 incl VAT\)/, 'the new-member offer until 31 December');
   assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch\?plan=wanderer#book\n/);
-  assert.match(turn.reply, /Vriendelike groete,\nAstrid$/);
-  AF_ONLY(turn.reply, q);
-  assert.equal(turn.actions[0].label, "Bespreek 'n lessenaar");
+  assert.match(turn.reply, /Kind regards,\nAstrid$/);
+  assert.doesNotMatch(turn.reply, /Vriendelike|ingesluit BTW/);
+  assert.equal(turn.actions[0].label, 'Book a desk');
   assert.doesNotMatch(turn.reply, CONTACT_RE);
   // English, and after the offer ends.
   const en = await laterTurn(core, 'How much is a desk for a week?', { now: new Date('2027-01-19T08:00:00Z') });
@@ -702,8 +708,8 @@ test('(k) a meeting for 2 gets the smallest room that fits, never "no 3-seater"'
   const eight = await laterTurn(core, 'meeting space for 8 people');
   assert.match(eight.reply, /For 8 people, the Village Chamber \(up to 10\) is the perfect fit/);
   const af = await laterTurn(core, 'Het julle n vergaderkamer vir twee mense?');
-  assert.match(af.reply, /4-sitplek vergaderkantoor: R120 uitgesluit BTW \(R138 ingesluit BTW\) per uur/);
-  AF_ONLY(af.reply, 'af meeting room');
+  assert.match(af.reply, /4-seater meeting office: R120 excl VAT \(R138 incl VAT\) per hour/);
+  assert.doesNotMatch(af.reply, /uitgesluit BTW|vergaderkantoor/);
   // "for 10-12" is a time, not ten people.
   assert.equal(core.peopleIn('boardroom on Friday for 10-12'), null);
   assert.equal(core.peopleIn('boardroom for 2 hours'), null);
@@ -735,9 +741,10 @@ test('(c) "What do you offer?" gives a short overview, then one question', async
     styleOk(turn.reply);
   }
   const af = await laterTurn(core, 'Wat bied julle?', { now: FRI });
-  assert.match(af.reply, /Warm lessenaars en dagpasse/);
-  assert.match(af.reply, /vir hoeveel mense\?/);
-  AF_ONLY(af.reply, 'af overview');
+  assert.match(af.reply, /Hot desks and day passes/);
+  assert.match(af.reply, /for how many people\?/);
+  assert.equal(af.language, 'en');
+  assert.doesNotMatch(af.reply, /Warm lessenaars|vir hoeveel/);
 });
 
 test('(g) virtual office replies always carry the prices and the page', async () => {
@@ -814,12 +821,12 @@ test('(f) a question about 16 Dec covers desks, boardrooms and the hours, not on
     assert.match(closure.reply, /boardrooms are closed/);
     assert.match(closure.reply, /Boardrooms on Monday, 4 January 2027/);
     const af = await laterTurn(core, 'Is julle oop op 16 Desember?', { now: DEC15 });
-    assert.equal(af.language, 'af');
-    assert.match(af.reply, /Woensdag 16 Desember 2026 in 'n neutedop/);
-    assert.match(af.reply, /openbare vakansiedag \(Versoeningsdag\)/);
-    assert.match(af.reply, /Warm lessenaars op Donderdag 17 Desember 2026/);
-    assert.match(af.reply, /Raadsale op Donderdag 17 Desember 2026/);
-    AF_ONLY(af.reply, 'af day overview');
+    assert.equal(af.language, 'en');
+    assert.match(af.reply, /Wednesday, 16 December 2026 at a glance/);
+    assert.match(af.reply, /public holiday \(Day of Reconciliation\)/);
+    assert.match(af.reply, /Hot desks on Thursday, 17 December 2026/);
+    assert.match(af.reply, /Boardrooms on Thursday, 17 December 2026/);
+    assert.doesNotMatch(af.reply, /neutedop|Warm lessenaars|Vriendelike/);
   } finally {
     core.setLiveIo(false);
   }

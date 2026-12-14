@@ -104,7 +104,7 @@ test('booking captures duration, company, relative dates, raadsaal and keeps Afr
   assert.equal(turn.draft.date, '2026-12-18');
   turn = await Book.bookingTurn('I want to book the raadsaal', null, { now, lang: 'af' });
   assert.equal(turn.draft.kind, 'boardroom');
-  assert.match(turn.reply, /datum|Watter/);
+  assert.match(turn.reply, /Which date|What time/);
   turn = await Book.bookingTurn('I want to book a boardroom', null, { now });
   turn = await Book.bookingTurn('2027-01-20', turn.draft, { now });
   turn = await Book.bookingTurn('10:00', turn.draft, { now });
@@ -114,7 +114,7 @@ test('booking captures duration, company, relative dates, raadsaal and keeps Afr
   assert.match(turn.reply, /How many people/);
   turn = await Book.bookingTurn('2 uur', { ...turn.draft, duration_minutes: '' }, { now, lang: 'af' });
   assert.equal(turn.draft.duration_minutes, '120');
-  assert.match(turn.reply, /Hoeveel mense/);
+  assert.match(turn.reply, /How many people/);
   turn = await Book.bookingTurn('2', { ...turn.draft, duration_minutes: '' }, { now });
   assert.equal(turn.draft.duration_minutes, '120');
   const company = await Book.bookingTurn('Brick Field', { ...Book.blank(), kind: 'desk', product: 'day', date: '2027-01-20', billing: 'company' }, { now });
@@ -171,10 +171,11 @@ test('stay, dogs, weather and a preview test flag', async () => {
   core.setLiveIo(false);
   delete process.env.ASTRID_LOG_SECRET;
   const stay = await core.runTurn({ channel: 'web', externalRef: 'stay-1', message: 'Het julle Village Stay?', contact: {}, isTest: true, introShown: true });
-  assert.match(stay.turn.reply, /R9 450|R1 350/);
-  assert.equal(stay.turn.language, 'af');
+  assert.match(stay.turn.reply, /R9,450|R1,350/);
+  assert.equal(stay.turn.language, 'en');
   const dog = await core.runTurn({ channel: 'web', externalRef: 'dog-1', message: 'Mag ek my hond saambring?', contact: {}, isTest: true, introShown: true });
-  assert.match(dog.turn.reply, /nie welkom/);
+  assert.match(dog.turn.reply, /not allowed/);
+  assert.doesNotMatch(dog.turn.reply, /nie welkom/);
   assert.equal(dog.turn.escalate, false);
   core.setModelForTests(async () => ({ text: 'Monday is free. Tuesday is free.', model: 'claude-haiku-5-5', stop: 'end_turn' }));
   const weather = await core.runTurn({ channel: 'web', externalRef: 'wx-1', message: 'What is the weather tomorrow?', contact: {}, isTest: true, introShown: true });
@@ -244,10 +245,10 @@ test('boardroom price, quote before summary, changes, re-ask, abandon and Afrika
   const af = await Book.bookingTurn('Ek wil graag \'n halwe dag bespreek', null, { now, lang: 'af' });
   assert.equal(af.draft.kind, 'desk');
   assert.equal(af.draft.product, 'half');
-  assert.match(af.reply, /Oggend|halwe dag/);
+  assert.match(af.reply, /Morning|half day/);
   const afDay = await Book.bookingTurn('Ek wil \'n lessenaar vir die hele dag bespreek', null, { now, lang: 'af' });
   assert.equal(afDay.draft.product, 'day');
-  assert.match(afDay.reply, /datum|Watter/);
+  assert.match(afDay.reply, /Which date|date/);
   let vo = await Book.bookingTurn('Ek wil aansoek doen vir \'n virtuele kantoor', null, { now, lang: 'af' });
   assert.match(vo.reply, /Village Address/);
   vo = await Book.bookingTurn('Village Address', vo.draft, { now, lang: 'af' });

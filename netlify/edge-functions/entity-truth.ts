@@ -72,4 +72,7 @@ export default async (_request: Request, context: any) => {
 
 export const config = {
   path: "/*",
+  // This rewrite is for HTML pages. Wrapping function calls (the assistant included)
+  // made a dropped proxy connection an uncaught 500.
+  excludedPath: ["/.netlify/*"],
 };
