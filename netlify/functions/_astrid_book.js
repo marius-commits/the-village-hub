@@ -96,7 +96,39 @@ function isWeekend(date) {
   return w === 0 || w === 6;
 }
 function isChange(text) {
-  return /\b(?:actually|change|make it|rather|instead|second thought|verander|eerder|maak dit|eintlik|liewer)\b/i.test(String(text || ''));
+  return /\b(?:actually|change|make it|rather|instead|second thought|verander|eerder|maak dit|eintlik|liewer|extend|longer|shorter|lengthen|stretch|langer|korter|verleng)\b/i.test(String(text || ''));
+}
+function lengthRevision(text) {
+  return /\b(?:extend|extension|longer|shorter|shorten|lengthen|stretch|langer|korter|verleng|verkort)\b/i.test(String(text || '')) && Boolean(hoursIn(text));
+}
+function looseClock(text) {
+  const t = String(text || '');
+  return /\b(?:\d{1,2}|een|twee|drie|vier|vyf|ses|sewe|agt|nege|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+uur\b/i.test(t)
+    && !/\b\d{1,2}\s*:\s*\d{2}\b/.test(t) && !/\b(?:am|pm)\b/i.test(t) && !/\b\d{1,2}\s*h\s*\d{2}\b/.test(t);
+}
+function meetingOf(text) {
+  const t = String(text || '');
+  if (/workshop|werkswinkel|training/i.test(t)) return 'workshop';
+  if (/interview|onderhoud/i.test(t)) return 'interviews';
+  if (/video/i.test(t)) return 'video_call';
+  if (/strategy|strategie|planning/i.test(t)) return 'strategy';
+  if (/\bboard\b|direksie|bestuur/i.test(t)) return 'board_meeting';
+  if (/client|klient|kliënt|pitch/i.test(t)) return 'client_meeting';
+  if (/event|funksie|corporate/i.test(t)) return 'corporate_event';
+  return 'other';
+}
+function cateringOf(text) {
+  const t = String(text || '').toLowerCase();
+  if (/\b(?:own|ourselves|ons eie|bring|self|ons self)\b/.test(t)) return 'own';
+  if (/\b(?:no|none|geen|nee|nothing|skip|without|don'?t|do not|nie|nope)\b/.test(t)) return 'none';
+  if (/\b(?:yes|ja|please|asseblief|village table|lunch|coffee|koffie)\b/.test(t)) return 'village_table';
+  return '';
+}
+function answersMeeting(text) {
+  const t = String(text || '').trim();
+  if (lengthRevision(t) || (hoursIn(t) && /\b(?:hours?|hrs?|ure|uur)\b/i.test(t) && !/\b(?:meeting|vergader|bespreking|workshop|client|board)\b/i.test(t))) return false;
+  if (/^(ok|okay|thanks|thank you|hello|hi|hey|cheers|sure|yes|no|ja|nee|hmm|um)\b[.!?]*$/i.test(t)) return false;
+  return /[A-Za-zÀ-ÿ]{3,}/.test(t);
 }
 function productMention(text) {
   return /\b(?:half day|halwe dag|full day|hele dag|day pass|dagpas|by the hour|per hour|per uur|hourly|uurliks|boardroom|raadsaal|chamber|office 14|kantoor 14|virtual pro|village virtual|village address)\b/i.test(String(text || ''));
@@ -207,19 +239,10 @@ function grab(draft, text, now) {
   const people = t.match(/\b(\d{1,2})\s*(?:people|guests|mense|persone)\b/i);
   if (people && !draft.guests) draft.guests = people[1];
   else if (draft.kind === 'boardroom' && !draft.guests && /^\d{1,2}$/.test(t) && key === 'guests') draft.guests = t;
-  if (draft.kind === 'boardroom' && !draft.meeting_type && key === 'meeting') {
-    if (/workshop|werkswinkel/i.test(t)) draft.meeting_type = 'workshop';
-    else if (/client|klient|kliënt/i.test(t)) draft.meeting_type = 'client_meeting';
-    else if (/interview|onderhoud/i.test(t)) draft.meeting_type = 'interviews';
-    else if (/video/i.test(t)) draft.meeting_type = 'video_call';
-    else if (/strategy|strategie/i.test(t)) draft.meeting_type = 'strategy';
-    else if (/\bboard\b|direksie/i.test(t)) draft.meeting_type = 'board_meeting';
-    else if (/other|ander/i.test(t)) draft.meeting_type = 'other';
-  }
-  if (draft.kind === 'boardroom' && !draft.catering && key === 'catering') {
-    if (/own|bring our own|ons eie/i.test(t)) draft.catering = 'own';
-    else if (/no catering|none|geen|no thanks|^no$/i.test(t)) draft.catering = 'none';
-    else if (/village table|catering|coffee|lunch|yes|ja|please|asseblief/i.test(t)) draft.catering = 'village_table';
+  if (draft.kind === 'boardroom' && !draft.meeting_type && key === 'meeting' && answersMeeting(t)) draft.meeting_type = meetingOf(t);
+  if (draft.kind === 'boardroom' && !draft.catering && key === 'catering' && !lengthRevision(t)) {
+    const food = cateringOf(t);
+    if (food) draft.catering = food;
   }
   const introName = t.match(/\b(?:my name is|i am|i'm|ek is|naam is)\s+([A-Za-zÀ-ÿ]{2,})(?:\s+([A-Za-zÀ-ÿ]{2,}))?/i);
   if (introName && !draft.first_name) {
@@ -285,7 +308,7 @@ function applyChange(draft, text, now) {
   const parsed = Live.parseDate(t, now);
   if (parsed && (/\d{4}-\d{2}-\d{2}/.test(t) || /\b(?:friday|monday|tuesday|wednesday|thursday|saturday|sunday|vrydag|maandag|dinsdag|woensdag|donderdag|saterdag|sondag|this|next|hierdie|volgende)\b/i.test(t))) draft.date = parsed;
   const clock = clockIn(t);
-  if (clock && draft.kind !== 'virtual' && draft.product !== 'day') draft.start = clock;
+  if (clock && draft.kind !== 'virtual' && draft.product !== 'day' && !(draft.start && looseClock(t))) draft.start = clock;
   const people = t.match(/\b(\d{1,2})\s*(?:people|guests|mense|persone)\b/i);
   if (people) draft.guests = people[1];
   if (/virtual pro|virtueel pro/i.test(t)) draft.plan = 'Village Virtual Pro';
@@ -610,13 +633,18 @@ async function bookingTurn(message, draftIn, opts = {}) {
     draft.files = (draft.files || []).concat(opts.files.map((f) => ({ name: f.name, mime: f.mime || f.type, bytes: f.data ? String(f.data).length : (f.bytes || 0) })));
   }
   const before = [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
+  const durBefore = draft.duration_minutes;
+  const wasMeeting = draft.pending === 'meeting';
   const priorKind = draft.kind;
   if (isChange(trimmed) || (priorKind && productMention(trimmed)) || Intent.hasRevision(trimmed, draft) || (draft.product === 'half' && /\b(?:afternoon|morning|middag|oggend)\b/i.test(trimmed)) || (draft.summaryShown && (clockIn(trimmed) || hoursIn(trimmed) || Live.parseDate(trimmed, now)))) {
     applyChange(draft, trimmed, now);
     Intent.applyRevision(draft, trimmed);
   }
   grab(draft, trimmed, now);
+  if (draft.kind === 'boardroom' && wasMeeting && lengthRevision(trimmed) && !draft.meeting_type) draft.meeting_type = 'other';
   const changed = before !== [draft.date, draft.duration_minutes, draft.start, draft.guests, draft.plan, draft.email, draft.product, draft.half].join('|');
+  const noted = draft.kind === 'boardroom' && durBefore && draft.duration_minutes && durBefore !== draft.duration_minutes;
+  const lead = noted ? `Updated to ${Number(draft.duration_minutes) / 60} hours, ${priceLine(draft, 'en')}.\n\n` : '';
   const today = Live.sastToday(now);
   if (draft.kind === 'desk' && draft.date && draft.date > Live.addDays(today, D.BOOK_AHEAD_DAYS)) {
     const saved = draft.date;
@@ -659,27 +687,33 @@ async function bookingTurn(message, draftIn, opts = {}) {
   if (key && draft.pending === key && !changed) draft.misses = (draft.misses || 0) + 1;
   else draft.misses = 0;
   if (key && draft.misses >= 2 && !changed) {
-    draft.pending = key;
-    draft.misses = 1;
-    return { reply: ask(draft, 'en', true), draft };
+    if (key === 'meeting') draft.meeting_type = draft.meeting_type || 'other';
+    else if (key === 'catering') draft.catering = draft.catering || 'none';
+    else {
+      draft.pending = key;
+      draft.misses = 1;
+      return { reply: ask(draft, 'en', true), draft };
+    }
+    grab(draft, trimmed, now);
+    draft.misses = 0;
   }
   if (draft.summaryShown && changed && !key) {
     draft.summaryShown = true;
     draft.confirmed = false;
     draft.pending = '';
-    return { reply: summary(draft), draft };
+    return { reply: lead + summary(draft), draft };
   }
   const next = ask(draft, lang, draft.misses >= 1);
   if (next) {
-    draft.pending = key;
-    return { reply: next, draft };
+    draft.pending = missingKey(draft);
+    return { reply: lead + next, draft };
   }
   const agreeing = /^i agree|^yes, i agree|ek stem saam/i.test(trimmed);
   if (!draft.summaryShown || agreeing || changed) {
     draft.summaryShown = true;
     draft.confirmed = false;
     draft.pending = '';
-    return { reply: summary(draft), draft };
+    return { reply: lead + summary(draft), draft };
   }
   if (!saidYes(trimmed) || isChange(trimmed)) {
     return { reply: lang === 'af' ? 'Antwoord ja as die opsomming reg is, of sê wat ek moet verander.' : 'Reply yes when the summary is right, or tell me what to change.', draft };

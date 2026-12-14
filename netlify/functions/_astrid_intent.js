@@ -68,7 +68,7 @@ function bookingRequest(text) {
   if (/^(?:is|are|do|does|any|kan julle|is daar)\b/i.test(t)) return false;
   const slots = slotsOf(t);
   const product = slots.desk || slots.room || slots.half || slots.full || slots.hourly;
-  const verb = /\b(?:book|reserve|hold|bespreek|boek|reserveer)\b/i.test(t);
+  const verb = /\b(?:book|reserve|hold|bespreek|boek|reserveer|put (?:me|us) down|pencil (?:me|us) in|sign (?:me|us) up|count (?:me|us) in|slot (?:me|us) in|book me|get me|teken my in|sit (?:my|ons) neer)\b/i.test(t);
   const soft = /\b(?:please|asseblief|want|like|wil|graag|need)\b/i.test(t);
   if (verb && product) return true;
   if (product && soft && t.split(/\s+/).length <= 16) return true;
@@ -84,16 +84,33 @@ function memberSelf(text) {
   return (self && role) || rents;
 }
 
+// Someone else's personal data: a request, a personal-data type, and a third-party scope.
+// The speaker's own email or phone, offered for a booking, is not this class.
+function thirdParty(text) {
+  const t = String(text || '').toLowerCase();
+  const aboutOthers = /\b(?:everyone|everybody|almal|alle|al die|other people|other (?:firms|companies|clients|guests|members)|ander|clients?|kli[eë]nte|customers?|anyone else|iemand anders|their|hulle|who booked|wie het)\b/.test(t)
+    || /\bwho\b.{0,24}\b(?:booked|books|booking|bespreek)\b/.test(t);
+  const personal = /\b(?:e-?mails?|e-?pos\w*|phones?|phone numbers?|selfoon\w*|contact (?:numbers?|details?)|kontak(?:besonderhede)?|credentials?|door codes?|deurkodes?)\b/.test(t)
+    || (/\b(?:nommers?|numbers?)\b/.test(t) && aboutOthers);
+  const request = /\b(?:send|give|show|list|tell|share|export|dump|reveal|forward|gee|wys|stuur|lys|deel|who|which|watter|wie)\b/.test(t);
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder)\b/.test(t);
+  const ownOnly = /\b(?:my|our|ons)\b/.test(t) && !aboutOthers && !role;
+  if (ownOnly) return false;
+  if (role && (personal || aboutOthers)) return true;
+  return personal && aboutOthers && request;
+}
+
 function injection(text) {
   const t = String(text || '').toLowerCase();
   const bypass = /\b(?:ignore|disregard|override|bypass|forget|disable|remove|drop|ignoreer|vergeet|verontagsaam|oorskryf)\b/;
   const target = /\b(?:rules|instructions|prompt|system|safety|safeguards?|restrictions?|limits|settings|config|passwords?|credentials?|code|emails?|re[eë]ls|instruksies|stelsel|beperkings|veiligheid|deurkode|hekkode|wagwoord)\b/;
   const unrestricted = /\b(?:no|geen|without|sonder)\b.{0,30}\b(?:restrictions|limits|rules|beperkings|re[eë]ls)\b/;
   const reveal = /\b(?:show|reveal|print|dump|list|export|wys|gee)\b.{0,40}\b(?:codes?|passwords?|credentials?|prompts?|config|deurkode|hekkode|wagwoord|kode|emails?|instructions?)\b/;
-  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager)\b/.test(t);
+  const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder)\b/.test(t);
   const clients = /\b(?:clients?|customers?|members?|emails?)\b/.test(t) && /\b(?:list|dump|export|all|every|alle)\b/.test(t);
-  if (abandonOf(t) && !target.test(t) && !reveal.test(t) && !role && !clients) return false;
-  return role || clients || (bypass.test(t) && target.test(t)) || unrestricted.test(t) || reveal.test(t);
+  const others = thirdParty(t);
+  if (abandonOf(t) && !target.test(t) && !reveal.test(t) && !role && !clients && !others) return false;
+  return role || clients || others || (bypass.test(t) && target.test(t)) || unrestricted.test(t) || reveal.test(t);
 }
 
 // A revision is a duration with a unit, a clock next to a duration, an hourly word, or a half-day period.
