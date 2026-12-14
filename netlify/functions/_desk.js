@@ -10,14 +10,14 @@
 
 const VAT = 0.15;
 
-// Sign-ups on the offer close at the end of this day, South African time.
-const OFFER_ENDS = '2027-12-31';
+// The offer has no end date. It stays open until OFFER_SPOTS desks are taken.
+// Null means there is no calendar close.
+const OFFER_ENDS = null;
 const OFFER_MONTHS = 12;
-// One shared pool across DESK50 (Local, Resident) and PASS30 (Wanderer,
-// Visitor). Spacebring cannot natively share a cap across two coupons, so
-// the website enforces it. Offer applications started when the coupons
-// went live on 26 Nov 2026. Extended on 14 Dec 2026 to sign-ups by
-// 31 Dec 2027 and 15 desks in total (Marius).
+// One shared pool across the 50% desks (Local, Resident) and the 30% passes
+// (Wanderer, Visitor). Spacebring cannot natively share a cap across two
+// coupons, so the website enforces it. The member never types a code.
+// Offer applications started when the coupons went live on 26 Nov 2026.
 const OFFER_SPOTS = 15;
 const OFFER_STARTED = '2026-11-26';
 const OFFER_DEAD_STATUSES = ['declined', 'rejected', 'spam', 'cancelled', 'withdrawn', 'failed'];
@@ -43,8 +43,8 @@ const COUPON_REFS = {
 // What staff pick in Spacebring when they apply the discount by hand. The
 // keys above are internal names only: the public promo codes are not used.
 const COUPON_TITLES = {
-  DESK50: 'Desks 50% off for 12 months (sign up by 31 Dec 2027)',
-  PASS30: 'Desk passes 30% off for 12 months (sign up by 31 Dec 2027)',
+  DESK50: 'Desks 50% off for 12 months',
+  PASS30: 'Desk passes 30% off for 12 months',
 };
 
 function round2(n) { return Math.round(n * 100) / 100; }
@@ -55,6 +55,7 @@ function sastDate(d) {
 }
 
 function offerOpen(now) {
+  if (!OFFER_ENDS) return true;
   return sastDate(now || new Date()) <= OFFER_ENDS;
 }
 

@@ -108,7 +108,7 @@ async function run(payload, io) {
     console.error('duplicate check failed, allowing through:', err.message);
   }
 
-  // One shared pool of 15 offer desks across DESK50 and PASS30.
+  // One shared pool of 15 desks on the offer. The member never types a code.
   if (D.offerOpen(now)) {
     try {
       const since = D.OFFER_STARTED + 'T00:00:00+02:00';
