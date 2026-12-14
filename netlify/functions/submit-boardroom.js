@@ -15,6 +15,7 @@ const B  = require('./_boardroom');
 const A  = require('./_boardroom_availability');
 const F  = require('./_boardroom_flow');
 const E  = require('./_boardroom_emails');
+const Gate = require('./_gate');
 const Live = require('./_boardroom_live');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -168,14 +169,14 @@ async function run(payload, io) {
     const sbRefs = b.spacebring || {};
     const toPerson = b.route === 'quote' ? E.quote(b)
       : state === 'held' ? E.held(b, pr, { invoiceTitle: sbRefs.invoice_title, invoiceUrl: sbRefs.invoice_pdf_url })
-      : state === 'confirmed' ? E.confirmed(b, pr, { member: Boolean(sbRefs.existing_member) })
+      : state === 'confirmed' ? null // the combined email with the Wi-Fi code: _confirmation_handover.js
       : E.received(b, pr);
     const toStaff = E.staffNew(b, pr, {
       state, message: attention, invoiceTitle: sbRefs.invoice_title,
       existingMember: Boolean(sbRefs.existing_member), villageTableTold,
     });
     const [sentPerson, staff] = await Promise.all([
-      sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
+      !toPerson ? { ok: null } : sendTwice(io.send, { to: b.email, subject: toPerson.subject, html: toPerson.html, replyTo: io.notifyEmail, client: true }, io.wait),
       sendTwice(io.send, { to: io.staffEmails, subject: toStaff.subject, html: toStaff.html, replyTo: b.email }, io.wait),
     ]);
     person = sentPerson;
@@ -187,6 +188,16 @@ async function run(payload, io) {
     try { if (person.ok) await io.update(b.id, { notified_at: now.toISOString() }); }
     catch (err) { console.error('submit-boardroom notified_at failed:', err.message); }
     await safeLog(io, b.id, 'emails_sent', 'system', { person: person.ok, staff: staffTold });
+
+    // Codes for the estate security gate, when they asked for any.
+    if (Gate.count(b)) {
+      const mail = Gate.alert(b, {
+        space: b.room_title || 'Room to be confirmed', date: B.dayText(b.starts_at),
+        time: B.slotText(b.starts_at, b.ends_at), people: b.guests, state,
+      });
+      const r = await sendTwice(io.send, { to: Gate.GATE_EMAILS, subject: mail.subject, html: mail.html, replyTo: b.email }, io.wait);
+      await safeLog(io, b.id, 'gate_codes_alert', 'system', { codes: Gate.count(b), sent: r.ok });
+    }
 
     // 5. Into the lead list, so the command centre and the daily digest see it.
     await saveLead(io, b, pr);

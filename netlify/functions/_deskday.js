@@ -10,6 +10,7 @@
 // Online bookings follow the front desk: Monday to Friday, 08:00 to 17:00.
 
 const Closed = require('./_closed_days');
+const Gate = require('./_gate');
 const VAT = 0.15;
 const SAST_OFFSET_MS = 2 * 3600_000; // UTC+2, no daylight saving
 
@@ -213,6 +214,9 @@ function parse(payload, now) {
   if (!validEmail(email || '')) return { error: 'Please give a valid email address. Your invoice goes there.' };
   if (!validPhone(phone || '')) return { error: 'Please give a mobile number. Your Wi-Fi code comes by WhatsApp on this number.' };
 
+  const gate = Gate.parse(p.gate_codes);
+  if (gate.error) return { error: gate.error };
+
   const billing = p.billing === 'company' ? 'company' : 'personal';
   const companyName = clean(p.company_name, 160);
   if (billing === 'company' && !companyName) return { error: 'Please give the company name for the invoice.' };
@@ -240,6 +244,7 @@ function parse(payload, now) {
       email: email.toLowerCase(),
       phone,
       notes: clean(p.notes, 1000),
+      gate_codes: gate.value,
       amount_ex_vat: pr.exVat,
       amount_incl_vat: pr.inclVat,
       hold_expires_at: holdExpiry(at, start).toISOString(),

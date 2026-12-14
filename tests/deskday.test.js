@@ -442,7 +442,8 @@ test('sync: paid confirms, retitles and tells both sides once', async () => {
   const r = await F.sync(b, d);
   assert.equal(r.state, 'confirmed');
   assert.equal(calls[0][0], 'updateBooking');
-  assert.deepEqual(mails, ['confirmed', 'staffPaid']);
+  assert.deepEqual(mails, ['staffPaid']); // the customer's email is the combined one, from the edge function
+  assert.equal(b.steps.confirmed_mail.via, 'wifi');
 });
 
 test('sync: one reminder at half time, then release at expiry with the invoice voided', async () => {
