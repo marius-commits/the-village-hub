@@ -13,12 +13,15 @@
     { id: 'numbers', label: 'Numbers', path: '/admin/numbers' },
     { id: 'access', label: 'Access', path: '/admin/access', owner: true }
   ];
-  var STATUS = { new: 'New', contacted: 'Contacted', viewing_booked: 'Viewing booked', quoted: 'Quoted', won: 'Won', lost: 'Lost' };
-  var STATUS_BTNS = ['contacted', 'viewing_booked', 'quoted', 'won', 'lost'];
+  var STATUS = { new: 'New', contacted: 'Contacted', viewing_booked: 'Tour booked', toured: 'Toured', quoted: 'Proposal / Quote', nurture: 'Nurture', won: 'Won', lost: 'Lost' };
   var APP_STATUS = { submitted: 'Submitted', under_review: 'Under review', info_requested: 'Waiting on applicant', approved: 'Approved', activated: 'Activated', declined: 'Declined', withdrawn: 'Withdrawn' };
-  var SOURCE = { website: 'Website', google_ads: 'Google Ads', whatsapp: 'WhatsApp', referral: 'Referral', walk_in: 'Walk-in', meta: 'Meta' };
+  var SOURCE = {
+    website: 'Website', google_ads: 'Google Ads', whatsapp: 'WhatsApp', email: 'Email',
+    referral: 'Referral', walk_in: 'Walk-in', gbp: 'Google Business', meta: 'Meta',
+    spacebring: 'Spacebring', spacebring_self_service: 'Spacebring booking', repeat_booking: 'Repeat booking'
+  };
 
-  var state = { staff: null, team: [], tab: 'today', wa: 'queue', leadStatus: '', thread: null };
+  var state = { staff: null, team: [], tab: 'today', wa: 'queue', leadStatus: '', thread: null, crm: null, leadsPayload: null };
   var demoData = null;
   var pendingEmail = null;
 
@@ -38,25 +41,6 @@
     if (m < 90) return Math.round(m) + ' min';
     return (m / 60).toFixed(1).replace(/\.0$/, '') + ' h';
   }
-  function waLink(phone) {
-    if (!phone) return '';
-    var digits = String(phone).replace(/\D/g, '').replace(/^0/, '27');
-    return digits ? 'https://wa.me/' + digits : '';
-  }
-  function sastInput(iso) {
-    if (!iso) return '';
-    var parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    }).formatToParts(new Date(iso));
-    var g = function (t) { return parts.find(function (p) { return p.type === t; }).value; };
-    return g('year') + '-' + g('month') + '-' + g('day') + 'T' + g('hour') + ':' + g('minute');
-  }
-  function fromSast(value) {
-    if (!value) return null;
-    return new Date(value.length === 16 ? value + ':00+02:00' : value).toISOString();
-  }
-
   function tabFromPath() {
     var path = location.pathname.replace(/\/$/, '') || '/admin';
     if (path.endsWith('/command.html')) return 'today';
@@ -163,9 +147,11 @@
 
   async function render() {
     var main = $('#main');
+    main.classList.remove('crm-on');
+    document.body.classList.remove('crm-on');
     main.innerHTML = '<p class="muted small">Loading…</p>';
     if (state.tab === 'today') return renderToday(await api('staff-today'));
-    if (state.tab === 'leads') return renderLeads(await api('staff-leads' + (state.leadStatus ? '?status=' + state.leadStatus : '')));
+    if (state.tab === 'leads') return renderLeads(await api('staff-leads?view=board'));
     if (state.tab === 'whatsapp') return renderWhatsApp();
     if (state.tab === 'marketing') return renderMarketing(await api('staff-marketing'));
     if (state.tab === 'numbers') return renderNumbers(await api('staff-numbers'));
@@ -264,140 +250,39 @@
 
   function renderLeads(d) {
     if (!d) return;
+    state.leadsPayload = d;
     state.team = d.team || state.team;
-    var leads = d.leads || [];
-    var opts = '<option value="">Open leads</option>' +
-      ['new', 'contacted', 'viewing_booked', 'quoted', 'won', 'lost', 'all'].map(function (s) {
-        var label = s === 'all' ? 'All' : STATUS[s];
-        return '<option value="' + s + '"' + (state.leadStatus === s ? ' selected' : '') + '>' + label + '</option>';
-      }).join('');
-    var html = '<div class="between"><h2 class="section-title" style="margin:0">Leads</h2><span class="small muted">' + leads.length + '</span></div>';
-    if (d.migration === false) html += '<div class="err" style="margin-bottom:10px">Follow-up fields are waiting on the database migration. Status and notes still save.</div>';
-    html += '<select class="field" id="leadFilter" style="margin:8px 0 12px">' + opts + '</select><div class="stack" id="leadList">';
-    if (!leads.length) html += '<div class="card empty">No leads here.</div>';
-    leads.forEach(function (l) { html += leadCard(l); });
-    html += '</div>';
-    $('#main').innerHTML = html;
-    $('#leadFilter').onchange = function () { state.leadStatus = $('#leadFilter').value; render(); };
-    $('#leadList').onclick = onLeadClick;
-    $('#leadList').onchange = onLeadChange;
-  }
-
-  function leadCard(l) {
-    var name = [l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || l.phone || 'Lead';
-    var age = Math.round((Date.now() - new Date(l.created_at)) / 3600000);
-    var ageTxt = age < 1 ? 'under an hour' : (age < 48 ? age + ' h' : Math.round(age / 24) + ' d');
-    var silent = !l.first_response_at && ['new', 'contacted', 'viewing_booked', 'quoted'].indexOf(l.status) >= 0;
-    var cls = silent && age >= 24 ? 'card hot' : (silent ? 'card warn' : 'card');
-    var flags = '';
-    if (silent && age >= 24) flags = '<span class="pill bad">Over 24 hours</span>';
-    else if (silent) flags = '<span class="pill warn">No first response</span>';
-    var wa = waLink(l.phone);
-    var owners = '<option value="">Unassigned</option>' + (state.team || []).map(function (p) {
-      var label = p.full_name || p.email;
-      return '<option value="' + esc(p.email) + '"' + (l.owner === p.email ? ' selected' : '') + '>' + esc(label) + '</option>';
-    }).join('');
-    if (l.owner && !(state.team || []).some(function (p) { return p.email === l.owner; })) {
-      owners += '<option value="' + esc(l.owner) + '" selected>' + esc(l.owner) + '</option>';
+    if (!state.crm) {
+      state.crm = { lane: 'pipeline', view: 'board', stage: 'new', q: '', source: '', owner: '', type: '', sort: 'newest', groupType: false, listStatus: '', drawer: null, sheet: null, cache: {} };
     }
-    var channel = { call: 'Called', whatsapp: 'WhatsApped', email: 'Emailed' }[l.last_contact_channel];
-    var contactLine = l.last_contacted_at ? '<p class="small muted" style="margin:6px 0 0">' + esc(channel || 'Contacted') + ' · ' + esc(fmt(l.last_contacted_at)) + '</p>' : '';
-    var btns = STATUS_BTNS.map(function (s) {
-      return '<button class="btn ' + (l.status === s ? 'btn-bark' : 'btn-ghost') + '" type="button" data-status="' + s + '" data-id="' + l.id + '">' + STATUS[s] + '</button>';
-    }).join('');
-    return '<article class="' + cls + '" id="lead-' + l.id + '">' +
-      '<div class="between"><div><h3>' + esc(name) + (l.company ? ' <span class="muted" style="font-weight:500">· ' + esc(l.company) + '</span>' : '') + '</h3>' +
-      '<p class="small muted" style="margin:4px 0">' + esc(l.product || '') + ' · ' + esc(ageTxt) + ' · ' + esc(STATUS[l.status] || l.status) + '</p>' + flags + contactLine + '</div></div>' +
-      '<div class="row" style="margin-top:8px">' +
-        (l.phone ? '<a class="btn btn-ghost" href="tel:' + esc(l.phone) + '">Call</a>' : '') +
-        (wa ? '<a class="btn btn-ghost" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-        (l.email ? '<a class="btn btn-ghost" href="mailto:' + esc(l.email) + '">Email</a>' : '') +
-      '</div>' +
-      '<div class="row" style="margin-top:8px">' +
-        '<button class="btn btn-sage" type="button" data-contact="call" data-id="' + l.id + '">Called</button>' +
-        '<button class="btn btn-sage" type="button" data-contact="whatsapp" data-id="' + l.id + '">WhatsApped</button>' +
-        '<button class="btn btn-sage" type="button" data-contact="email" data-id="' + l.id + '">Emailed</button>' +
-      '</div>' +
-      (l.message ? '<details class="small" style="margin-top:8px"><summary>Message</summary><p class="msg">' + esc(l.message) + '</p></details>' : '') +
-      (l.notes ? '<p class="note">' + esc(l.notes) + '</p>' : '') +
-      '<label class="small" style="display:block;margin-top:10px;font-weight:700">Owner</label>' +
-      '<select class="field" data-owner="' + l.id + '">' + owners + '</select>' +
-      '<label class="small" style="display:block;margin-top:10px;font-weight:700">Next action</label>' +
-      '<input class="field" data-next="' + l.id + '" placeholder="What happens next" value="' + esc(l.next_action || '') + '">' +
-      '<input class="field" style="margin-top:6px" type="datetime-local" data-next-at="' + l.id + '" value="' + esc(sastInput(l.next_action_at)) + '">' +
-      '<button class="btn btn-ghost" type="button" data-save-next="' + l.id + '" style="margin-top:6px">Save next action</button>' +
-      '<div class="row" style="margin-top:10px">' + btns + '</div>' +
-      '<div class="more" id="more-' + l.id + '" hidden></div>' +
-      '<div class="row" style="margin-top:8px"><input class="field" style="flex:1" placeholder="Add a note" data-note="' + l.id + '"><button class="btn btn-ghost" type="button" data-save-note="' + l.id + '">Save</button></div>' +
-      '</article>';
+    var main = $('#main');
+    main.classList.add('crm-on');
+    document.body.classList.add('crm-on');
+    window.VHCrmBoard.render(main, {
+      data: d,
+      ui: state.crm,
+      staff: state.staff,
+      now: new Date(),
+      onLocal: function () { renderLeads(state.leadsPayload); },
+      onPatch: function (id, payload) {
+        if (state.crm.cache) delete state.crm.cache[id];
+        return patchLead(id, payload);
+      },
+      onHistory: function (id) {
+        return api('staff-lead-history?id=' + encodeURIComponent(id));
+      },
+      onEvents: function (id) {
+        return api('staff-leads?id=' + encodeURIComponent(id)).then(function (res) {
+          return (res && res.events) || [];
+        });
+      }
+    });
   }
 
   async function patchLead(id, payload) {
     var data = await api('staff-leads', { method: 'POST', body: JSON.stringify(Object.assign({ id: id }, payload)) });
-    if (data) render();
-  }
-
-  function onLeadChange(ev) {
-    var sel = ev.target.closest('[data-owner]');
-    if (!sel) return;
-    patchLead(sel.getAttribute('data-owner'), { owner: sel.value || null }).catch(function (e) { alert(e.message); });
-  }
-
-  function onLeadClick(ev) {
-    var b = ev.target.closest('button');
-    if (!b) return;
-    var id = b.getAttribute('data-id') || b.getAttribute('data-save-next') || b.getAttribute('data-save-note') || b.getAttribute('data-confirm');
-    if (b.hasAttribute('data-contact')) {
-      b.disabled = true;
-      patchLead(b.getAttribute('data-id'), { contact: b.getAttribute('data-contact') }).catch(function (e) { alert(e.message); b.disabled = false; });
-      return;
-    }
-    if (b.hasAttribute('data-status')) {
-      var s = b.getAttribute('data-status');
-      var box = document.getElementById('more-' + id);
-      if (s === 'won') {
-        box.hidden = false;
-        box.innerHTML = '<input class="field" data-won placeholder="Monthly or booking value in rand (optional)"><button class="btn btn-bark" type="button" data-confirm="' + id + '" data-kind="won" style="margin-top:6px">Mark won</button>';
-        return;
-      }
-      if (s === 'lost') {
-        box.hidden = false;
-        box.innerHTML = '<input class="field" data-why placeholder="Why was it lost? (optional)"><button class="btn btn-danger" type="button" data-confirm="' + id + '" data-kind="lost" style="margin-top:6px">Mark lost</button>';
-        return;
-      }
-      b.disabled = true;
-      patchLead(id, { status: s }).catch(function (e) { alert(e.message); b.disabled = false; });
-      return;
-    }
-    if (b.hasAttribute('data-confirm')) {
-      var kind = b.getAttribute('data-kind');
-      var article = document.getElementById('lead-' + id);
-      var payload = { status: kind };
-      if (kind === 'won') {
-        var v = article.querySelector('[data-won]').value.replace(/[^\d.]/g, '');
-        if (v) payload.won_value_zar = v;
-      } else {
-        var why = article.querySelector('[data-why]').value.trim();
-        if (why) payload.lost_reason = why;
-      }
-      b.disabled = true;
-      patchLead(id, payload).catch(function (e) { alert(e.message); b.disabled = false; });
-      return;
-    }
-    if (b.hasAttribute('data-save-next')) {
-      var article2 = document.getElementById('lead-' + id);
-      patchLead(id, {
-        next_action: article2.querySelector('[data-next]').value.trim(),
-        next_action_at: fromSast(article2.querySelector('[data-next-at]').value)
-      }).catch(function (e) { alert(e.message); });
-      return;
-    }
-    if (b.hasAttribute('data-save-note')) {
-      var input = document.querySelector('[data-note="' + id + '"]');
-      if (!input.value.trim()) return;
-      b.disabled = true;
-      patchLead(id, { note: input.value.trim() }).catch(function (e) { alert(e.message); b.disabled = false; });
-    }
+    if (data) await render();
+    return data;
   }
 
   async function renderWhatsApp() {

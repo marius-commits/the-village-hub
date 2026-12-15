@@ -38,9 +38,12 @@ exports.handler = async function (event) {
       'select=id,status,source,product,created_at,first_response_at&order=created_at.asc&limit=5000'
     ) || [];
     const now = Date.now();
-    const open = leads.filter(l => D.OPEN.includes(l.status));
+    // Toured and Nurture are open pipeline stages. Rows only exist after the
+    // enum migration, so today's counts stay the same until then.
+    const pipelineOpen = ['new', 'contacted', 'viewing_booked', 'toured', 'quoted', 'nurture'];
+    const open = leads.filter(l => pipelineOpen.includes(l.status));
     const byStatus = {};
-    for (const s of ['new', 'contacted', 'viewing_booked', 'quoted', 'won', 'lost']) byStatus[s] = 0;
+    for (const s of ['new', 'contacted', 'viewing_booked', 'toured', 'quoted', 'nurture', 'won', 'lost']) byStatus[s] = 0;
     for (const l of leads) byStatus[l.status] = (byStatus[l.status] || 0) + 1;
 
     const minutes = leads.map(l => {

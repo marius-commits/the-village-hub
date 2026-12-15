@@ -135,10 +135,14 @@
   to = "/student-study-space-stellenbosch"
   status = 301
 
+# admin/leads.html is still in the repo. Without force, Netlify serves that
+# file for /admin/leads and /admin/leads.html, and the command-centre rewrite
+# never runs.
 [[redirects]]
   from = "/admin/leads.html"
   to = "/admin/leads"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/admin/dashboard.html"
@@ -156,6 +160,7 @@
   from = "/admin/leads"
   to = "/admin/command.html"
   status = 200
+  force = true
 
 [[redirects]]
   from = "/admin/today"
