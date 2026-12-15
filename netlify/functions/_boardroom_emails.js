@@ -60,10 +60,6 @@ function briefRows(b) {
   ).join('')}</table>`;
 }
 
-function sign() {
-  return `<p style="margin:18px 0 0;">Kind regards,<br>The Village Hub team<br>WhatsApp ${HUB_WHATSAPP}</p>`;
-}
-
 function holdText(b) {
   return `${B.timeText(b.hold_expires_at)} on ${B.dayText(b.hold_expires_at)}`;
 }
@@ -83,7 +79,6 @@ function held(b, pr, opts) {
       ${cateringLine(b)}
       <p style="margin:0 0 14px;">As soon as your payment comes through, we'll email your booking confirmation with your Wi-Fi code, so you can share it with your guests.</p>
       <p style="margin:0 0 6px;">Need to change anything? Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}, quoting <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `The ${roomName(b)} is reserved for ${B.dayText(b.starts_at)}. Pay the invoice to confirm.`),
   };
 }
@@ -103,7 +98,6 @@ function received(b, pr) {
       <p style="margin:0 0 14px;">3. We'll email your booking confirmation with your Wi-Fi code.</p>
       ${cateringLine(b)}
       <p style="margin:0 0 6px;">Any questions? Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}, quoting <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Booking request ${b.reference} received. Your invoice will follow shortly.`),
   };
 }
@@ -120,7 +114,6 @@ function quote(b) {
       ${why.length ? `<p style="margin:0 0 14px;">We quote this one personally rather than online because of the following: ${esc(why.join('; '))}.</p>` : ''}
       ${cateringLine(b)}
       <p style="margin:0 0 6px;">In a hurry? WhatsApp us on ${HUB_WHATSAPP}, quoting <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Quote request ${b.reference} received. We'll reply within one business day.`),
   };
 }
@@ -196,7 +189,6 @@ function confirmed(b, pr, opts) {
       <p style="margin:0 0 14px;">Coffee, tea and water are included.${needs.length ? ` We'll also have the following ready for you: ${esc(needs.join('; ').toLowerCase())}.` : ''}</p>
       ${cateringLine(b)}
       <p style="margin:0 0 6px;">If your plans change, please let us know as early as possible. Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}, quoting <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Your ${roomName(b)} booking is confirmed.`),
   };
 }
@@ -233,7 +225,6 @@ function reminder(b, pr, opts) {
       <p style="margin:0 0 14px;"><strong>Please pay by ${esc(holdText(b))}</strong> to keep the room. After that, we release it so others can book it.</p>
       ${o.invoiceUrl ? button(o.invoiceUrl, 'View your invoice') : ''}
       <p style="margin:0 0 6px;">Already paid, or need a little more time? Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}.</p>
-      ${sign()}
     `, `Please pay by ${holdText(b)} to keep the room.`),
   };
 }
@@ -249,7 +240,6 @@ function released(b, pr, bookUrl) {
       <p style="margin:0 0 14px;">Still need a room? If the time is still free, you can book again in a couple of minutes.</p>
       ${button(bookUrl, 'Book again')}
       <p style="margin:0 0 6px;">If you did pay, just reply with your proof of payment and we'll sort it out right away.</p>
-      ${sign()}
     `, `Your reservation for the ${roomName(b)} has expired.`),
   };
 }
@@ -304,7 +294,6 @@ function villageTable(b) {
       </p>
       ${b.catering_notes ? `<p style="margin:0 0 14px;"><strong>What they'd like</strong> ${esc(b.catering_notes)}</p>` : ''}
       <p style="margin:0 0 14px;">Their booking with us (reference ${esc(b.reference)}) is ${b.status === 'confirmed' ? 'confirmed' : 'not confirmed yet'}.</p>
-      ${sign()}
     `, `Catering quote request for ${b.guests} guests.`),
   };
 }
@@ -327,7 +316,6 @@ function enquiryReply(lead, bookUrl) {
       <p style="margin:0 0 14px;">You'll see live availability for both rooms: the Village Boardroom (12 seats, R390 an hour) and the Village Chamber (10 seats, R350 an hour), both excl. VAT. Choose a free slot and we'll reserve it and email your invoice. Once it's paid, your booking is confirmed.</p>
       <p style="margin:0 0 14px;">More than 12 people, a Saturday or outside normal hours? Use the same form and we'll send you a quote within one business day.</p>
       <p style="margin:0 0 6px;">Prefer to speak to someone? Just reply to this email or WhatsApp us on ${HUB_WHATSAPP}.</p>
-      ${sign()}
     `, 'Check availability and book the boardroom online in about two minutes.'),
   };
 }

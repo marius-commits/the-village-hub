@@ -14,14 +14,65 @@ const BRAND = {
   muted: '#6F6355',
 };
 
+const SITE = 'https://www.villagehub.co.za';
+const SIGNATURE_BANNER = 'https://lcrjcdlydlfrohtppmky.supabase.co/storage/v1/object/public/email-assets/village-hub-signature-banner.gif';
+const SIGNATURE_ALT = 'The Village Hub - Coworking, Boardrooms, Stays, Stellenbosch';
+const WHATSAPP_LINK = 'https://wa.me/27632603513';
+
+function sigButton(href, label) {
+  return `<td style="padding:0 8px 8px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${BRAND.brown}" style="background-color:${BRAND.brown};border-radius:6px;"><a href="${href}" style="display:inline-block;padding:9px 12px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:14px;font-weight:700;color:#ffffff;text-decoration:none;white-space:nowrap;">${label}</a></td></tr></table></td>`;
+}
+
+// The branded close on every template. "Kind regards" is left off when the
+// letter already signs off that way, so the line is never written twice.
+function signatureBlock(bodyHtml) {
+  const regards = /kind regards/i.test(bodyHtml || '')
+    ? ''
+    : `<p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.62;color:${BRAND.ink};">Kind regards,</p>`;
+  return `<tr><td data-vh-signature="1" bgcolor="${BRAND.cream}" style="background-color:${BRAND.cream};padding:0;border-top:1px solid ${BRAND.sand};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td style="padding:20px 28px 16px;">
+          ${regards}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td width="4" bgcolor="${BRAND.gold}" style="width:4px;background-color:${BRAND.gold};font-size:0;line-height:0;">&nbsp;</td>
+              <td style="padding:0 0 0 12px;">
+                <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.3;font-weight:700;color:${BRAND.brown};letter-spacing:0.4px;">THE VILLAGE HUB TEAM</p>
+                <p style="margin:8px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.45;font-weight:700;letter-spacing:0.8px;color:${BRAND.brown};">COWORKING&nbsp;&nbsp;|&nbsp;&nbsp;BOARDROOMS&nbsp;&nbsp;|&nbsp;&nbsp;STAYS</p>
+                <p style="margin:3px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.45;letter-spacing:0.6px;color:${BRAND.muted};">NOOITGEDACHT VILLAGE&nbsp;&nbsp;|&nbsp;&nbsp;STELLENBOSCH</p>
+                <p style="margin:12px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.7;color:${BRAND.ink};">
+                  <span style="color:${BRAND.gold};font-weight:700;">E</span>&nbsp;&nbsp;<a href="mailto:hello@villagehub.co.za" style="color:${BRAND.brown};text-decoration:underline;">hello@villagehub.co.za</a><br>
+                  <span style="color:${BRAND.gold};font-weight:700;">T</span>&nbsp;&nbsp;<a href="tel:+27632603513" style="color:${BRAND.brown};text-decoration:underline;">+27 63 260 3513</a> <span style="color:${BRAND.muted};">(WhatsApp &amp; calls)</span><br>
+                  <span style="color:${BRAND.gold};font-weight:700;">W</span>&nbsp;&nbsp;<a href="${SITE}" style="color:${BRAND.brown};text-decoration:underline;">www.villagehub.co.za</a><br>
+                  <span style="color:${BRAND.gold};font-weight:700;">A</span>&nbsp;&nbsp;1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:0;font-size:0;line-height:0;">
+          <a href="${SITE}" style="text-decoration:none;"><img src="${SIGNATURE_BANNER}" width="600" height="200" alt="${SIGNATURE_ALT}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;"></a>
+        </td></tr>
+        <tr><td style="padding:14px 28px 10px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            ${sigButton(`${SITE}/hot-desk-stellenbosch`, 'Book a desk')}
+            ${sigButton(`${SITE}/boardroom-hire-stellenbosch`, 'Book a boardroom')}
+            ${sigButton(`${SITE}/accommodation`, 'Village Stay')}
+            ${sigButton(WHATSAPP_LINK, 'WhatsApp us')}
+          </tr></table>
+        </td></tr>
+      </table>
+    </td></tr>`;
+}
+
 function shell(bodyHtml, preheader) {
   return `<!doctype html>
 <html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:${BRAND.cream};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader || ''}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.cream};padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.cream};padding:28px 12px;">
 <tr><td align="center">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${BRAND.sand};border-radius:14px;overflow:hidden;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${BRAND.sand};border-radius:14px;overflow:hidden;">
     <tr><td style="background:${BRAND.brown};padding:22px 28px;">
       <div style="font:600 17px/1.3 Georgia,'Times New Roman',serif;color:#ffffff;letter-spacing:.3px;">The Village Hub</div>
       <div style="font:400 12px/1.4 Arial,sans-serif;color:${BRAND.sand};margin-top:3px;">Nooitgedacht Village, Stellenbosch</div>
@@ -29,11 +80,7 @@ function shell(bodyHtml, preheader) {
     <tr><td style="padding:30px 28px;font:400 15px/1.62 Arial,sans-serif;color:${BRAND.ink};">
       ${bodyHtml}
     </td></tr>
-    <tr><td style="background:${BRAND.cream};padding:18px 28px;border-top:1px solid ${BRAND.sand};font:400 12px/1.6 Arial,sans-serif;color:${BRAND.muted};">
-      The Village Hub &middot; 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600<br>
-      <a href="https://www.villagehub.co.za" style="color:${BRAND.brown};">villagehub.co.za</a>
-      &middot; <a href="mailto:hello@villagehub.co.za" style="color:${BRAND.brown};">hello@villagehub.co.za</a>
-    </td></tr>
+    ${signatureBlock(bodyHtml)}
   </table>
 </td></tr></table>
 </body></html>`;
@@ -82,7 +129,6 @@ function applicantReceived(app) {
       <p style="margin:0 0 14px;"><strong>What happens next.</strong> We check ${checks}, and come back to you <strong>within one business day</strong>. If anything is missing or unclear we will email you rather than leave you waiting.</p>
       <p style="margin:0 0 14px;">Once you are approved we set your membership up and send the invoice. <strong>Nothing is payable until then</strong>, and nothing starts until you have paid.</p>
       <p style="margin:0 0 6px;">Quote <strong>${app.reference}</strong> if you need to reach us about this.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `Application ${app.reference} received. We reply within one business day.`),
   };
 }
@@ -139,7 +185,6 @@ function infoRequested(app, message) {
         <tr><td style="padding:14px 16px;font:400 15px/1.6 Arial,sans-serif;color:${BRAND.ink};">${message}</td></tr>
       </table>
       <p style="margin:0 0 14px;">Reply to this email with what we have asked for and we will pick it straight back up. Your application stays open in the meantime.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `One item outstanding on application ${app.reference}.`),
   };
 }
@@ -179,7 +224,7 @@ function approved(app, message, opts) {
       ${refBox(app)}
       ${message ? `<p style="margin:0 0 14px;">${message}</p>` : ''}
       ${next}
-      <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
+      <p style="margin:18px 0 0;">Welcome to the Village.</p>
     `, `Your ${app.plan} application is approved.`),
   };
 }
@@ -195,7 +240,6 @@ function declined(app, message) {
       ${message ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.cream};border-left:3px solid ${BRAND.sand};border-radius:6px;margin:0 0 20px;">
         <tr><td style="padding:14px 16px;font:400 15px/1.6 Arial,sans-serif;color:${BRAND.ink};">${message}</td></tr></table>` : ''}
       <p style="margin:0 0 14px;">If circumstances change, or you think we have this wrong, reply to this email and we will take another look.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `About your application ${app.reference}.`),
   };
 }
@@ -303,7 +347,7 @@ function activated(app, opts) {
         <p style="margin:0 0 14px;">Payment received, thank you. Your <strong>${esc(app.plan)}</strong> membership is live.</p>
         ${refBox(app)}
         <p style="margin:0 0 14px;">Use the Village Hub member app (the invitation came from Spacebring) to check in, book the boardroom and see what is included in your plan. Bring your student card the first time you come in.</p>
-        <p style="margin:18px 0 0;">See you at the Hub.<br>The Village Hub team</p>
+        <p style="margin:18px 0 0;">See you at the Hub.</p>
       `, `Your ${app.plan} membership is live.`),
     };
   }
@@ -324,7 +368,7 @@ function activated(app, opts) {
           : `<p style="margin:0 0 14px;">You may use it as your business, postal and registered address. Please update your registered address with CIPC (form CoR21.1) and SARS within 30 days and send us proof of both. If you need a letter confirming the address for CIPC, SARS or your bank, reply to this email and we will send it.</p>`)
         : `<p style="margin:0 0 14px;">You may use it as your business and postal address: website, invoices, cards and Google Business Profile. It is not your registered CIPC or SARS address on this plan, and we cannot accept registered mail or legal documents for you. If you need that, reply and we will add it: R250/month excl. VAT, 3-month minimum.</p>`}
       <p style="margin:0 0 14px;">Your hot desk days${app.plan === 'Village Address' ? '' : ' and boardroom hours'} are in the Village Hub member app. Book there before you come in.</p>
-      <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
+      <p style="margin:18px 0 0;">Welcome to the Village.</p>
     `, `${esc(company)} is live at The Village Hub.`),
   };
 }
@@ -426,7 +470,6 @@ function deskReceived(app, o, opts) {
       <p style="margin:0 0 6px;">2. You pay the invoice. Nothing is payable before it arrives.</p>
       <p style="margin:0 0 14px;">3. Your access starts, and we send your welcome email with how to get in, how to book a desk and how to get onto the Wi-Fi.</p>
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(app.reference)}</strong>.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `Your ${app.plan} sign-up is in. Your invoice follows by email.`),
   };
 }
@@ -490,7 +533,7 @@ function deskWelcome(app, o) {
       <p style="margin:0 0 8px;"><strong>Your billing</strong></p>
       <p style="margin:0 0 14px;">Spacebring invoices you each month: ${D.rand(o.price)} excl. VAT${o.discounted ? ` for your first ${o.months} months, then the normal ${D.rand(o.list)}` : ''}. There is no minimum commitment. To stop, tell us before your next invoice is issued.</p>
       <p style="margin:0 0 14px;">Coffee and Wi-Fi are included. Anything not working, WhatsApp us on ${HUB_WHATSAPP}.</p>
-      <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
+      <p style="margin:18px 0 0;">Welcome to the Village.</p>
     `, `Your ${app.plan} membership is live. Here is how to book and get onto the Wi-Fi.`),
   };
 }
@@ -531,7 +574,6 @@ function deskReminder(app, o) {
       <p style="margin:0 0 14px;">You signed up for <strong>${esc(app.plan)}</strong> at ${D.rand(o.price)} a month excl. VAT, and your membership is not live yet.</p>
       <p style="margin:0 0 14px;">Your invoice comes by email from Spacebring, our member system. If you cannot find it, check your spam folder, or reply to this email and we will send it again.</p>
       <p style="margin:0 0 14px;">If your plans have changed, reply and tell us. There is nothing to cancel and nothing is owed.</p>
-      <p style="margin:18px 0 0;">The Village Hub team<br>WhatsApp ${HUB_WHATSAPP}</p>
     `, `Your ${app.plan} sign-up is not live yet.`),
   };
 }
