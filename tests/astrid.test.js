@@ -30,7 +30,7 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
   assert.match(office.reply, /\n- 2-seater/);
   assert.equal(office.lead.product, 'private_office');
   assert.equal(office.reply.toLowerCase().includes('mobile number'), false);
-  assert.ok(office.reply.indexOf('R8,100') < office.reply.indexOf('Kind regards'));
+  assert.doesNotMatch(office.reply, /Kind regards/i);
 
   const day = await (await post({
     channel: 'web', external_ref: 't-day', message: 'How much is a hot desk day pass?',
@@ -87,9 +87,8 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
   assert.match(quote.reply, /business hours/);
   const quoteMobile = quote.reply.toLowerCase().indexOf('mobile number');
   const quoteHours = quote.reply.toLowerCase().indexOf('business hours');
-  const quoteSign = quote.reply.toLowerCase().indexOf('kind regards');
-  assert.ok(quoteMobile >= 0 && quoteMobile < quoteSign);
-  assert.ok(quoteHours >= 0 && quoteHours < quoteSign);
+  assert.doesNotMatch(quote.reply, /Kind regards/i);
+  assert.ok(quoteMobile >= 0 && quoteMobile < quoteHours);
   assert.equal(mod.productEnum('Private office 2-seater'), 'private_office');
   assert.equal(mod.productEnum('day pass'), 'hot_desk');
   assert.equal(mod.productEnum('hot_desk'), 'hot_desk');
