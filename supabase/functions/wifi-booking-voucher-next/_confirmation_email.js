@@ -6,13 +6,16 @@
 //   describeBooking(booking, site)   what was booked, from Spacebring and,
 //                                    when it came through the website, from
 //                                    desk_day_bookings / boardroom_bookings
-//   confirmationEmail(details, wifi, gate)
+//   confirmationEmail(details, wifi, gate, door)
 //                                    the combined email. gate is left out when
 //                                    the booking did not ask for estate gate
 //                                    codes, and the email is then unchanged.
 //                                    { jobs } prints each pass. { follow: true }
 //                                    says the code will follow. { silent: true }
 //                                    leaves it out because every pass failed.
+//                                    door: { url, window } adds the Kisi
+//                                    door access link (v25); left out, the
+//                                    email is unchanged.
 //   gateEnqueueBody(booking, site)   the gate-code enqueue body, or null
 //   wifiOnlyEmail(details, wifi)     the code on its own, for a booking whose
 //                                    confirmation has already gone out
@@ -252,6 +255,25 @@ function wifiBox(w) {
 </td></tr></tbody></table>`;
 }
 
+function doorBox(door) {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tbody><tr>
+<td style="border:2px solid ${BRAND.gold};border-radius:10px;background-color:#FFFFFF;padding:14px 18px">
+<div style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>DOOR ACCESS</strong></div><br>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tbody><tr>
+<td style="border-radius:8px;background-color:${BRAND.brown}"><a href="${esc(door.url)}" style="display:inline-block;padding:12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">🔓 Open the door</a></td>
+</tr></tbody></table><br>
+<div style="font-size:15px"><strong>Works</strong> ${esc(door.window)}</div><br>
+<div style="font-size:14px;color:${BRAND.muted}">At the door, tap the button and then the door you want to open. No app or password needed. The link is just for you, so please don't forward it.</div>
+</td></tr></tbody></table>`;
+}
+
+function doorText(door) {
+  return [
+    "DOOR ACCESS", `🔓 Open the door: ${door.url}`, `Works ${door.window}`, "",
+    "At the door, tap the link and then the door you want to open. No app or password needed. The link is just for you, so please don't forward it.",
+  ];
+}
+
 const nb = (s) => esc(s).replace(HUB_PHONE, `<span style="white-space:nowrap">${HUB_PHONE}</span>`);
 const link = (href, label) => `<a href="${href}" style="color:${BRAND.brown};font-weight:bold">${label}</a>`;
 
@@ -311,7 +333,7 @@ function gatePlain(jobs) {
 }
 
 /** The combined email. wifi: { network, code, validity }. gate: optional, see the file header. */
-export function confirmationEmail(d, wifi, gate) {
+export function confirmationEmail(d, wifi, gate, door) {
   const ref = d.reference ? ` (${d.reference})` : "";
   const subject = `Booking confirmed: ${d.space} on ${d.date}${ref}`;
   const intro = `${d.paidOnline ? "Payment received, thank you. " : ""}Your booking at The Village Hub is confirmed. We can't wait to have you! 🌿`;
@@ -325,18 +347,21 @@ export function confirmationEmail(d, wifi, gate) {
     `🗺️ ${link(MAPS_URL, "Get directions")}`,
     "🚗 Free parking right outside",
     d.selfService
-      ? `🔓 From 19 December to 3 January the floor is self-service. Download the ${link(VILLAGE_APP, "Village app")} so you can open the door.`
+      ? (door?.url
+        ? `🔓 From 19 December to 3 January the floor is self-service. Use your door access link above to let yourself in, or the ${link(VILLAGE_APP, "Village app")}.`
+        : `🔓 From 19 December to 3 January the floor is self-service. Download the ${link(VILLAGE_APP, "Village app")} so you can open the door.`)
       : "👋 Front desk open Monday to Friday, 08:00 to 17:00",
     coffee ? `☕ ${coffee}` : null,
     `🍽️ Drinks and food downstairs at The Village Table: ${link(MENU_URL, "View menu")}`,
   ].filter(Boolean).join("<br>\n");
 
-  const html = wrap(`Your booking details and Wi-Fi code for ${d.date}.`, [
+  const html = wrap(`Your booking details, Wi-Fi code${door?.url ? " and door access link" : ""} for ${d.date}.`, [
     `<span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:30px;color:${BRAND.brown}"><strong>Booking confirmed</strong></span>`,
     `<span style="font-size:17px">Hi ${esc(d.first)} 👋</span>`,
     esc(intro),
     detailsBox(d),
     wifiBox(wifi),
+    door?.url ? doorBox(door) : null,
     ...passes.map(gatePersonBlock),
     `<span style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>WHEN YOU ARRIVE</strong></span><br>\n${arriveHtml}`,
     ...more.map(esc),
@@ -349,13 +374,16 @@ export function confirmationEmail(d, wifi, gate) {
     intro, "",
     "YOUR BOOKING", ...detailRows(d).map(([k, v]) => `${k}: ${v}`), "",
     ...wifiText(wifi), "",
+    ...(door?.url ? [...doorText(door), ""] : []),
     ...(passes.length ? ["YOUR ESTATE GATE", ...gatePlain(passes)] : []),
     "WHEN YOU ARRIVE",
     "📍 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch",
     `🗺️ Get directions: ${MAPS_URL}`,
     "🚗 Free parking right outside",
     d.selfService
-      ? `🔓 From 19 December to 3 January the floor is self-service. Download the Village app at ${VILLAGE_APP} so you can open the door.`
+      ? (door?.url
+        ? `🔓 From 19 December to 3 January the floor is self-service. Use your door access link above to let yourself in, or the Village app at ${VILLAGE_APP}.`
+        : `🔓 From 19 December to 3 January the floor is self-service. Download the Village app at ${VILLAGE_APP} so you can open the door.`)
       : "👋 Front desk open Monday to Friday, 08:00 to 17:00",
     ...(coffee ? [`☕ ${coffee}`] : []),
     `🍽️ Drinks and food downstairs at The Village Table: ${MENU_URL}`, "",
@@ -376,7 +404,7 @@ function wifiText(w) {
 }
 
 /** Only when a confirmation has already gone out. Deliberately not titled "confirmed". */
-export function wifiOnlyEmail(d, wifi) {
+export function wifiOnlyEmail(d, wifi, door) {
   const subject = `Your Wi-Fi code: ${d.space} on ${d.date}${d.reference ? ` (${d.reference})` : ""}`;
   const intro = `Here is the Wi-Fi code for your booking: ${d.space} on ${d.date}, ${d.time}.`;
   const help = `Need anything? Just reply to this email or WhatsApp us on ${HUB_PHONE}.`;
@@ -386,9 +414,10 @@ export function wifiOnlyEmail(d, wifi) {
       `<span style="font-size:17px">Hi ${esc(d.first)} 👋</span>`,
       esc(intro),
       wifiBox(wifi),
+      door?.url ? doorBox(door) : null,
       `🍽️ Drinks and food downstairs at The Village Table: ${link(MENU_URL, "View menu")}`,
       nb(help),
     ]),
-    text: [`Hi ${d.first} 👋`, "", intro, "", ...wifiText(wifi), "", `🍽️ Drinks and food downstairs at The Village Table: ${MENU_URL}`, "", help, "", "The Village Hub team"].join("\n"),
+    text: [`Hi ${d.first} 👋`, "", intro, "", ...wifiText(wifi), "", ...(door?.url ? [...doorText(door), ""] : []), `🍽️ Drinks and food downstairs at The Village Table: ${MENU_URL}`, "", help, "", "The Village Hub team"].join("\n"),
   };
 }

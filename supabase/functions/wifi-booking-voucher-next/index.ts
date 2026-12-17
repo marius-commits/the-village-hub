@@ -1,3 +1,8 @@
+// wifi-booking-voucher v25 (17 Dec 2026, Claude for Marius): Kisi door access link for paid desk bookings (_kisi.js).
+//   One Kisi group link per booking, valid from 1 hour before to 1 hour after, in the confirmation email (DOOR ACCESS box)
+//   and appended to the Wi-Fi WhatsApp variable. Gated by wifi_booking_config.kisi.mode (off | dry_run | live); off by default.
+//   Cancelled booking: the link is deleted at Kisi. A Kisi failure never holds the confirmation (the Village app still opens the door).
+//   Key: Vault kisi_api_key. {"mode":"kisi_probe"} checks the key and group without creating anything.
 // wifi-booking-voucher v24 (14 Dec 2026, HD-91): estate gate codes in the "Booking confirmed" email, and in the existing Wi-Fi WhatsApp (appended to the code variable) when a pass is ready.
 // TEST- rows are not in Spacebring: the confirmation is built from the stored voucher and sent only to the configured test recipients.
 // wifi-booking-voucher v23 (10 Dec 2026, Claude): ONE customer email per booking.
@@ -47,8 +52,9 @@
 //   any mode + "dry_run":true                 never mints, never sends, writes nothing
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { alreadyConfirmed, confirmationEmail, describeBooking, gateEnqueueBody, validityText, websiteReference, wifiOnlyEmail, withGateCode } from "./_confirmation_email.js";
+import { accessWindow, createLink, deleteLink, kisiApplies, kisiSettings, linkName, probe as kisiProbe, windowText, withDoorLink } from "./_kisi.js";
 
-const VERSION = "v24";
+const VERSION = "v25";
 const GATE_FN_URL = "https://lcrjcdlydlfrohtppmky.supabase.co/functions/v1/gate-code";
 const GATE_WAIT_MS = 16 * 60 * 1000;
 const GATE_BAD = new Set(["failed", "cancelled", "manual"]);
@@ -401,11 +407,56 @@ async function resendSend(c: any, msg: { to: string[]; bcc?: string[]; subject: 
 
 /** v23: the email for one booking. Full confirmation, or the code alone when a confirmation has already gone out.
  *  v24: gate is set only for the combined email, and only when this booking asked for estate gate codes. */
-function composeEmail(b: Booking, site: Site, v: { code: string; minutes: unknown; net: string }, codeOnly = false, gate?: { jobs?: any[]; follow?: boolean; silent?: boolean }) {
+function composeEmail(b: Booking, site: Site, v: { code: string; minutes: unknown; net: string; door?: { url: string; window: string } | null }, codeOnly = false, gate?: { jobs?: any[]; follow?: boolean; silent?: boolean }) {
   const d = describeBooking(b, site);
   const wifi = { network: v.net, code: String(v.code), validity: validityText(v.minutes) };
   const only = codeOnly || alreadyConfirmed(site);
-  return { ...(only ? wifiOnlyEmail(d, wifi) : confirmationEmail(d, wifi, gate)), codeOnly: only };
+  const door = v.door ?? null;
+  return { ...(only ? wifiOnlyEmail(d, wifi, door) : confirmationEmail(d, wifi, gate, door)), codeOnly: only };
+}
+
+// ---------- Kisi door access (v25) ----------
+/** The door link stored on a voucher row, ready for the email. null unless a live link was created. */
+function doorOf(r: any): { url: string; window: string } | null {
+  if (r?.kisi_status !== "created" || !r?.kisi_link_url || !r?.kisi_valid_from || !r?.kisi_valid_until) return null;
+  return { url: r.kisi_link_url, window: windowText(r.kisi_valid_from, r.kisi_valid_until) };
+}
+
+/** Sets row.kisi_* for a paid booking. Reuses an existing link. Never throws: on failure the confirmation still goes. */
+async function ensureDoorLink(c: any, cfg: any, b: Booking, row: any, existing: any, member: string | null, modeOverride?: string) {
+  const s = kisiSettings(cfg);
+  if (modeOverride) s.mode = modeOverride === "live" || modeOverride === "dry_run" ? modeOverride : "off";
+  if (!kisiApplies(s, row.resource_type)) return;
+  if (existing?.kisi_status === "created" && existing?.kisi_link_url) {
+    for (const k of ["kisi_status", "kisi_link_id", "kisi_link_url", "kisi_valid_from", "kisi_valid_until"]) row[k] = existing[k];
+    return;
+  }
+  const w = accessWindow(b.startDate, b.endDate, s.buffer);
+  row.kisi_valid_from = w.from; row.kisi_valid_until = w.until; row.kisi_error = null;
+  if (s.mode === "dry_run") { row.kisi_status = "dry_run"; return; }
+  const key = await secret(c, "KISI_API_KEY", "kisi_api_key");
+  if (!key) { row.kisi_status = "error"; row.kisi_error = "kisi_api_key not set"; await logEvent(c, "error", "kisi_link_failed", b.id, { error: "kisi_api_key not set" }); return; }
+  try {
+    const l = await createLink(key, s, { name: linkName(b.id, member, websiteReference(b)), from: w.from, until: w.until });
+    row.kisi_status = "created"; row.kisi_link_id = l.id; row.kisi_link_url = l.url; row.kisi_created_at = new Date().toISOString();
+  } catch (e) {
+    row.kisi_status = "error"; row.kisi_error = String(e).slice(0, 300);
+    await logEvent(c, "error", "kisi_link_failed", b.id, { error: String(e).slice(0, 300) });
+  }
+}
+
+/** Booking cancelled: take the link away at Kisi. */
+async function revokeDoorLink(c: any, r: any) {
+  if (r?.kisi_status !== "created" || !r?.kisi_link_id) return;
+  const key = await secret(c, "KISI_API_KEY", "kisi_api_key");
+  try {
+    if (!key) throw new Error("kisi_api_key not set");
+    await deleteLink(key, r.kisi_link_id);
+    await c.from("wa_wifi_vouchers").update({ kisi_status: "revoked", kisi_error: null }).eq("id", r.id);
+  } catch (e) {
+    await c.from("wa_wifi_vouchers").update({ kisi_error: `revoke failed: ${String(e).slice(0, 250)}` }).eq("id", r.id);
+    await logEvent(c, "error", "kisi_revoke_failed", r.booking_ref, { error: String(e).slice(0, 300) });
+  }
 }
 
 async function gateCall(c: any, body: Record<string, unknown>) {
@@ -514,7 +565,7 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
         continue;
       }
       const site = testRow ? null : await websiteBooking(c, b);
-      const v = { code: r.voucher_code, minutes: r.validity_minutes, net };
+      const v = { code: r.voucher_code, minutes: r.validity_minutes, net, door: doorOf(r) };
       let mail = composeEmail(b, site, v);
       const asked = Number(site?.row?.gate_codes) > 0;
       const toEmail = testRow ? clean(cfg.test_email) : r.contact_email;
@@ -629,12 +680,13 @@ async function watchdog(c: any, cfg: any, now: Date, dryRun: boolean) {
 }
 
 // ---------- core ----------
-async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: boolean; test: boolean; mint: boolean; resend?: boolean; source: string; now: Date; holdPaid?: boolean }) {
+async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: boolean; test: boolean; mint: boolean; resend?: boolean; source: string; now: Date; holdPaid?: boolean; kisiMode?: string }) {
   const out: any = { booking: b.id };
   const status = (b.status ?? "confirmed").toLowerCase();
   const { data: existing } = await c.from("wa_wifi_vouchers").select("*").eq("booking_ref", b.id).maybeSingle();
   if (CANCELLED.includes(status)) {
     if (!opts.dryRun && existing) {
+      await revokeDoorLink(c, existing);
       if (existing.voucher_code) await c.rpc("wa_hd_wifi_booking_cancelled", { p_booking_ref: b.id });
       else await c.from("wa_wifi_vouchers").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", existing.id);
     }
@@ -706,6 +758,10 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   const pay = opts.holdPaid ? { state: "paid" as const, detail: "website invoice paid" } : await resolvePayment(c, b);
   const payOk = opts.test || pay.state === "paid" || pay.state === "free";
   out.decision = { payment: pay.detail, status: row.status ?? (payOk ? "to_mint" : "awaiting_payment"), channel, send_after: row.send_after, package: row.package_name, note, skip: row.skip_reason ?? null, payment_state: pay.state, email_too: !!email };
+  {
+    const ks = kisiSettings(cfg); if (opts.kisiMode) ks.mode = opts.kisiMode;
+    if (kisiApplies(ks, rtype)) { const w = accessWindow(b.startDate, b.endDate, ks.buffer); out.decision.kisi = { mode: ks.mode, group_id: ks.groupId, window: windowText(w.from, w.until), existing: existing?.kisi_status ?? null }; }
+  }
   if (opts.dryRun) return { ...out, dry_run: true, member, payment_state: pay.state, reason: pay.detail, status: row.status ?? (payOk ? "to_mint" : "awaiting_payment") };
 
   if (row.status) { // skipped / needs_manual
@@ -744,11 +800,14 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   }
   if (!code) { row.status = "dry_run"; row.notes = clean(`${note} mint disabled (wifi_booking_config.mint_enabled=false)`); await c.from("wa_wifi_vouchers").upsert(row, { onConflict: "booking_ref" }); return { ...out, staged: "no_code_minted" }; }
   row.voucher_code = code; row.ruijie_uuid = uuid;
+  await ensureDoorLink(c, cfg, b, row, existing, member, opts.kisiMode);
+  const door = doorOf(row);
   const net = await ssid(c);
   const msg = renderWa({ ...row, ...view }, net);
+  if (door) msg.vars = withDoorLink(msg.vars, door.url);
   // Stored for the record; the email is composed again from the live booking when it is sent.
   const site = await websiteBooking(c, b).catch(() => null);
-  const mail = composeEmail(b, site, { code, minutes: row.validity_minutes, net });
+  const mail = composeEmail(b, site, { code, minutes: row.validity_minutes, net, door });
   row.message_text = channel === "whatsapp" ? msg.wa : mail.text; row.wa_vars = channel === "whatsapp" ? msg.vars : null; row.email_text = mail.text; row.email_html = mail.html; row.email_subject = mail.subject;
 
   const liveOk = cfg.live_send === true && !opts.test;
@@ -985,6 +1044,13 @@ Deno.serve(async (req) => {
       return j({ ok: true, templates: out });
     }
     if (mode === "dispatch") return j(await dispatchDue(c, cfg, now, dryRun));
+    if (mode === "kisi_probe") {
+      const ks = kisiSettings(cfg);
+      const key = await secret(c, "KISI_API_KEY", "kisi_api_key");
+      if (!key) return j({ ok: false, key_present: false, settings: ks });
+      const gid = Number(body.group_id) > 0 ? Number(body.group_id) : ks.groupId;
+      return j({ ok: true, key_present: true, settings: ks, group_id: gid, group: gid ? await kisiProbe(key, gid) : null });
+    }
     let bookings: Booking[] = [];
     let source = mode;
     if (mode === "webhook") {
@@ -1028,7 +1094,7 @@ Deno.serve(async (req) => {
     const results = [];
     for (const b of bookings) {
       if (!b?.id || !b.startDate || !b.endDate) { results.push({ booking: b?.id ?? null, error: "missing id/startDate/endDate" }); continue; }
-      results.push(await processBooking(c, cfg, b, { dryRun, test: mode === "test", mint: body.mint === true, resend: body.resend === true, source, now }));
+      results.push(await processBooking(c, cfg, b, { dryRun, test: mode === "test", mint: body.mint === true, resend: body.resend === true, source, now, kisiMode: mode === "test" && typeof body.kisi_mode === "string" ? body.kisi_mode : undefined }));
     }
     const emails = mode === "test" && !dryRun ? await sendPendingEmails(c, cfg, now, false) : null;
     return j({ ok: true, mode, dry_run: dryRun, live_send: cfg.live_send === true, mint_enabled: cfg.mint_enabled === true, results, ...(emails ? { emails } : {}) });

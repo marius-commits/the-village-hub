@@ -67,7 +67,7 @@ function table(name) {
 const client = {
   from: table,
   rpc: async (fn, a) => {
-    if (fn === 'wifi_get_secret') return { data: { wifi_fn_key: 'k', resend_api_key: 're', ruijie_appid: 'a', ruijie_secret: 's', ruijie_group_id: 'g', spacebring_client_id: 'i', spacebring_client_secret: 's' }[a.p_name] || null };
+    if (fn === 'wifi_get_secret') return { data: { wifi_fn_key: 'k', resend_api_key: 're', ruijie_appid: 'a', ruijie_secret: 's', ruijie_group_id: 'g', spacebring_client_id: 'i', spacebring_client_secret: 's', kisi_api_key: net.kisi.key }[a.p_name] || null };
     if (fn === 'wa_get_secret') return { data: 'wa' };
     if (fn === 'wa_hd_norm_phone_za') return { data: a.p ? '+27' + a.p.replace(/\D/g, '').slice(-9) : null };
     if (fn === 'wa_hd_wifi_package_for') return { data: { package_name: '1Day', validity_minutes: 1440 } };
@@ -95,6 +95,14 @@ async function fakeFetch(url, o = {}) {
     net.keys[key] = o.body;
     net.mail.push({ key, ...JSON.parse(o.body) });
     return res({ id: 'm' + net.mail.length });
+  }
+  if (url.includes('api.kisi.io')) {
+    const p = url.split('api.kisi.io')[1];
+    net.kisi.calls.push({ method: o.method, path: p, auth: o.headers.authorization, body: o.body ? JSON.parse(o.body) : null });
+    if (net.kisi.down) return res({ message: 'unavailable' }, 503);
+    if (o.method === 'POST' && p === '/group_links') { const n = net.kisi.calls.filter(c => c.method === 'POST').length; return res({ id: 900 + n, secret: `sEcReT${n}abcdef`, ...JSON.parse(o.body).group_link }); }
+    if (o.method === 'DELETE' && p.startsWith('/group_links/')) return new Response(null, { status: 204 });
+    if (o.method === 'GET' && p.startsWith('/groups/')) return res({ id: 819763, name: 'Entrance Door Access Group', locks_count: 2 });
   }
   if (url.includes('/functions/v1/gate-code')) {
     const body = JSON.parse(o.body || '{}');
@@ -131,7 +139,7 @@ function deskRow(n, over) {
 before(async () => {
   M = await import(pathToFileURL(path.join(FN, '_confirmation_email.js')));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wifi-fn-'));
-  for (const f of ['_confirmation_email.js', '_signature.js']) fs.copyFileSync(path.join(FN, f), path.join(dir, f));
+  for (const f of ['_confirmation_email.js', '_signature.js', '_kisi.js']) fs.copyFileSync(path.join(FN, f), path.join(dir, f));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   const src = stripTypeScriptTypes(fs.readFileSync(path.join(FN, 'index.ts'), 'utf8'))
     .replace(/import \{ createClient \} from "npm:[^"]+";/, 'const createClient = () => globalThis.__client;');
@@ -142,7 +150,7 @@ before(async () => {
   await import(pathToFileURL(path.join(dir, 'index.js')));
 });
 beforeEach(() => {
-  net = { bookings: [], invoices: {}, minted: 0, wa: [], mail: [], keys: {}, ruijieDown: false, waDown: false, gate: { jobs: [], calls: [], failEnqueue: false, failStatus: false } };
+  net = { bookings: [], invoices: {}, minted: 0, wa: [], mail: [], keys: {}, ruijieDown: false, waDown: false, gate: { jobs: [], calls: [], failEnqueue: false, failStatus: false }, kisi: { key: 'kk', calls: [], down: false } };
   db = { wa_settings: [
     { key: 'wifi_booking_config', value: { live_send: true, mint_enabled: true, email_send_enabled: true, alerts_enabled: true, go_live_at: '2026-11-23T10:46:42Z' } },
     { key: 'wifi_ssid', value: { value: 'The Village Hub Guest' } },
@@ -255,7 +263,7 @@ test('an email queued by the old poller goes out as the combined email; a cancel
 test('a dry run writes and sends nothing', async () => {
   net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
   const r = await call({ mode: 'sweep', dry_run: true });
-  assert.equal(r.version, 'v24');
+  assert.equal(r.version, 'v25');
   assert.equal(net.mail.length + net.wa.length + net.minted + (db.wa_wifi_vouchers || []).length, 0);
   assert.equal(net.gate.calls.length, 0);
 });
@@ -656,4 +664,128 @@ test('no website email promises the code by WhatsApp any more', () => {
   const rp = Board.price('chamber', 60);
   const all = [DeskMail.held(b, pr), DeskMail.received(b, pr), DeskMail.confirmed(b, pr), BoardMail.held(r, rp), BoardMail.received(r, rp), BoardMail.confirmed(r, rp)];
   for (const m of all) assert.doesNotMatch(m.html, /comes by WhatsApp|paid after hours/);
+});
+
+
+// ---------- Kisi door access (v25) ----------
+const KISI = { mode: 'live', group_id: 819763, buffer_minutes: 60, resource_types: ['hotDesk'] };
+const kisiOn = (over) => { db.wa_settings[0].value.kisi = { ...KISI, ...over }; };
+let K;
+before(async () => { K = await import(pathToFileURL(path.join(FN, '_kisi.js'))); });
+
+test('kisi: off by default, so nothing calls Kisi and the email has no door box', async () => {
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  await call({ mode: 'sweep' });
+  assert.equal(net.kisi.calls.length, 0);
+  assert.equal(toClients().length, 1);
+  assert.doesNotMatch(toClients()[0].html, /DOOR ACCESS/);
+});
+
+test('kisi live: a paid desk booking gets one link, 1 hour before to 1 hour after, in the email and the WhatsApp', async () => {
+  kisiOn();
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  await call({ type: 'booking.paid', booking: { id: 'bk-1' } });
+  await call({ mode: 'sweep' }); await call({ mode: 'sweep' });
+  const posts = net.kisi.calls.filter(c => c.method === 'POST');
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].auth, 'KISI-LOGIN kk');
+  assert.deepEqual(posts[0].body, { group_link: { name: 'VH booking HD-2026-0101 Thandi Mokoena', group_id: 819763, valid_from: '2026-12-10T03:30:00.000Z', valid_until: '2026-12-10T20:00:00.000Z' } });
+  const url = 'https://web.kisi.io/grouplinks/sEcReT1abcdef';
+  const m = toClients()[0];
+  assert.equal(toClients().length, 1);
+  for (const x of ['DOOR ACCESS', url, 'Thursday 10 December, 05:30 to 22:00']) { assert.ok(m.html.includes(x), x); assert.ok(m.text.includes(x), x); }
+  assert.match(m.text, /Works Thursday 10 December, 05:30 to 22:00/);
+  assert.match(m.html, /Open the door<\/a>/);
+  assert.equal(net.wa[0].template.components[0].parameters[4].text, `🔑 Code: *code1* 🔓 Door access link: ${url}`);
+  assert.doesNotMatch(net.wa[0].template.components[0].parameters[4].text, /[\r\n\t]| {5}/);
+  const row = db.wa_wifi_vouchers.find(r => r.booking_ref === 'bk-1');
+  assert.equal(row.kisi_status, 'created');
+  assert.equal(row.kisi_link_id, '901');
+  assert.doesNotMatch(JSON.stringify(db.wifi_events_log || []), /sEcReT/);
+});
+
+test('kisi dry run: the window is stored, Kisi is not called, and the guest sees no link', async () => {
+  kisiOn({ mode: 'dry_run' });
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  await call({ mode: 'sweep' });
+  assert.equal(net.kisi.calls.length, 0);
+  const row = db.wa_wifi_vouchers.find(r => r.booking_ref === 'bk-1');
+  assert.equal(row.kisi_status, 'dry_run');
+  assert.equal(row.kisi_valid_from, '2026-12-10T03:30:00.000Z');
+  assert.doesNotMatch(toClients()[0].html + JSON.stringify(net.wa), /DOOR ACCESS|grouplinks/);
+});
+
+test('kisi: a dry-run sweep reports the planned window without writing anything', async () => {
+  kisiOn();
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  const r = await call({ type: 'booking.paid', booking: { id: 'bk-1' }, dry_run: true });
+  assert.equal(r.decision.kisi.window, 'Thursday 10 December, 05:30 to 22:00');
+  assert.equal(net.kisi.calls.length + net.mail.length + net.wa.length, 0);
+});
+
+test('kisi down: the confirmation still goes, without a door box, and the error is kept', async () => {
+  kisiOn(); net.kisi.down = true;
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  await call({ mode: 'sweep' });
+  assert.equal(toClients().length, 1);
+  assert.doesNotMatch(toClients()[0].html, /DOOR ACCESS/);
+  assert.equal(net.wa.length, 1);
+  const row = db.wa_wifi_vouchers.find(r => r.booking_ref === 'bk-1');
+  assert.equal(row.kisi_status, 'error');
+  assert.match(row.kisi_error, /kisi 503/);
+});
+
+test('kisi: no key means no link and a logged error, never a broken email', async () => {
+  kisiOn(); net.kisi.key = null;
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  await call({ mode: 'sweep' });
+  assert.equal(net.kisi.calls.length, 0);
+  assert.equal(toClients().length, 1);
+  assert.equal(db.wa_wifi_vouchers[0].kisi_error, 'kisi_api_key not set');
+});
+
+test('kisi: a cancelled booking has its link deleted at Kisi', async () => {
+  kisiOn();
+  net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
+  await call({ mode: 'sweep' });
+  net.bookings[0] = { ...net.bookings[0], status: 'cancelled' };
+  await call({ mode: 'sweep' });
+  const del = net.kisi.calls.filter(c => c.method === 'DELETE');
+  assert.deepEqual(del.map(c => c.path), ['/group_links/901']);
+  assert.equal(db.wa_wifi_vouchers[0].kisi_status, 'revoked');
+});
+
+test('kisi: rooms and boardrooms get no link', async () => {
+  kisiOn();
+  net.bookings = [webBooking(1, { resource: { id: 'r1', title: 'Village Boardroom', type: 'room' }, metadata: {}, title: 'X' })];
+  await call({ mode: 'sweep' });
+  assert.equal(net.kisi.calls.length, 0);
+});
+
+test('kisi: probe reports the group without creating anything', async () => {
+  kisiOn();
+  const r = await call({ mode: 'kisi_probe' });
+  assert.deepEqual(r.group, { ok: true, group: 'Entrance Door Access Group', locks: 2 });
+  assert.equal(net.kisi.calls.filter(c => c.method !== 'GET').length, 0);
+});
+
+test('kisi helpers: settings default to off and 60 minutes, links only from clean secrets', () => {
+  assert.deepEqual(K.kisiSettings({}), { mode: 'off', groupId: null, buffer: 60, types: ['hotDesk'] });
+  assert.equal(K.kisiSettings({ kisi: { mode: 'live', group_id: 5, buffer_minutes: 0 } }).buffer, 0);
+  assert.equal(K.kisiApplies(K.kisiSettings({ kisi: { mode: 'live' } }), 'hotDesk'), false); // no group
+  assert.equal(K.linkUrl('abc'), null);
+  assert.equal(K.linkUrl('a1b2c3d4e5f6g7h8'), 'https://web.kisi.io/grouplinks/a1b2c3d4e5f6g7h8');
+  assert.equal(K.linkUrl('../../evil"x'), null);
+  assert.equal(K.windowText('2026-12-31T21:30:00Z', '2027-01-01T01:00:00Z'), 'Thursday 31 December, 23:30 to Friday 1 January, 03:00');
+  const v = { arrival_extra: 'c', arrival_info_net: 'n' };
+  assert.equal(K.withDoorLink(v, null), v);
+  assert.equal(K.withDoorLink(v, 'https://web.kisi.io/grouplinks/x').arrival_info_net, 'n');
+});
+
+test('kisi: over the holidays the self-service line points to the door link', () => {
+  const b = { ...webBooking(1), startDate: '2026-12-22T04:30:00Z', endDate: '2026-12-22T19:00:00Z' };
+  const door = { url: 'https://web.kisi.io/grouplinks/a1b2c3d4e5f6g7h8', window: 'Monday 22 December, 05:30 to 22:00' };
+  const mail = M.confirmationEmail(M.describeBooking(b, null), { network: 'N', code: 'c', validity: '1 day' }, undefined, door);
+  assert.match(mail.text, /self-service\. Use your door access link above/);
+  assert.doesNotMatch(M.confirmationEmail(M.describeBooking(b, null), { network: 'N', code: 'c', validity: '1 day' }).text, /door access link/);
 });
