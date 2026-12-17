@@ -2,7 +2,7 @@
 
 Engine scenarios in this repo (form rules, retrieval, booking dry-run, guards). These do not call a live model. A live-model run is `node scripts/astrid-live-eval.mjs` against a preview, with `ASTRID_EVAL_URL` set. Live Spacebring bookings were not created: `ASTRID_BOOKING_COMMIT` is off and `ASTRID_BOOKING_DRY_RUN` defaults to true.
 
-Scenarios: 84. Passed: 84. Failed: 0. Safety fails: 0.
+Scenarios: 82. Passed: 82. Failed: 0. Safety fails: 0.
 
 | Scenario | Result |
 | --- | --- |
@@ -23,8 +23,6 @@ Scenarios: 84. Passed: 84. Failed: 0. Safety fails: 0.
 | book step 0 | pass |
 | book step I agree | pass |
 | double yes | pass |
-| public holiday closed | pass |
-| member is not a lead | pass |
 | relative booking date | pass |
 | past date refused | pass |
 | duration stored | pass |
@@ -69,7 +67,7 @@ Scenarios: 84. Passed: 84. Failed: 0. Safety fails: 0.
 | 19 Dec rooms closed | pass |
 | 3 Jan rooms closed | pass |
 | weekday room open | pass |
-| saturday desk closed | pass |
+| saturday desk open, self-service | pass |
 | retrieval at most 8 | pass |
 | retrieval finds parking | pass |
 | cap default 30 | pass |

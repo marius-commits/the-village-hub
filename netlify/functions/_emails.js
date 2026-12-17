@@ -101,7 +101,7 @@ function staffAlert(app, documents, reviewUrl) {
        <strong>Registered address requested</strong> ${app.wants_registered_address
          ? (app.plan === 'Village Virtual Pro'
            ? 'YES — included with Village Virtual Pro'
-           : 'YES — R250/month excl. VAT add-on, 3-month minimum. Check the head lease first.')
+           : 'YES — R250/month excl. VAT add-on, 12-month minimum. Check the head lease first.')
          : 'No'}`
     : `<strong>Institution</strong> ${app.institution || '—'}<br>
        <strong>Student number</strong> ${app.student_number || '—'}<br>
@@ -322,7 +322,7 @@ function activated(app, opts) {
         ? (o.confirmationAttached
           ? `<p style="margin:0 0 14px;">You may use it as your business, postal and registered address. Your <strong>Confirmation of Registered Office and Business Address</strong> is attached. It is ready for your CIPC address change (form CoR21.1), your SARS address update, and your bank. Please lodge both updates within 30 days and send us proof of each.${o.proofAttached ? ' Our proof of address for The Foundry is attached with it.' : ''}</p>`
           : `<p style="margin:0 0 14px;">You may use it as your business, postal and registered address. Please update your registered address with CIPC (form CoR21.1) and SARS within 30 days and send us proof of both. If you need a letter confirming the address for CIPC, SARS or your bank, reply to this email and we will send it.</p>`)
-        : `<p style="margin:0 0 14px;">You may use it as your business and postal address: website, invoices, cards and Google Business Profile. It is not your registered CIPC or SARS address on this plan, and we cannot accept registered mail or legal documents for you. If you need that, reply and we will add it: R250/month excl. VAT, 3-month minimum.</p>`}
+        : `<p style="margin:0 0 14px;">You may use it as your business and postal address: website, invoices, cards and Google Business Profile. It is not your registered CIPC or SARS address on this plan, and we cannot accept registered mail or legal documents for you. If you need that, reply and we will add it: R250/month excl. VAT, 12-month minimum.</p>`}
       <p style="margin:0 0 14px;">Your hot desk days${app.plan === 'Village Address' ? '' : ' and boardroom hours'} are in the Village Hub member app. Book there before you come in.</p>
       <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
     `, `${esc(company)} is live at The Village Hub.`),

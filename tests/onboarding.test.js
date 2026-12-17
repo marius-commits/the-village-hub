@@ -307,13 +307,13 @@ test('commitment: contract ends after the chosen months, subscription commitment
   assert.equal(app.onboarding.commitment_months, 6);
 });
 
-test('registered address add-on is R250 for the chosen commitment, and Pro does not get one', async () => {
+test('registered address add-on is R250 with a 12-month minimum, and Pro does not get one', async () => {
   const address = fakes();
   await O.provision(voApp({ wants_registered_address: true, commitment_months: 6, plan: 'Village Virtual' }), 's@x', address.deps);
   const item = address.calls.find(c => c[0] === 'subscriptionItem')[1];
   assert.equal(item.type, 'recurring');
   assert.equal(item.price, 250);
-  assert.equal(item.commitmentCycles, 6);
+  assert.equal(item.commitmentCycles, 12);
   assert.equal(item.title, 'Registered Address (CIPC / SARS)');
   assert.equal(item.productRef, 'a3ec6ad3-05cd-486a-98b1-104157dbfb36');
   assert.equal(address.calls.find(c => c[0] === 'contract')[1].templateRef, 'tpl-registered');
@@ -336,7 +336,7 @@ test('add-on and commitment wait for the subscription, then run once', async () 
   await O.sync(app, g.deps);
   assert.equal(app.onboarding.steps.commitment.months, 3);
   assert.equal(g.calls.filter(c => c[0] === 'subscriptionItem').length, 1);
-  assert.equal(g.calls.find(c => c[0] === 'subscriptionItem')[1].commitmentCycles, 3);
+  assert.equal(g.calls.find(c => c[0] === 'subscriptionItem')[1].commitmentCycles, 12);
 
   const again = fakes({ contract: { status: 'signed', subscriptionRef: 'sub-9' }, invoices: [] });
   await O.sync(app, again.deps);

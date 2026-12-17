@@ -43,9 +43,9 @@ The virtual office form asks for both before the personal details.
 
 ## Registered address, R250/month
 
-On Village Address and Village Virtual, using The Village Hub as the registered CIPC and SARS address is **R250/month excl. VAT, 3-month minimum**. It is **included with Village Virtual Pro**.
+On Village Address and Village Virtual, using The Village Hub as the registered CIPC and SARS address is **R250/month excl. VAT, 12-month minimum**. It is **included with Village Virtual Pro**.
 
-Spacebring's contract API cannot add a recurring shop line (only plan, resource or oneOff). The Monthly option of the shop product `Registered Address (CIPC / SARS)` is therefore added with `createSubscriptionItem` when the subscription exists, type `recurring`, price 250, commitment equal to the applicant's commitment (at least 3). If that item is already on the subscription it is not added again. The product description in Spacebring may still say 12 months; the charge this automation writes is the 3-month minimum (or the longer commitment the applicant chose).
+Spacebring's contract API cannot add a recurring shop line (only plan, resource or oneOff). The Monthly option of the shop product `Registered Address (CIPC / SARS)` is therefore added with `createSubscriptionItem` when the subscription exists, type `recurring`, price 250, commitment of 12 months, or the applicant's plan commitment if that is longer (Marius, 14 Dec 2026). If that item is already on the subscription it is not added again.
 
 ## Confirmation of Registered Office and Business Address
 
@@ -87,7 +87,7 @@ The migration is `supabase/migrations/20261124200000_registered_address_confirma
    - `supabase/migrations/20261124120000_cipc_bizprofile_and_commitment.sql` (`cipc_bizprofile` on `document_type`, and `applications.commitment_months` defaulting to 3)
    - `supabase/migrations/20261124200000_registered_address_confirmation.sql` (`registered_address_confirmation` on `document_type`)
 2. Merge and deploy. With `SPACEBRING_PROVISIONING` unset nothing automatic happens; the document ticks, the BizProfile upload, the progress bar and the BCC rule are live straight away.
-3. Upload both agreement templates in Spacebring (Location settings > Billing > Contracts) and set the two template ids. The registered-address template should state the R250/month excl. VAT add-on and the 3-month minimum.
+3. Upload both agreement templates in Spacebring (Location settings > Billing > Contracts) and set the two template ids. The registered-address template should state the R250/month excl. VAT add-on and the 12-month minimum.
 4. Set the client id and secret, set `SPACEBRING_PROVISIONING=dry`, approve a test application and read the recorded steps.
 5. Set `live` and run one internal test application end to end, watching Spacebring, before the first real client.
 

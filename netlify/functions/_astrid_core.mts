@@ -768,7 +768,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk("We don't have a student package. A day pass is " + Live.withVat(250) + ", and the monthly desk plans (Village Wanderer, Visitor, Local and Resident) are the other way to use a desk.\n\n" + LINKS.hotDesk, "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
   }
   if (/\b(?:company registration|register(?:ing)? (?:a |my |our )?company|compan(?:y|ies) regist|registration at (?:your|our|the) address|cipc|sars|registered address|geregistreerde adres|registered office)\b/.test(t)) {
-    const reg = "Yes. A registered CIPC and SARS address is included with Village Virtual Pro. On Village Address and Village Virtual it is an add-on at R250 a month excl VAT (R287.50 incl VAT), with a 3-month minimum. We need a signed mandate before we accept legal documents for you.\n\n" + LINKS.virtual;
+    const reg = "Yes. A registered CIPC and SARS address is included with Village Virtual Pro. On Village Address and Village Virtual it is an add-on at R250 a month excl VAT (R287.50 incl VAT), with a 12-month minimum. We need a signed mandate before we accept legal documents for you.\n\n" + LINKS.virtual;
     return mk(reg, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
   }
   if (/\b(where are you|where is the hub|your address|street address|how do i find|directions|located|waar is julle|wat is julle adres|hoe vind ek)\b/.test(t) && words <= 24 && !/\b(cipc|sars|registered)\b/.test(t)) {

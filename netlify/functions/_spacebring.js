@@ -38,7 +38,10 @@ function registeredAddressSpec(commitmentCycles) {
     : (String(raw).toLowerCase() === 'none' ? null : raw);
   const price = Number(process.env.SPACEBRING_REGISTERED_ADDRESS_PRICE || 250);
   const title = process.env.SPACEBRING_REGISTERED_ADDRESS_TITLE || 'Registered Address (CIPC / SARS)';
-  const cycles = Number(commitmentCycles) || Number(process.env.SPACEBRING_REGISTERED_ADDRESS_COMMITMENT_CYCLES || 3);
+  // The registered CIPC/SARS address add-on has a 12-month minimum (Marius,
+  // 14 Dec 2026: setting it up is real work for us). A longer plan commitment wins.
+  const floor = Number(process.env.SPACEBRING_REGISTERED_ADDRESS_COMMITMENT_CYCLES || 12);
+  const cycles = Math.max(floor, Number(commitmentCycles) || 0);
   return {
     title,
     price,
