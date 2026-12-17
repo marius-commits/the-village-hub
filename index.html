@@ -192,7 +192,6 @@
         {"@type":"Offer","name":"Virtual Office - Village Address","price":"595","priceCurrency":"ZAR","url":"https://www.villagehub.co.za/virtual-office-stellenbosch"},
         {"@type":"Offer","name":"Virtual Office - Village Virtual","price":"1095","priceCurrency":"ZAR","url":"https://www.villagehub.co.za/virtual-office-stellenbosch"},
         {"@type":"Offer","name":"Virtual Office - Village Virtual Pro","price":"1695","priceCurrency":"ZAR","url":"https://www.villagehub.co.za/virtual-office-stellenbosch"},
-        {"@type":"Offer","name":"Student Exam Pass 2026","price":"795","priceCurrency":"ZAR","url":"https://www.villagehub.co.za/student-study-space-stellenbosch"},
         {"@type":"Offer","name":"Student 5-Day Membership","price":"350","priceCurrency":"ZAR","url":"https://www.villagehub.co.za/student-study-space-stellenbosch"},
         {"@type":"Offer","name":"Student All-Access Membership","price":"895","priceCurrency":"ZAR","url":"https://www.villagehub.co.za/student-study-space-stellenbosch"}
       ]
@@ -229,7 +228,7 @@
       {"@type":"Question","name":"Where is The Village Hub coworking space located?","acceptedAnswer":{"@type":"Answer","text":"The Village Hub is on the first floor of The Foundry at Nooitgedacht Village in Stellenbosch, Western Cape, just off the R304 with easy access from Cape Town, Somerset West and Paarl. There is ample free on-site parking."}},
       {"@type":"Question","name":"What are the hot desk prices in Stellenbosch at The Village Hub?","acceptedAnswer":{"@type":"Answer","text":"Hot desks start at R60 per hour, R150 for a half day, R250 for a full day, R1,000 for 5 days, R1,600 for 10 days or R3,000 per month for unlimited access. A dedicated desk is R3,500 per month. Prices exclude VAT. New members get 50% off for 12 months, month to month: R1,500 a month for unlimited any-desk access or R1,750 a month for a dedicated desk, excluding VAT, with no minimum commitment. The 5-day and 10-day passes are 30% off for 12 months: R700 and R1,120 a month, excluding VAT. Only 15 desks at this price."}},
       {"@type":"Question","name":"Does The Village Hub offer a virtual office or business address in Stellenbosch?","acceptedAnswer":{"@type":"Answer","text":"Yes. Village Address (R595 pm), Village Virtual (R1,095 pm) and Village Virtual Pro (R1,695 pm), all excluding VAT, give your business a Nooitgedacht Village, Stellenbosch address with mail and parcel handling, same-day WhatsApp notification, hot desk days and member boardroom rates. Village Virtual adds a local phone number and mail forwarding. The registered CIPC and SARS address is included on Village Virtual Pro and is a R250/month excl. VAT add-on (12-month minimum) on Village Address and Village Virtual. Plans have a three-month minimum, then month to month, and go live within 24 hours of sign-up."}},
-      {"@type":"Question","name":"Is there a student study space or student membership at The Village Hub?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Exam Pass gives students unlimited 24/7 study access for the whole November exam season (26 October to 5 December 2026) for R795 once-off, limited to 20 passes. Month-to-month student plans run from R350 (Student 5-Day) to R495 (Night Owl, evenings and weekends) and R895 (Student All-Access). Student prices include VAT. A valid student card and proof of registration are required."}},
+      {"@type":"Question","name":"Is there a student study space or student membership at The Village Hub?","acceptedAnswer":{"@type":"Answer","text":"Yes. Month-to-month student plans run from R350 (Student 5-Day) to R495 (Night Owl, evenings and weekends) and R895 (Student All-Access). Student prices include VAT. A valid student card and proof of registration are required."}},
       {"@type":"Question","name":"Can I hire a boardroom or meeting room in Stellenbosch?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Village Boardroom seats 12 at R390 per hour and the Village Chamber seats 10 at R350 per hour. Both include presentation screens, whiteboards and fast Wi-Fi, with half-day, full-day and conference packages available."}},
       {"@type":"Question","name":"Do you offer private offices for small teams?","acceptedAnswer":{"@type":"Answer","text":"Yes. Furnished 2, 4 and 6-seater private offices from R8,100 a month, excluding VAT, all move-in ready with 24/7 secure access, dedicated Wi-Fi and printing credits. There is no 1-seater and no 3-seater. Private offices are a 3-month minimum, then month-to-month."}},
       {"@type":"Question","name":"Is The Village Hub available for events and workshops?","acceptedAnswer":{"@type":"Answer","text":"Yes. A workshop, training day or strategy session uses the 12-seat Village Boardroom or the 10-seat Village Chamber, with a screen, Wi-Fi, catering from The Village Table and free parking. It is a working boardroom and training space, not a large venue."}},
@@ -360,7 +359,7 @@
 
     <!-- Tailwind (prebuilt, homepage-only) + shared Village Hub layer -->
   <link rel="stylesheet" href="/assets/vh-tw.css?v=1">
-  <link rel="stylesheet" href="/assets/vh.css?v=13">
+  <link rel="stylesheet" href="/assets/vh.css?v=14">
   <style id="vh-critical-after">
     /* vh.css sets body.vh-page background #fff and an initial fade from opacity 0 — both caused the white flash. */
     html { background-color: #F8F1E5; }
@@ -652,7 +651,7 @@
       <button type="button" class="vh-nav__burger" aria-controls="vh-mobile" aria-expanded="false" aria-label="Menu">
       <svg class="ic-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
       <svg class="ic-close" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></nav>
-      <div class="vh-nav__mobile" id="vh-mobile"><a href="/coworking-stellenbosch">Coworking Stellenbosch</a><a href="/hot-desk-stellenbosch">Coworking desks <span class="vh-tag vh-tag--gold">50% off</span></a><a href="/#spaces">Spaces</a><a href="/virtual-office-stellenbosch">Virtual Office <span class="vh-tag vh-tag--sage">New</span></a><a href="/student-study-space-stellenbosch">Students <span class="vh-tag vh-tag--gold">Exam Pass</span></a><a href="/pricing">All pricing</a><a href="/accommodation">Village Stay</a><a href="/#reviews">Reviews</a><a href="/#faq">FAQ</a><a href="/#contact">Contact</a><div class="vh-nav__mobile-cta"><a class="btn btn-wa btn-sm" href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20book%20a%20tour">WhatsApp</a><a class="btn btn-bark btn-sm" href="/pricing#enquire">Enquire</a></div></div></header></div>
+      <div class="vh-nav__mobile" id="vh-mobile"><a href="/coworking-stellenbosch">Coworking Stellenbosch</a><a href="/hot-desk-stellenbosch">Coworking desks <span class="vh-tag vh-tag--gold">50% off</span></a><a href="/#spaces">Spaces</a><a href="/virtual-office-stellenbosch">Virtual Office <span class="vh-tag vh-tag--sage">New</span></a><a href="/student-study-space-stellenbosch">Students</a><a href="/pricing">All pricing</a><a href="/accommodation">Village Stay</a><a href="/#reviews">Reviews</a><a href="/#faq">FAQ</a><a href="/#contact">Contact</a><div class="vh-nav__mobile-cta"><a class="btn btn-wa btn-sm" href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20book%20a%20tour">WhatsApp</a><a class="btn btn-bark btn-sm" href="/pricing#enquire">Enquire</a></div></div></header></div>
 
   <!-- ===================== HERO ===================== -->
   <section id="top" class="relative min-h-[100svh] flex items-end text-white overflow-hidden">
@@ -672,7 +671,7 @@
           <a href="#finder" class="btn btn-gold">Find my plan in 20 seconds</a>
           <a href="https://wa.me/27632603513?text=Hi%20Village%20Hub%2C%20I%27d%20like%20to%20book%20a%20tour%20of%20the%20coworking%20space" class="btn btn-ghost">Book a free tour</a>
         </div>
-        <p class="mt-5 text-sm text-white/70 reveal in">Day passes from R250 &middot; Virtual office from R595 &middot; Student passes from R350 &middot; No long-term lock-in</p>
+        <p class="mt-5 text-sm text-white/70 reveal in">Day passes from R250 excl. VAT &middot; Virtual office from R595 excl. VAT &middot; Desks on a no-minimum plan, 50% off for 12 months</p>
       </div>
 
       <div class="hd-hero-stats mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/10 sm:grid-cols-4 reveal-stagger in">
@@ -701,8 +700,8 @@
   <!-- ===================== TICKER ===================== -->
   <div class="vh-ticker bg-cream py-5 border-y border-sand/60" aria-hidden="true">
     <div class="vh-ticker__track" style="--dur:46s">
-      <span class="ticker-item">50% off coworking from R1 500</span><span class="ticker-item">Hot desks from R60/hr</span><span class="ticker-item">Private offices from R8 100 excl VAT</span><span class="ticker-item">Virtual office from R595</span><span class="ticker-item">Exam Pass R795</span><span class="ticker-item">Boardrooms from R350/hr</span><span class="ticker-item">The Village Stay</span><span class="ticker-item">5.0 on Google</span><span class="ticker-item">Free parking</span>
-      <span class="ticker-item">50% off coworking from R1 500</span><span class="ticker-item">Hot desks from R60/hr</span><span class="ticker-item">Private offices from R8 100 excl VAT</span><span class="ticker-item">Virtual office from R595</span><span class="ticker-item">Exam Pass R795</span><span class="ticker-item">Boardrooms from R350/hr</span><span class="ticker-item">The Village Stay</span><span class="ticker-item">5.0 on Google</span><span class="ticker-item">Free parking</span>
+      <span class="ticker-item">50% off coworking from R1 500</span><span class="ticker-item">Hot desks from R60/hr</span><span class="ticker-item">Private offices from R8 100 excl VAT</span><span class="ticker-item">Virtual office from R595</span><span class="ticker-item">Student plans from R350</span><span class="ticker-item">Boardrooms from R350/hr</span><span class="ticker-item">The Village Stay</span><span class="ticker-item">5.0 on Google</span><span class="ticker-item">Free parking</span>
+      <span class="ticker-item">50% off coworking from R1 500</span><span class="ticker-item">Hot desks from R60/hr</span><span class="ticker-item">Private offices from R8 100 excl VAT</span><span class="ticker-item">Virtual office from R595</span><span class="ticker-item">Student plans from R350</span><span class="ticker-item">Boardrooms from R350/hr</span><span class="ticker-item">The Village Stay</span><span class="ticker-item">5.0 on Google</span><span class="ticker-item">Free parking</span>
     </div>
   </div>
 
@@ -915,7 +914,7 @@
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Village Hub app, community feed and business directory listing</li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Member rates on boardroom bookings</li>
           </ul>
-          <a href="/virtual-office-stellenbosch#apply" class="btn btn-outline mt-8 w-full">Apply for Village Address</a>
+          <a href="/apply-virtual-office?plan=address" class="btn btn-outline mt-8 w-full">Apply for Village Address</a>
         </article>
         <article data-tilt="4" class="relative flex flex-col rounded-3xl bg-white p-8 shadow-lift ring-2 ring-sage">
           <span class="absolute -top-3 left-8 rounded-full bg-sage px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">Most popular</span>
@@ -929,7 +928,7 @@
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Monthly mail forwarding anywhere in SA (postage at cost)</li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>1 boardroom hour a month and invites to Hub networking events</li>
           </ul>
-          <a href="/virtual-office-stellenbosch#apply" class="btn btn-sage mt-8 w-full">Apply for Village Virtual</a>
+          <a href="/apply-virtual-office?plan=virtual" class="btn btn-sage mt-8 w-full">Apply for Village Virtual</a>
         </article>
         <article data-tilt="4" class="flex flex-col rounded-3xl bg-linen p-8 shadow-soft">
           <h3 class="font-display text-2xl font-semibold text-bark">Village Virtual Pro</h3>
@@ -942,7 +941,7 @@
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>10% off private office and boardroom hire</li>
             <li class="flex gap-3"><svg class="tick text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Priority on Hub-hosted business events</li>
           </ul>
-          <a href="/virtual-office-stellenbosch#apply" class="btn btn-outline mt-8 w-full">Apply for Virtual Pro</a>
+          <a href="/apply-virtual-office?plan=pro" class="btn btn-outline mt-8 w-full">Apply for Virtual Pro</a>
         </article>
       </div>
 
@@ -965,7 +964,7 @@
         <div id="students" class="hd-teaser hd-teaser--dark">
           <p class="hd-teaser__kicker">Students &middot; Nooitgedacht &amp; Stellenbosch</p>
           <h3 class="hd-teaser__title">Study all day for less than the price of a coffee. Coffee included.</h3>
-          <p class="hd-teaser__meta">Student plans from R350/mo &middot; Exam Pass R795</p>
+          <p class="hd-teaser__meta">Student plans from R350/mo incl. VAT</p>
           <a class="hd-teaser__link" href="/student-study-space-stellenbosch">Student plans &rarr;</a>
         <details class="hd-collapse hd-teaser__more">
           <summary>Plan details</summary>
@@ -986,7 +985,7 @@
       </div>
 
       <div class="mt-14 grid gap-6 lg:grid-cols-12">
-        <article data-tilt="3" class="ring-gold relative overflow-hidden rounded-3xl bg-[#15170F] p-8 sm:p-10 lg:col-span-5 reveal" style="box-shadow:0 0 0 1px rgba(201,162,75,.6), 0 24px 48px -20px rgba(201,162,75,.35)">
+        <article hidden data-tilt="3" class="ring-gold relative overflow-hidden rounded-3xl bg-[#15170F] p-8 sm:p-10 lg:col-span-5 reveal" style="box-shadow:0 0 0 1px rgba(201,162,75,.6), 0 24px 48px -20px rgba(201,162,75,.35)">
           <div class="absolute right-6 top-6 flex h-20 w-20 rotate-12 items-center justify-center rounded-full border-2 border-dashed border-gold text-center text-[0.62rem] font-bold uppercase leading-tight tracking-wider text-gold">Only 20<br>passes</div>
           <p class="eyebrow text-gold pr-24">Exam season 2026 &middot; 26 Oct to 5 Dec</p>
           <h3 class="mt-4 font-display text-4xl font-semibold pr-24 sm:pr-0">The Exam Pass.</h3>
@@ -1007,7 +1006,7 @@
           <p class="mt-5 text-xs text-cream/50">Valid student card and proof of 2026 registration. Personal study use only. Not transferable. Quiet-zone rules apply.</p>
         </article>
 
-        <div class="lg:col-span-7 grid gap-4 sm:grid-cols-3 reveal-stagger">
+        <div class="lg:col-span-12 grid gap-4 sm:grid-cols-3 reveal-stagger">
           <article class="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
             <h3 class="font-display text-xl font-semibold">Night Owl</h3>
             <p class="mt-3"><span class="font-display text-4xl font-semibold text-gold">R495</span><span class="text-sm text-cream/60">/month</span></p>
@@ -1172,7 +1171,7 @@
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">What do hot desks cost?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">From <strong>R60 an hour</strong>, R150 for a half day, R250 for a full day, R1,000 for 5 days, R1,600 for 10 days or R3,000 a month unlimited. A dedicated desk of your own is R3,500 a month. Hub prices exclude VAT. New members get 30% off the 5-day and 10-day passes (R700 and R1,120 a month) and 50% off the monthly desks (R1,500 any desk, R1,750 dedicated) for 12 months, month to month, with no minimum commitment. Only 15 desks at this price. <a href="/hot-desk-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">All hot desk plans</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">What is the 50% off coworking offer?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">50% off a desk at The Village Hub for 12 months. Any desk (Village Local) is R1,500 a month instead of R3,000, and a dedicated desk (Village Resident) is R1,750 a month instead of R3,500. Prices exclude 15% VAT. Wi-Fi and coffee are included. There is no minimum commitment: it runs month to month. The offer is for new members and is limited to 15 desks. There is no sign-up deadline. <a href="/hot-desk-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">See the offer</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Do you offer a virtual office or business address?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. <strong>Village Address</strong> (R595), <strong>Village Virtual</strong> (R1,095) and <strong>Village Virtual Pro</strong> (R1,695), per month excluding VAT. All three give you a Nooitgedacht Village business address, mail and parcel handling with same-day WhatsApp notification, hot desk days and member boardroom rates. Virtual adds a local phone number and mail forwarding. The registered CIPC and SARS address is included on Pro and is a R250/month excl. VAT add-on (12-month minimum) on Address and Virtual. Three-month minimum, then month to month, live within 24 hours. <a href="/virtual-office-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Virtual office details</a>.</p></details>
-          <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Is there a student membership?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. The <strong>Exam Pass</strong> is R795 once-off for unlimited 24/7 study access over the whole November exam season (26 October to 5 December 2026, 20 passes only). Month-to-month student plans run from R350 (Student 5-Day) to R495 (Night Owl, evenings and weekends) and R895 (Student All-Access). Student prices include VAT; bring a valid student card and proof of registration. <a href="/student-study-space-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Student plans</a>.</p></details>
+          <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Is there a student membership?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. Month-to-month student plans run from R350 (Student 5-Day) to R495 (Night Owl, evenings and weekends) and R895 (Student All-Access). Student prices include VAT; bring a valid student card and proof of registration. <a href="/student-study-space-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Student plans</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Can I hire a boardroom or meeting room?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. The <strong>Village Boardroom</strong> seats 12 at R390 an hour and the <strong>Village Chamber</strong> seats 10 at R350 an hour. Screens, whiteboards and fast Wi-Fi included; half-day, full-day and conference packages available. <a href="/boardroom-hire-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Book a room</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Do you have private offices for small teams?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. Furnished 2, 4 and 6-seater offices from R8,100 a month, excluding VAT, all move-in ready with 24/7 secure access, dedicated Wi-Fi and printing credits. There is no 3-seater. Private offices are a 3-month minimum, then month-to-month. <a href="/private-offices-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">See the offices</a>.</p></details>
           <details class="rounded-2xl bg-white p-5 shadow-soft"><summary class="flex items-center justify-between gap-4 font-semibold text-bark">Can I host an event or workshop here?<svg class="chev h-5 w-5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></summary><p class="mt-3 text-ink/75">Yes. A workshop, training day or strategy session uses the <strong>12-seat Village Boardroom</strong> or the 10-seat Village Chamber, with a screen, Wi-Fi, catering from The Village Table and free parking. It is a working boardroom and training space, not a large venue. <a href="/workshop-training-venue-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Workshop and training venue</a> · <a href="/event-space-stellenbosch" class="font-semibold text-sagedeep underline underline-offset-4">Workshop packages</a>.</p></details>
@@ -1269,7 +1268,7 @@
 
   <div data-vh-footer></div>
 
-  <script src="/assets/vh.js?v=31" defer></script>
+  <script src="/assets/vh.js?v=32" defer></script>
   <script>
   /* Village Hub motion layer v2. Runs during parsing, before the deferred vh.js boots.
      No scroll or resize handlers: IntersectionObserver, CSS animations and the

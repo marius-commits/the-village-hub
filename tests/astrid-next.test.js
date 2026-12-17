@@ -731,7 +731,7 @@ test('(c) "What do you offer?" gives a short overview, then one question', async
   for (const q of ['What do you offer?', 'Hi, what do you have?', 'what can I book?']) {
     const turn = await laterTurn(core, q, { now: FRI });
     assert.equal(turn.model, 'topic', q);
-    for (const item of [/Hot desks and day passes: R287\.50 incl VAT a day/, /Dedicated desks: your own desk, R3,500 excl VAT \(R4,025 incl VAT\) a month/,
+    for (const item of [/Hot desks and day passes: R287\.50 incl VAT a day/, /Monthly desks, 50% off for 12 months: any desk R1,500 excl VAT \(R1,725 incl VAT\) a month, or your own dedicated desk R1,750 excl VAT \(R2,012\.50 incl VAT\) a month\. Only 15 desks on the offer, no minimum commitment/,
       /Private offices: furnished, from R8,100 excl VAT \(R9,315 incl VAT\) a month/, /Boardrooms: from R350 excl VAT \(R402\.50 incl VAT\) an hour/,
       /Virtual office: a Stellenbosch business address from R595 excl VAT \(R684\.25 incl VAT\) a month/]) assert.match(turn.reply, item, q);
     assert.equal((turn.reply.match(/\?/g) || []).length, 1, q + ': one pinpoint question');

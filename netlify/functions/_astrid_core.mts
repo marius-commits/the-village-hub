@@ -598,7 +598,9 @@ function overview(lang: Lang, today: string): string {
   const offer = offerOn(today);
   return "Here's what we've got at the Hub, in Nooitgedacht Village:\n\n" +
     "- Hot desks and day passes: R287.50 incl VAT a day, R60 excl VAT an hour, or a half day (4 hours, morning 08:00-12:00 or afternoon 13:00-17:00) at R150 excl VAT\n" +
-    "- Dedicated desks: your own desk, " + wv(3500, lang) + " a month" + (offer ? " (50% off for new members who join by 31 December 2027)" : "") + "\n" +
+    (offer
+      ? "- Monthly desks, 50% off for 12 months: any desk " + wv(1500, lang) + " a month, or your own dedicated desk " + wv(1750, lang) + " a month. Only 15 desks on the offer, no minimum commitment\n"
+      : "- Dedicated desks: your own desk, " + wv(3500, lang) + " a month\n") +
     "- Private offices: furnished, from " + wv(8100, lang) + " a month\n" +
     "- Boardrooms: from " + wv(350, lang) + " an hour\n" +
     "- Virtual office: a Stellenbosch business address from " + wv(595, lang) + " a month\n\n" +
@@ -627,7 +629,7 @@ function deskPlans(lang: Lang, today: string): string {
     row("Village Visitor", 1600, 30, "10 desk days a month") + "\n" +
     row("Village Local", 3000, 50, "Any hot desk, every weekday") + "\n" +
     row("Village Resident", 3500, 50, "Your own dedicated desk") + "\n\n" +
-    (offer ? "New members who join by 31 December 2027 get 30% off the day-pass plans and 50% off the monthly desks.\n\n" : "") +
+    (offer ? "New members who join by 31 December 2027 get 30% off the day-pass plans and 50% off the monthly desks, with the price held for 12 months. Only 15 desks are on the offer, and there is no minimum commitment.\n\n" : "") +
     "Sign up yourself here:\n" + LINKS.hotDesk;
 }
 
@@ -739,7 +741,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   const n = peopleIn(message);
   const officeN = n || Number((t.match(/\b(?:team of|for|of)\s+(\d{1,2})\b/) || [])[1] || 0);
   if (/\b(?:meeting office|vergaderkantoor)\b/.test(t) || (/\b2[\s-]*seat/.test(t) && /\bmeeting\b/.test(t))) {
-    return mk("The small meeting office is Office 14, at R120 excl VAT (R138 incl VAT) an hour, for up to 4 people, with no screen or AV. I'll hand availability to Christel.\n\n" + LINKS.bookBoardroom, "meeting_room", [{ label: "Book a meeting office", url: LINKS.bookBoardroom }]);
+    return mk("The small meeting office is Office 14, at R120 excl VAT (R138 incl VAT) an hour, for up to 4 people, with no screen or AV. Book it yourself in the Village Hub app, or I'll hand availability to Christel.\n\n" + LINKS.members, "meeting_room", [{ label: "Book a meeting office", url: LINKS.members }]);
   }
   if (p === "office" && /\b(?:5[\s-]*seat|five[\s-]*seat|office\s*(?:2|two))\b/.test(t)) {
     return mk("We don't have Office 2, and we don't have a 5-seater. A team of five takes the 6-seater private office, at R22,630 excl VAT (R26,024.50 incl VAT) a month. I'll hand this to Christel.\n\n" + LINKS.office, "private_office", [{ label: "Private offices", url: LINKS.office }]);
@@ -909,7 +911,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "VIRTUAL OFFICE: always give the three plan prices (Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695 a month excl VAT, with incl-VAT amounts) and the virtual office page.",
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
     "DATES IN QUESTIONS: the dynamic section names the exact SAST date. Use that date and do not work one out yourself. This Friday is Friday of the current week. Next Tuesday on a Monday is tomorrow. Next Friday is Friday of the following week. A date that has already passed is not bookable.",
-    "DO NOT SAY: never write 'as listed in our add-ons' or that the person is testing you. Office 14 and the Village Chamber are booked on the boardroom page, never the members app. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking. On a refund or a complaint, start with a short apology, then hand it to the team. Say Village Virtual Pro in full. A registered CIPC and SARS address is included in Village Virtual Pro and is R250 a month excl VAT on the other virtual plans. The street address is 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600. Locker: R40 a day, R150 a week, R350 a month, all excl VAT. Portable monitor: R100 a day, R350 a week, R950 a month, all excl VAT. Always label those excl VAT and give the incl-VAT amount.",
+    "DO NOT SAY: never write 'as listed in our add-ons' or that the person is testing you. The Village Boardroom and Village Chamber are booked on the boardroom page. Office 14 (the small meeting office) is booked in the members app only, never on the boardroom page. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking. On a refund or a complaint, start with a short apology, then hand it to the team. Say Village Virtual Pro in full. A registered CIPC and SARS address is included in Village Virtual Pro and is R250 a month excl VAT on the other virtual plans. The street address is 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600. Locker: R40 a day, R150 a week, R350 a month, all excl VAT. Portable monitor: R100 a day, R350 a week, R950 a month, all excl VAT. Always label those excl VAT and give the incl-VAT amount.",
     "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online every day, weekends included (closed 25 and 26 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027. Lights: " + LIGHTS + "",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",

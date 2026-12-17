@@ -263,6 +263,7 @@ html[data-vh-flow] body { scroll-padding-bottom: 5.5rem; }
 .pf__card { border-radius: 1.5rem; background: #fff; color: var(--vh-ink); padding: 1.75rem; animation: vhPop .5s var(--vh-ease); box-shadow: 0 0 0 1px rgba(201,162,75,.5), var(--vh-shadow-lift); }
 .pf__card h4 { font-family: var(--vh-display); font-size: 1.8rem; font-weight: 600; color: var(--vh-bark); margin: .25rem 0 0; }
 .pf__card .pf__price { font-family: var(--vh-display); font-size: 2.6rem; font-weight: 600; margin: .5rem 0 0; }
+.pf__price s, .pf__alt s { font-size: .55em; font-weight: 500; opacity: .55; margin-right: .2em; }
 .pf__card ul { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: .4rem; font-size: .92rem; color: rgba(31,29,26,.8); }
 .pf__card ul li { padding-left: 1.5rem; position: relative; }
 .pf__card ul li::before { content: ""; position: absolute; left: 0; top: .3rem; width: .95rem; height: .95rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A9A5B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") no-repeat center / contain; }
