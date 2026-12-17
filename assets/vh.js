@@ -283,7 +283,49 @@
     var bar = el('div', 'vh-notice');
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Festive season: self-service from 19 December to 3 January');
+    // Decorative festive layer behind the copy: tree line, twinkling stars, drifting snow and a
+    // gold sleigh that flies across when the banner opens. Transform/opacity animations only.
+    var REINDEER = function (x) {
+      return '<g transform="translate(' + x + ' 0)">' +
+        '<ellipse cx="20" cy="30" rx="14" ry="6.5"/>' +
+        '<path d="M29 27 L37 14 L42 16 L35 31 Z"/><ellipse cx="42" cy="14.5" rx="5.5" ry="3.4"/>' +
+        '<path class="l" d="M40 11 L37 3 M38.3 7 L34 5 M42.5 11 L46 3 M44.6 7 L49 5.5"/>' +
+        '<path class="l" d="M10 34 L3 41 M14 35 L11 45 M27 35 L35 42 M30 34 L39 39"/>' +
+        '<path d="M6 28 L1 25 L5 30 Z"/></g>';
+    };
+    var sleigh =
+      '<svg class="vh-xmas__sleigh" viewBox="0 0 250 50" aria-hidden="true" focusable="false">' +
+        '<path class="l" d="M84 27 Q120 24 150 28 Q175 24 200 28 Q215 24 240 22"/>' +
+        '<circle cx="22" cy="19" r="7.5"/>' +
+        '<circle cx="42" cy="19" r="8.5"/><circle cx="46" cy="8.5" r="4.2"/>' +
+        '<path d="M43 6.5 L53 2 L56 8 Z"/><circle cx="56.5" cy="8.4" r="1.9"/>' +
+        '<path d="M8 21 Q10 38 30 38 L70 38 Q79 38 81 29 L84 20 L71 25 L20 25 Z"/>' +
+        '<path class="l" d="M2 44 L72 44 Q86 44 88 34 M22 38 L22 44 M58 38 L58 44"/>' +
+        REINDEER(96) + REINDEER(148) + REINDEER(200) +
+      '</svg>';
+    var tree = function (x, s, o) {
+      return '<g transform="translate(' + x + ' ' + (120 - 120 * s) + ') scale(' + s + ')" opacity="' + o + '">' +
+        '<path d="M30 0 L44 28 L37 28 L52 56 L43 56 L60 92 L0 92 L17 56 L8 56 L23 28 L16 28 Z"/>' +
+        '<rect x="26" y="92" width="8" height="12"/></g>';
+    };
+    var trees =
+      '<svg class="vh-xmas__trees" viewBox="0 0 560 120" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">' +
+        tree(20, .55, .5) + tree(70, .8, .7) + tree(140, .62, .55) + tree(200, 1, .9) + tree(275, .7, .6) +
+        tree(335, .9, .8) + tree(410, .58, .5) + tree(460, .78, .7) +
+        '<path class="vh-xmas__star" d="M230 2 L233 10 L241 10 L234.5 15 L237 23 L230 18 L223 23 L225.5 15 L219 10 L227 10 Z" transform="translate(0 -4)"/>' +
+      '</svg>';
+    var snow = '';
+    for (var i = 0; i < 22; i++) {
+      snow += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--d:' + (7 + Math.random() * 7).toFixed(1) + 's;--s:' +
+        (2 + Math.random() * 2.5).toFixed(1) + 'px;animation-delay:-' + (Math.random() * 12).toFixed(1) + 's"></i>';
+    }
+    var stars = '';
+    for (var j = 0; j < 12; j++) {
+      stars += '<b style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 70).toFixed(1) + '%;animation-delay:-' + (Math.random() * 4).toFixed(1) + 's"></b>';
+    }
     bar.innerHTML =
+      '<div class="vh-xmas" aria-hidden="true">' + stars + '<div class="vh-xmas__snow">' + snow + '</div>' + trees +
+        '<div class="vh-xmas__fly">' + sleigh + '<span class="vh-xmas__trail"></span></div></div>' +
       '<div class="vh-notice__in">' +
         '<div class="vh-notice__copy">' +
           '<span class="vh-notice__tag">Festive season</span>' +
