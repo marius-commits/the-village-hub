@@ -98,6 +98,7 @@ function trackerUrl(row) {
 function alertKind(row) {
   if (row && row.source === 'google_ads') return 'Google Ads lead';
   if (row && row.source === 'website') return 'website enquiry';
+  if (row && row.source === 'whatsapp') return 'WhatsApp enquiry';
   return 'self-service lead';
 }
 
