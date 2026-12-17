@@ -258,11 +258,13 @@
   }
 
 
-  /* ---------- holiday notice: 19 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST ----------
-     Nothing is inserted outside that window, so the bar takes no space until then.
+  /* ---------- holiday notice: live now through 3 Jan 2027 23:59 SAST ----------
+     Self-service period is Sat 19 Dec 2026 to Sun 3 Jan 2027 (back Mon 4 Jan). The banner
+     goes up ahead of it so people can plan, and removes itself from 4 Jan 00:00 SAST with
+     no deploy needed. Nothing is inserted outside the window, so it takes no space after.
      Africa/Johannesburg is UTC+2 all year (no daylight saving). */
   function holidayNoticeOpen(now) {
-    var start = Date.parse('2026-12-19T00:00:00+02:00');
+    var start = Date.parse('2026-12-17T00:00:00+02:00');
     var end = Date.parse('2027-01-04T00:00:00+02:00');
     return now >= start && now < end;
   }
@@ -274,24 +276,44 @@
     if ($('.vh-notice')) return;
     try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
 
+    var astridWa = wa('Hi Astrid, I need help over the holidays.');
     var bar = el('div', 'vh-notice');
-    bar.setAttribute('role', 'status');
-    bar.setAttribute('aria-label', 'Holiday hours, 19 December to 3 January');
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Festive season: self-service from 19 December to 3 January');
     bar.innerHTML =
       '<div class="vh-notice__in">' +
-        '<span class="vh-notice__tag">Holiday hours</span>' +
-        '<span class="vh-notice__txt"><b>19 December to 3 January.</b> Desks and private offices stay open, with self-service access through the <a href="https://members.villagehub.co.za">Village app</a>. Boardrooms are closed. Village Stay is open as usual.</span>' +
+        '<div class="vh-notice__copy">' +
+          '<span class="vh-notice__tag">Festive season</span>' +
+          '<p class="vh-notice__head">We&rsquo;re self-service from Sat 19 Dec to Sun 3 Jan.</p>' +
+          '<p class="vh-notice__txt">Desks and private offices stay open with digital access, and you can still book a desk online. ' +
+            'There&rsquo;s no front-desk support, printing or other services, and boardrooms are closed. ' +
+            'Need help? WhatsApp Astrid on 063&nbsp;260&nbsp;3513. We&rsquo;re back on <b>Monday 4 January 2027</b>.</p>' +
+          '<p class="vh-notice__wish">Wishing you and your family a blessed festive season.</p>' +
+        '</div>' +
+        '<div class="vh-notice__cta">' +
+          '<a class="vh-notice__btn vh-notice__btn--wa" href="' + astridWa + '" target="_blank" rel="noopener">WhatsApp Astrid</a>' +
+          '<a class="vh-notice__btn vh-notice__btn--ghost" href="/hot-desk-stellenbosch">Book a desk</a>' +
+        '</div>' +
       '</div>' +
       '<button type="button" class="vh-notice__x" aria-label="Dismiss this notice">&times;</button>';
     d.body.insertBefore(bar, d.body.firstChild);
 
+    /* The banner sits at the top of the page and scrolls away; the fixed nav rides
+       just below it until it has gone, then sticks to the top as normal. */
+    var h = 0;
     function place() {
-      d.documentElement.style.setProperty('--vh-notice-h', bar.offsetHeight + 'px');
+      h = bar.offsetHeight;
+      d.documentElement.style.setProperty('--vh-notice-h', h + 'px');
+      onScroll();
+    }
+    function onScroll() {
+      d.documentElement.style.setProperty('--vh-notice-top', Math.max(0, h - (w.scrollY || 0)) + 'px');
     }
     place();
     d.body.classList.add('vh-notice-on');
     var onResize = function () { if (bar.isConnected) place(); };
     w.addEventListener('resize', onResize);
+    w.addEventListener('scroll', onScroll, { passive: true });
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { bar.classList.add('is-in'); place(); });
     });
@@ -299,7 +321,9 @@
       bar.classList.remove('is-in');
       d.body.classList.remove('vh-notice-on');
       d.documentElement.style.removeProperty('--vh-notice-h');
+      d.documentElement.style.removeProperty('--vh-notice-top');
       w.removeEventListener('resize', onResize);
+      w.removeEventListener('scroll', onScroll);
       try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
       setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 400);
     });
@@ -601,8 +625,11 @@
   function status() {
     $$('[data-open-status]').forEach(function (s) {
       var now = new Date(); var day = now.getDay(), h = now.getHours() + now.getMinutes() / 60;
-      var open = (day >= 1 && day <= 5 && h >= 8 && h < 17);
-      s.innerHTML = '<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (open ? '#8A9A5B' : '#C9A24B') + ';box-shadow:0 0 0 4px ' + (open ? 'rgba(138,154,91,.25)' : 'rgba(201,162,75,.25)') + ';margin-right:.5rem"></span>' + (open ? 'Front desk open now' : 'Front desk closed · members 24/7');
+      // Festive self-service: no front desk 19 Dec 2026 00:00 to 4 Jan 2027 00:00 SAST.
+      var t = Date.now();
+      var holiday = t >= Date.parse('2026-12-19T00:00:00+02:00') && t < Date.parse('2027-01-04T00:00:00+02:00');
+      var open = !holiday && (day >= 1 && day <= 5 && h >= 8 && h < 17);
+      s.innerHTML = '<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (open ? '#8A9A5B' : '#C9A24B') + ';box-shadow:0 0 0 4px ' + (open ? 'rgba(138,154,91,.25)' : 'rgba(201,162,75,.25)') + ';margin-right:.5rem"></span>' + (open ? 'Front desk open now' : holiday ? 'Self-service until 4 Jan · members 24/7' : 'Front desk closed · members 24/7');
     });
   }
 
