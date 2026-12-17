@@ -1,13 +1,25 @@
-// Read-only Gmail connect for hello@villagehub.co.za.
+// Gmail connect for hello@villagehub.co.za.
 //
 // Staff start the flow. Google redirects back with a code. This module
 // accepts only hello@, stores the refresh token as ciphertext, and never
 // sends mail. The Ads refresh token is not a Gmail token and is not read.
+//
+// Read-only by default. With GMAIL_ASTRID_COMPOSE=on the flow also asks for
+// gmail.compose, so Astrid can leave reply drafts in hello@ and staff can send
+// an approved reply from the command centre. Any other scope is still revoked.
 
 const crypto = require('crypto');
 
 const HELLO = 'hello@villagehub.co.za';
 const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+const COMPOSE_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
+
+function composeOn(env) {
+  return String((env && env.GMAIL_ASTRID_COMPOSE) || '').trim().toLowerCase() === 'on';
+}
+function scopesFor(env) {
+  return composeOn(env) ? [SCOPE, COMPOSE_SCOPE] : [SCOPE];
+}
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
@@ -48,7 +60,7 @@ function buildAuthUrl(opts) {
   url.searchParams.set('client_id', opts.clientId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', SCOPE);
+  url.searchParams.set('scope', (opts.scopes || [SCOPE]).join(' '));
   url.searchParams.set('access_type', 'offline');
   url.searchParams.set('prompt', 'consent');
   url.searchParams.set('include_granted_scopes', 'false');
@@ -184,7 +196,7 @@ async function runConnect(event, deps) {
   const state = newState();
   const expiresAt = new Date(Date.now() + STATE_TTL_MS).toISOString();
   await db.insertState({ state, staffEmail: gate.staff.email, expiresAt });
-  return json(200, { url: buildAuthUrl({ clientId: client.clientId, state, redirectUri: deps.redirectUri }) }, {
+  return json(200, { url: buildAuthUrl({ clientId: client.clientId, state, redirectUri: deps.redirectUri, scopes: scopesFor(deps.env) }) }, {
     'Set-Cookie': stateCookie(state),
   });
 }
@@ -245,6 +257,18 @@ function scopeIsReadonly(scope) {
   return parts.length === 1 && parts[0] === SCOPE;
 }
 
+// Exactly the scopes asked for: read-only, or read-only plus compose when that is switched on.
+function scopeAllowed(scope, env) {
+  const parts = [...new Set(String(scope || '').split(/\s+/).filter(Boolean))].sort();
+  const want = scopesFor(env).slice().sort();
+  if (scopeIsReadonly(scope)) return true;
+  return parts.length === want.length && parts.every((p, i) => p === want[i]);
+}
+
+function canCompose(scope) {
+  return String(scope || '').split(/\s+/).includes(COMPOSE_SCOPE);
+}
+
 async function runCallback(event, deps) {
   if (!event || event.httpMethod !== 'GET') {
     return { statusCode: 405, headers: { 'Cache-Control': 'no-store' }, body: '' };
@@ -291,7 +315,7 @@ async function runCallback(event, deps) {
     return redirect('google');
   }
 
-  if (!tokens.refreshToken || !scopeIsReadonly(tokens.scope)) {
+  if (!tokens.refreshToken || !scopeAllowed(tokens.scope, deps.env)) {
     await revokeToken(tokens.refreshToken || tokens.accessToken, deps.fetch);
     return redirect('google');
   }
@@ -314,7 +338,7 @@ async function runCallback(event, deps) {
   try {
     await deps.db.saveMailbox({
       ciphertext: encryptToken(tokens.refreshToken, secret),
-      scope: SCOPE,
+      scope: scopeIsReadonly(tokens.scope) ? SCOPE : scopesFor(deps.env).join(' '),
       staffEmail: consumed.staffEmail,
     });
   } catch {
@@ -334,6 +358,10 @@ function supabaseDb(lib) {
     async readCiphertext() {
       const rows = await lib.selectRows('gmail_mailbox', 'mailbox=eq.' + mailbox + '&select=refresh_token');
       return rows && rows[0] ? rows[0].refresh_token : '';
+    },
+    async readMailbox() {
+      const rows = await lib.selectRows('gmail_mailbox', 'mailbox=eq.' + mailbox + '&select=refresh_token,scope');
+      return rows && rows[0] ? rows[0] : null;
     },
     async saveMailbox(row) {
       await lib.sb('/rest/v1/gmail_mailbox?on_conflict=mailbox', {
@@ -405,6 +433,7 @@ function supabaseDb(lib) {
 module.exports = {
   HELLO,
   SCOPE,
+  COMPOSE_SCOPE,
   REDIRECT_URI,
   RETURN_TO,
   STATE_COOKIE,
@@ -417,6 +446,9 @@ module.exports = {
   readCookie,
   sameText,
   scopeIsReadonly,
+  scopeAllowed,
+  scopesFor,
+  canCompose,
   runConnect,
   runCallback,
   supabaseDb,

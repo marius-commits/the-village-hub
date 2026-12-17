@@ -151,7 +151,7 @@ function slotFor(p, now) {
   if (p.date > sastDate(new Date(at.getTime() + BOOK_AHEAD_DAYS * 86400_000))) {
     return { error: 'We take desk bookings up to three months ahead. Please choose an earlier date.' };
   }
-  if (Closed.isDeskClosedDate(p.date)) return { error: 'Online desk bookings are not available on that day. WhatsApp us on 063 260 3513.' };
+  if (Closed.isDeskClosedDate(p.date)) return { error: Closed.deskClosedMessage(p.date) };
   if (!isOpenDay(p.date)) return { error: 'Online desk bookings are for Monday to Friday. For a weekend, WhatsApp us on 063 260 3513.' };
 
   if (p.product === 'day') {

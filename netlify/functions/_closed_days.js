@@ -7,6 +7,12 @@
 // Spacebring stores closed days as recurring MM-DD. 19-31 December and
 // 1-3 January will recur each year on those rooms until someone takes
 // them off.
+//
+// South African public holidays close the desks and the boardrooms (online
+// booking) like a weekend. The list is computed in assets/vh-holidays.js,
+// which the booking pages load too, so both sides agree.
+
+const Holidays = require('../../assets/vh-holidays.js');
 
 const BOARDROOM_RANGES = [
   { from: '2026-12-19', to: '2027-01-03' },
@@ -20,13 +26,21 @@ function inRange(dateStr, range) {
     && dateStr >= range.from && dateStr <= range.to;
 }
 
+function holidayName(dateStr) {
+  return Holidays.name(dateStr);
+}
+
 function isDeskClosedDate(dateStr) {
-  return false;
+  return Boolean(holidayName(dateStr));
+}
+
+function inBoardroomClosure(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  return BOARDROOM_RANGES.some(r => dateStr >= r.from && dateStr <= r.to);
 }
 
 function isBoardroomClosedDate(dateStr) {
-  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
-  return BOARDROOM_RANGES.some(r => dateStr >= r.from && dateStr <= r.to);
+  return inBoardroomClosure(dateStr) || Boolean(holidayName(dateStr));
 }
 
 // Kept for older call sites; means "this date cannot be booked on this form"
@@ -35,8 +49,15 @@ function isClosedDate(dateStr) {
   return isBoardroomClosedDate(dateStr);
 }
 
-function closedMessage() {
+function closedMessage(dateStr) {
+  if (dateStr && !inBoardroomClosure(dateStr) && holidayName(dateStr)) {
+    return 'That day is a public holiday (' + holidayName(dateStr) + ') and the boardrooms are closed. Please choose another date, or WhatsApp us on 063 260 3513.';
+  }
   return 'Boardrooms are closed from 19 December to 3 January. Desks stay open for self-service access. Please choose another date, or WhatsApp us on 063 260 3513.';
+}
+
+function deskClosedMessage(dateStr) {
+  return 'That day is a public holiday (' + (holidayName(dateStr) || 'public holiday') + ') and the coworking floor is closed. Please choose another weekday, or WhatsApp us on 063 260 3513.';
 }
 
 function isLimitedServiceDate(dateStr) {
@@ -49,6 +70,6 @@ function limitedServiceDoorNote() {
 
 module.exports = {
   BOARDROOM_RANGES, LIMITED_SERVICE, VILLAGE_APP,
-  isDeskClosedDate, isBoardroomClosedDate, isClosedDate, closedMessage,
+  holidayName, inBoardroomClosure, isDeskClosedDate, isBoardroomClosedDate, isClosedDate, closedMessage, deskClosedMessage,
   isLimitedServiceDate, limitedServiceDoorNote,
 };
