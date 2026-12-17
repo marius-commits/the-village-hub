@@ -145,32 +145,34 @@ test('website bookings not yet in Spacebring still take a seat; old abandoned on
 });
 
 
-test('the site notice states limited services, self-service desks and that Village Stay stays open', () => {
+test('the site notice states self-service desks, no front desk or printing, Astrid for help and the return date', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'vh.js'), 'utf8');
-  assert.match(js, /19 December to 3 January/);
-  assert.match(js, /Desks and private offices stay open/);
-  assert.match(js, /self-service access through the/);
-  assert.match(js, /Boardrooms are closed/);
-  assert.match(js, /Village Stay is open as usual/);
-  assert.match(js, /members\.villagehub\.co\.za/);
+  assert.match(js, /Desks and private offices stay open with digital access/);
+  assert.match(js, /no front-desk support, printing or other services/);
+  assert.match(js, /boardrooms are closed/);
+  assert.match(js, /self-service from Sat 19 Dec to Sun 3 Jan/);
+  assert.match(js, /WhatsApp Astrid/);
+  assert.match(js, /Monday 4 January 2027/);
+  assert.match(js, /blessed festive season/);
   assert.match(js, /if \(!holidayNoticeOpen\(Date\.now\(\)\)\) return;/);
 });
 
-test('holiday notice shows only from 19 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST', () => {
+test('holiday notice shows only from 17 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST', () => {
   const js = fs.readFileSync(path.join(root, 'assets', 'vh.js'), 'utf8');
   const m = js.match(/function holidayNoticeOpen\(now\) \{\n([\s\S]*?)\n  \}/);
   assert.ok(m, 'holidayNoticeOpen missing');
   const holidayNoticeOpen = new Function('now', m[1]);
   const at = (iso) => Date.parse(iso);
   assert.equal(holidayNoticeOpen(at('2026-12-01T12:00:00+02:00')), false);
-  assert.equal(holidayNoticeOpen(at('2026-12-18T23:59:59+02:00')), false);
+  assert.equal(holidayNoticeOpen(at('2026-12-16T23:59:59+02:00')), false);
+  assert.equal(holidayNoticeOpen(at('2026-12-17T00:00:00+02:00')), true);
   assert.equal(holidayNoticeOpen(at('2026-12-19T00:00:00+02:00')), true);
   assert.equal(holidayNoticeOpen(at('2026-12-25T09:00:00+02:00')), true);
   assert.equal(holidayNoticeOpen(at('2027-01-03T23:59:59+02:00')), true);
   assert.equal(holidayNoticeOpen(at('2027-01-04T00:00:00+02:00')), false);
   // Same instants from UTC, so a visitor outside South Africa still follows Johannesburg.
-  assert.equal(holidayNoticeOpen(Date.parse('2026-12-18T21:59:59Z')), false);
-  assert.equal(holidayNoticeOpen(Date.parse('2026-12-18T22:00:00Z')), true);
+  assert.equal(holidayNoticeOpen(Date.parse('2026-12-16T21:59:59Z')), false);
+  assert.equal(holidayNoticeOpen(Date.parse('2026-12-16T22:00:00Z')), true);
   assert.equal(holidayNoticeOpen(Date.parse('2027-01-03T21:59:59Z')), true);
   assert.equal(holidayNoticeOpen(Date.parse('2027-01-03T22:00:00Z')), false);
   const css = fs.readFileSync(path.join(root, 'assets', 'vh.css'), 'utf8');

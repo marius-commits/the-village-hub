@@ -140,6 +140,8 @@
       var cur = l[2] && l[2] === path ? ' aria-current="page"' : '';
       return '<a class="vh-nav__link" href="' + l[0] + '"' + cur + '>' + l[1] + '</a>';
     }).join('');
+    // "Book a desk" leads the menu (desktop) and sits in the bar beside the burger (mobile).
+    var BOOK = '<a class="btn btn-gold btn-sm vh-nav__book" href="/hot-desk-stellenbosch">Book a desk</a>';
     var mobile = [
       ['/coworking-stellenbosch', 'Coworking Stellenbosch'],
       ['/hot-desk-stellenbosch', 'Coworking desks <span class="vh-tag vh-tag--gold">50% off</span>'],
@@ -149,7 +151,8 @@
     ].map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('');
     return '<header class="vh-nav" id="vh-nav"><nav class="vh-nav__in" aria-label="Main">' +
       '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/perf/logo-mark.webp" alt="The Village Hub logo" width="46" height="46" decoding="async"><span>The Village Hub</span></a>' +
-      '<div class="vh-nav__links">' + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
+      '<div class="vh-nav__links">' + BOOK + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
+      '<a class="btn btn-gold btn-sm vh-nav__book vh-nav__book--m" href="/hot-desk-stellenbosch">Book a desk</a>' +
       '<button type="button" class="vh-nav__burger" aria-controls="vh-mobile" aria-expanded="false" aria-label="Menu">' +
       '<svg class="ic-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
       '<svg class="ic-close" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></nav>' +
@@ -258,11 +261,13 @@
   }
 
 
-  /* ---------- holiday notice: 19 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST ----------
-     Nothing is inserted outside that window, so the bar takes no space until then.
+  /* ---------- holiday notice: live now through 3 Jan 2027 23:59 SAST ----------
+     Self-service period is Sat 19 Dec 2026 to Sun 3 Jan 2027 (back Mon 4 Jan). The banner
+     goes up ahead of it so people can plan, and removes itself from 4 Jan 00:00 SAST with
+     no deploy needed. Nothing is inserted outside the window, so it takes no space after.
      Africa/Johannesburg is UTC+2 all year (no daylight saving). */
   function holidayNoticeOpen(now) {
-    var start = Date.parse('2026-12-19T00:00:00+02:00');
+    var start = Date.parse('2026-12-17T00:00:00+02:00');
     var end = Date.parse('2027-01-04T00:00:00+02:00');
     return now >= start && now < end;
   }
@@ -274,32 +279,105 @@
     if ($('.vh-notice')) return;
     try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
 
+    var astridWa = wa('Hi Astrid, I need help over the holidays.');
     var bar = el('div', 'vh-notice');
-    bar.setAttribute('role', 'status');
-    bar.setAttribute('aria-label', 'Holiday hours, 19 December to 3 January');
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Festive season: self-service from 19 December to 3 January');
+    // Decorative festive layer behind the copy: tree line, twinkling stars, drifting snow and a
+    // gold sleigh that flies across when the banner opens. Transform/opacity animations only.
+    var REINDEER = function (x) {
+      return '<g transform="translate(' + x + ' 0)">' +
+        '<ellipse cx="20" cy="30" rx="14" ry="6.5"/>' +
+        '<path d="M29 27 L37 14 L42 16 L35 31 Z"/><ellipse cx="42" cy="14.5" rx="5.5" ry="3.4"/>' +
+        '<path class="l" d="M40 11 L37 3 M38.3 7 L34 5 M42.5 11 L46 3 M44.6 7 L49 5.5"/>' +
+        '<path class="l" d="M10 34 L3 41 M14 35 L11 45 M27 35 L35 42 M30 34 L39 39"/>' +
+        '<path d="M6 28 L1 25 L5 30 Z"/></g>';
+    };
+    var sleigh =
+      '<svg class="vh-xmas__sleigh" viewBox="0 0 250 50" aria-hidden="true" focusable="false">' +
+        '<path class="l" d="M84 27 Q120 24 150 28 Q175 24 200 28 Q215 24 240 22"/>' +
+        '<circle cx="22" cy="19" r="7.5"/>' +
+        '<circle cx="42" cy="19" r="8.5"/><circle cx="46" cy="8.5" r="4.2"/>' +
+        '<path d="M43 6.5 L53 2 L56 8 Z"/><circle cx="56.5" cy="8.4" r="1.9"/>' +
+        '<path d="M8 21 Q10 38 30 38 L70 38 Q79 38 81 29 L84 20 L71 25 L20 25 Z"/>' +
+        '<path class="l" d="M2 44 L72 44 Q86 44 88 34 M22 38 L22 44 M58 38 L58 44"/>' +
+        REINDEER(96) + REINDEER(148) + REINDEER(200) +
+      '</svg>';
+    var tree = function (x, s, o) {
+      return '<g transform="translate(' + x + ' ' + (120 - 120 * s) + ') scale(' + s + ')" opacity="' + o + '">' +
+        '<path d="M30 0 L44 28 L37 28 L52 56 L43 56 L60 92 L0 92 L17 56 L8 56 L23 28 L16 28 Z"/>' +
+        '<rect x="26" y="92" width="8" height="12"/></g>';
+    };
+    var trees =
+      '<svg class="vh-xmas__trees" viewBox="0 0 560 120" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">' +
+        tree(20, .55, .5) + tree(70, .8, .7) + tree(140, .62, .55) + tree(200, 1, .9) + tree(275, .7, .6) +
+        tree(335, .9, .8) + tree(410, .58, .5) + tree(460, .78, .7) +
+        '<path class="vh-xmas__star" d="M230 2 L233 10 L241 10 L234.5 15 L237 23 L230 18 L223 23 L225.5 15 L219 10 L227 10 Z" transform="translate(0 -4)"/>' +
+      '</svg>';
+    var snow = '';
+    for (var i = 0; i < 22; i++) {
+      snow += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--d:' + (7 + Math.random() * 7).toFixed(1) + 's;--s:' +
+        (2 + Math.random() * 2.5).toFixed(1) + 'px;animation-delay:-' + (Math.random() * 12).toFixed(1) + 's"></i>';
+    }
+    var stars = '';
+    for (var j = 0; j < 12; j++) {
+      stars += '<b style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 70).toFixed(1) + '%;animation-delay:-' + (Math.random() * 4).toFixed(1) + 's"></b>';
+    }
     bar.innerHTML =
+      '<div class="vh-xmas" aria-hidden="true">' + stars + '<div class="vh-xmas__snow">' + snow + '</div>' + trees +
+        '<div class="vh-xmas__fly">' + sleigh + '<span class="vh-xmas__trail"></span></div></div>' +
       '<div class="vh-notice__in">' +
-        '<span class="vh-notice__tag">Holiday hours</span>' +
-        '<span class="vh-notice__txt"><b>19 December to 3 January.</b> Desks and private offices stay open, with self-service access through the <a href="https://members.villagehub.co.za">Village app</a>. Boardrooms are closed. Village Stay is open as usual.</span>' +
+        '<div class="vh-notice__copy">' +
+          '<span class="vh-notice__tag">Festive season</span>' +
+          '<p class="vh-notice__head">We&rsquo;re self-service from Sat 19 Dec to Sun 3 Jan.</p>' +
+          '<p class="vh-notice__txt">Desks and private offices stay open with digital access, and you can still book a desk online. ' +
+            'There&rsquo;s no front-desk support, printing or other services, and boardrooms are closed. ' +
+            'Need help? WhatsApp Astrid on 063&nbsp;260&nbsp;3513, or <a href="#astrid" class="vh-notice__chat">chat to her here</a>. We&rsquo;re back on <b>Monday 4 January 2027</b>.</p>' +
+          '<p class="vh-notice__wish">Wishing you and your family a blessed festive season.</p>' +
+        '</div>' +
+        '<div class="vh-notice__cta">' +
+          '<a class="vh-notice__btn vh-notice__btn--wa" href="' + astridWa + '" target="_blank" rel="noopener">WhatsApp Astrid</a>' +
+          '<a class="vh-notice__btn vh-notice__btn--ghost" href="/hot-desk-stellenbosch">Book a desk</a>' +
+        '</div>' +
       '</div>' +
       '<button type="button" class="vh-notice__x" aria-label="Dismiss this notice">&times;</button>';
     d.body.insertBefore(bar, d.body.firstChild);
 
+    /* The banner sits at the top of the page and scrolls away; the fixed nav rides
+       just below it until it has gone, then sticks to the top as normal. */
+    var h = 0;
     function place() {
-      d.documentElement.style.setProperty('--vh-notice-h', bar.offsetHeight + 'px');
+      h = bar.offsetHeight;
+      d.documentElement.style.setProperty('--vh-notice-h', h + 'px');
+      onScroll();
+    }
+    function onScroll() {
+      d.documentElement.style.setProperty('--vh-notice-top', Math.max(0, h - (w.scrollY || 0)) + 'px');
     }
     place();
     d.body.classList.add('vh-notice-on');
     var onResize = function () { if (bar.isConnected) place(); };
     w.addEventListener('resize', onResize);
+    w.addEventListener('scroll', onScroll, { passive: true });
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { bar.classList.add('is-in'); place(); });
+    });
+    // Opens Astrid's web chat; on a page without the widget, falls back to WhatsApp.
+    $('.vh-notice__chat', bar).addEventListener('click', function (e) {
+      e.preventDefault();
+      if (w.VHAstrid && w.VHAstrid.open) {
+        if ((w.scrollY || 0) < h) { w.scrollTo(0, h); onScroll(); } // give the chat the full screen
+        w.VHAstrid.open();
+      }
+      else w.open(astridWa, '_blank', 'noopener');
     });
     $('.vh-notice__x', bar).addEventListener('click', function () {
       bar.classList.remove('is-in');
       d.body.classList.remove('vh-notice-on');
       d.documentElement.style.removeProperty('--vh-notice-h');
+      d.documentElement.style.removeProperty('--vh-notice-top');
       w.removeEventListener('resize', onResize);
+      w.removeEventListener('scroll', onScroll);
       try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
       setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 400);
     });
@@ -601,8 +679,11 @@
   function status() {
     $$('[data-open-status]').forEach(function (s) {
       var now = new Date(); var day = now.getDay(), h = now.getHours() + now.getMinutes() / 60;
-      var open = (day >= 1 && day <= 5 && h >= 8 && h < 17);
-      s.innerHTML = '<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (open ? '#8A9A5B' : '#C9A24B') + ';box-shadow:0 0 0 4px ' + (open ? 'rgba(138,154,91,.25)' : 'rgba(201,162,75,.25)') + ';margin-right:.5rem"></span>' + (open ? 'Front desk open now' : 'Front desk closed · members 24/7');
+      // Festive self-service: no front desk 19 Dec 2026 00:00 to 4 Jan 2027 00:00 SAST.
+      var t = Date.now();
+      var holiday = t >= Date.parse('2026-12-19T00:00:00+02:00') && t < Date.parse('2027-01-04T00:00:00+02:00');
+      var open = !holiday && (day >= 1 && day <= 5 && h >= 8 && h < 17);
+      s.innerHTML = '<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (open ? '#8A9A5B' : '#C9A24B') + ';box-shadow:0 0 0 4px ' + (open ? 'rgba(138,154,91,.25)' : 'rgba(201,162,75,.25)') + ';margin-right:.5rem"></span>' + (open ? 'Front desk open now' : holiday ? 'Self-service until 4 Jan · members 24/7' : 'Front desk closed · members 24/7');
     });
   }
 
