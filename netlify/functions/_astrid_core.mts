@@ -557,11 +557,13 @@ export function fallbackAnswer(message: string, lang: Lang = Live.language(messa
 // (Village Wanderer R1,000, Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695).
 const HOLIDAY_SERVICE = { from: "2026-12-19", to: "2027-01-03" };
 const HOLIDAY_RE = /\b(?:festive|holidays?|vakansie|feestyd|new year|nuwejaar|between christmas|over christmas|oor kersfees|tussen kersfees|december break|year[- ]end|jaareinde|front desk|reception|ontvangs|printing|print|drukwerk)\b/;
+const LIGHTS = "The main light switch is in front of you as you come up the stairs, just on the left by the window. Please switch it on when you arrive, and if you are the last to leave, switch it off.";
 export function holidayText(): string {
   return "Over the holidays, from 19 December to 3 January, the Hub runs on self-service:\n\n" +
     "- Hot desks stay open and you can book them online, Monday to Friday. We are closed on weekends and on the public holidays, 25 December and 1 January.\n" +
     "- Access is arranged digitally. Once your booking is paid, your access details come to you by WhatsApp and email.\n" +
     "- There is no front desk, printing or other on-site service, and the boardrooms are closed.\n" +
+    "- " + LIGHTS + "\n" +
     "- Need anything? WhatsApp me on 063 260 3513 and I'll pass anything urgent to the team.\n\n" +
     "Full service is back on Monday, 4 January 2027. Have a blessed festive season!\n\n" + LINKS.hotDesk;
 }
@@ -699,6 +701,9 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(overview(lang, today), "", [
       { label: "Hot desk", url: LINKS.hotDesk }, { label: "Boardroom", url: LINKS.bookBoardroom },
       { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
+  }
+  if (/\b(?:light switch|lights?|main switch|ligskakelaar|ligte|lig)\b/.test(t) && /\b(?:where|switch|turn|waar|aansit|afsit|skakel|on|off)\b/.test(t)) {
+    return mk(LIGHTS, "");
   }
   // Holiday self-service period (Marius, 17 Dec 2026): desks open, no front desk, back on 4 January.
   if (today <= HOLIDAY_SERVICE.to && HOLIDAY_RE.test(t) && !/\b(?:christmas day|kersdag|25 dec(?:ember)?|op kersfees)\b/.test(t)) {
@@ -904,7 +909,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
     "DATES IN QUESTIONS: the dynamic section names the exact SAST date. Use that date and do not work one out yourself. This Friday is Friday of the current week. Next Tuesday on a Monday is tomorrow. Next Friday is Friday of the following week. A date that has already passed is not bookable.",
     "DO NOT SAY: never write 'as listed in our add-ons' or that the person is testing you. Office 14 and the Village Chamber are booked on the boardroom page, never the members app. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking. On a refund or a complaint, start with a short apology, then hand it to the team. Say Village Virtual Pro in full. A registered CIPC and SARS address is included in Village Virtual Pro and is R250 a month excl VAT on the other virtual plans. The street address is 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600. Locker: R40 a day, R150 a week, R350 a month, all excl VAT. Portable monitor: R100 a day, R350 a week, R950 a month, all excl VAT. Always label those excl VAT and give the incl-VAT amount.",
-    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online on weekdays (closed weekends, 25 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027.",
+    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online on weekdays (closed weekends, 25 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027. Lights: " + LIGHTS + "",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,

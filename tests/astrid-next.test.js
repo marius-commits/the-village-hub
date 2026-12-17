@@ -922,3 +922,16 @@ test('holiday self-service answer, and the desk offer runs to 31 December 2027',
   assert.match(plans.turn.reply, /31 December 2027/);
   assert.doesNotMatch(plans.turn.reply, /31 December 2026/);
 });
+
+test('light switch: where it is, and switch off when last out', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const now = new Date('2026-12-21T06:00:00Z');
+  for (const q of ['Where is the light switch?', 'Waar is die ligskakelaar?', 'How do I switch the lights on?']) {
+    const r = await core.runTurn({ channel: 'web', externalRef: 'lights-' + q.length, message: q, contact: {}, isTest: true, introShown: true, now });
+    assert.match(r.turn.reply, /in front of you as you come up the stairs, just on the left by the window/, q);
+    assert.match(r.turn.reply, /last to leave, switch it off/, q);
+  }
+  const hol = await core.runTurn({ channel: 'web', externalRef: 'lights-hol', message: 'Is there a front desk over the holidays?', contact: {}, isTest: true, introShown: true, now });
+  assert.match(hol.turn.reply, /main light switch/);
+});
