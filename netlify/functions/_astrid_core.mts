@@ -1445,7 +1445,7 @@ function productPrice(message: string): string {
 function wifiComplaint(t: string): boolean {
   if (!/\b(?:wi-?fi|wifi)\b/.test(t)) return false;
   if (/\b(?:password|wagwoord|kode|code)\b/.test(t)) return false;
-  const down = /\b(?:not work|doesn'?t|didn'?t|never|slow|down|drop|complaint|kla|sleg|swak|werk nie|probleem|terrible|awful|bad|poor|useless|kak|vrot|ontevrede|issue|problem|broken|offline|disconnect|rubbish|hopeless)\b/.test(t);
+  const down = /\b(?:not work|doesn'?t|didn'?t|never|slow|down|drop\w*|complaint|kla|sleg|swak|werk nie|probleem|terrible|awful|bad|poor|useless|kak|vrot|ontevrede|issue|problem|broken|offline|disconnect\w*|rubbish|hopeless|frustrat\w*|cutting out|keeps? (?:cutting|going|failing)|(?:can'?t|cannot|can not) (?:work|connect|get (?:any )?work)|val (?:heeltyd )?uit|sny uit)\b/.test(t);
   if (/\b(?:fast|goed|good|free|gratis|included|fibre|fiber)\b/.test(t) && !down) return false;
   return down;
 }

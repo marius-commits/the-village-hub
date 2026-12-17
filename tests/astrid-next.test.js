@@ -870,3 +870,25 @@ test('booking pages block SA public holidays, plus the boardroom closure 19 Dec 
   assert.match(desks, /if\(w >= 1 && w <= 5 && !holiday\(iso\(d\)\)\) out\.push/, 'the desk day picker skips holidays');
   assert.match(rooms, /function isClosedDate\(d\)\{ return inClosure\(d\) \|\| Boolean\(holiday\(d\)\); \}/, 'the boardroom form blocks holidays');
 });
+
+test('Wi-Fi complaints in everyday wording go to Christel, not the amenities answer', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  for (const q of [
+    'The Wi-Fi keeps dropping out today, I cannot work like this. Very frustrating.',
+    "Wifi keeps disconnecting, I can't get any work done",
+    'The wifi is not working again',
+    'Die wifi val heeltyd uit',
+  ]) {
+    const turn = await laterTurn(core, q);
+    assert.equal(turn.escalate, true, q);
+    assert.match(turn.reply, /sorry/i, q);
+    assert.match(turn.reply, /Christel/, q);
+    assert.doesNotMatch(turn.reply, /Good news|fast fibre/i, q);
+  }
+  // Questions about the Wi-Fi stay normal answers.
+  for (const q of ['Is the wifi fast?', 'Do you have parking and good wifi?']) {
+    const turn = await laterTurn(core, q);
+    assert.equal(turn.escalate, false, q);
+  }
+});
