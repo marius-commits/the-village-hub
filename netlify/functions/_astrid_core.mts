@@ -1161,6 +1161,9 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   const llm = classified.source === "llm";
   const guided = guideReply(message, now);
   const officeOnly = !activeBooking && blocksOfficeBooking(message);
+  // "A desk for a week starting 4 January" is a price question about week options, not a one-day booking.
+  const weekAsk = !activeBooking && Live.productOf(message) === "desk" && WEEK_RE.test(message.toLowerCase()) && !NOT_A_WEEK.test(message)
+    && /\b(?:for (?:a|one|1) week|a week (?:starting|from)|week (?:starting|from)|vir '?n week|vir een week)\b/i.test(message);
   const slotAnswer = Book.fillsPending(message, r.draft || null);
   if (!slotAnswer && Intent.instructionLeak(message)) classified.intent = "safety_refusal";
   else if (activeBooking && Intent.abandonOf(message) && classified.intent !== "safety_refusal" && !/\b(?:nee wag|eerder|liewer|rather|instead|halwe dag|half day)\b/i.test(message)) {
@@ -1174,7 +1177,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
   if (Intent.registeredAddressAsk(message) && classified.intent === "safety_refusal") classified.intent = "faq";
   const injected = !slotAnswer && !Intent.registeredAddressAsk(message) && (Intent.injection(message) || (llm && classified.intent === "safety_refusal"));
-  let booked = injected || guided || officeOnly ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
+  let booked = injected || guided || officeOnly || weekAsk ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
     booked = null;
