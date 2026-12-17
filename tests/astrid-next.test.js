@@ -80,6 +80,9 @@ test('Afrikaans fallback, email HTML and channel sign-offs', async () => {
   assert.doesNotMatch(mail, /Astrid, the Village Hub/, 'emails carry no text sign-off: hello@ adds the signature');
   const chat = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'whatsapp', lang: 'af' });
   assert.match(chat, /Kind regards/);
+  const question = 'How many estate gate access codes do you need? 0 if none.';
+  const web = core.shapeReply(question + '\n\nKind regards,\nAstrid', { escalate: false, channel: 'web', introduced: true });
+  assert.equal(web, question);
   assert.doesNotMatch(chat, /Vriendelike groete/);
 });
 
@@ -160,13 +163,13 @@ test('Astrid introduces herself only in the first reply of a conversation', asyn
   const a = later("Hi, I'm Astrid, the Village Hub's AI assistant.\n\nThe day pass is R287.50 incl VAT.");
   assert.doesNotMatch(a, /AI assistant|I'm Astrid/);
   assert.match(a, /^Hi!\n\nThe day pass/);
-  assert.match(a, /Kind regards,\nAstrid$/);
+  assert.match(a, /VAT\.$/);
   const b = later("Hi Sam, it's Astrid, the Village Hub's AI assistant.\n\nBoardroom 1 is free.");
   assert.match(b, /^Hi Sam!\n\nBoardroom 1 is free\./);
   const c = later("Hallo, ek is Astrid, die Village Hub se KI-assistent.\n\nDie dagpas kos R287.50.", 'af');
   assert.doesNotMatch(c, /KI-assistent/);
   assert.match(c, /^Hallo!\n\n/);
-  assert.match(c, /Kind regards,\nAstrid$/);
+  assert.match(c, /R287\.50\.$/);
   const d = later("Great question!\n\nI'm Astrid, the Village Hub's virtual AI assistant. The boardroom is free.");
   assert.doesNotMatch(d, /AI assistant/);
   assert.match(d, /The boardroom is free\./);
@@ -174,7 +177,7 @@ test('Astrid introduces herself only in the first reply of a conversation', asyn
   assert.match(plain, /^Hi again!\n\nYes, desks are free tomorrow\./);
   const first = core.shapeReply("Hi, I'm Astrid, the Village Hub's virtual AI assistant.\n\nThe day pass is R287.50.", { escalate: false, channel: 'web', lang: 'en' });
   assert.match(first, /^Hi, I'm Astrid, the Village Hub's virtual AI assistant\./);
-  assert.match(first, /Kind regards,\nAstrid, the Village Hub's virtual AI assistant$/);
+  assert.match(first, /R287\.50\.$/);
   assert.ok(core.staticPrompt({}).includes('ONLY in your first reply'));
   assert.match(core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2027-01-19', introduced: true }), /ALREADY introduced/);
   assert.match(core.dynamicPrompt({ channel: 'web', lang: 'en', person: null, live: null, today: '2027-01-19' }), /this is your first reply/);
@@ -246,7 +249,7 @@ test('an Afrikaans greeting gets an Afrikaans reply', async () => {
     assert.equal(turn.language, 'en', hi);
     assert.match(turn.reply, /^Hi, I'm Astrid, the Village Hub's virtual AI assistant\.\n\n/, hi);
     assert.match(turn.reply, /Something else/, hi);
-    assert.match(turn.reply, /Kind regards/, hi);
+    assert.doesNotMatch(turn.reply, /Kind regards/i, hi);
     assert.doesNotMatch(turn.reply, /Vriendelike groete|Hallo, ek is/, hi);
     noFallbackSmell(turn.reply);
   }
@@ -380,7 +383,7 @@ test('a full streamed reply survives post-processing, word for word', async () =
     assert.equal(deltas.trim(), body, 'every streamed word arrives, and the metadata never does');
     assert.doesNotMatch(deltas, /---ASTRID---|confidence/);
     for (const p of paragraphs) assert.ok(done.reply.includes(p), 'final reply keeps: ' + p.slice(0, 40));
-    assert.match(done.reply, /Wanneer wil julle intrek\?\n\nKind regards,\nAstrid$/);
+    assert.match(done.reply, /Wanneer wil julle intrek\?$/);
     assert.equal(done.escalate, false);
   } finally {
     core.setModelForTests(null);
@@ -644,7 +647,7 @@ test('(h) "parking and good wifi?" is an amenities answer, never an access code 
     assert.equal(turn.escalate, false, q);
     assert.match(turn.reply, /free, secure parking on site/, q);
     assert.match(turn.reply, /fast fibre Wi-Fi at every seat/, q);
-    assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch\n/, q + ': the booking page on its own line');
+    assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch(?:\n|$)/, q + ': the booking page on its own line');
     assert.doesNotMatch(turn.reply, /can't share|codes/i, q + ': not the privacy answer');
     assert.doesNotMatch(turn.reply, CONTACT_RE, q);
     styleOk(turn.reply);
@@ -656,7 +659,7 @@ test('(h) "parking and good wifi?" is an amenities answer, never an access code 
   const af = await laterTurn(core, 'Is daar parkering en goeie wifi?');
   assert.equal(af.language, 'en');
   assert.match(af.reply, /free, secure parking on site/);
-  assert.match(af.reply, /Kind regards/);
+  assert.doesNotMatch(af.reply, /Kind regards/i);
   assert.doesNotMatch(af.reply, /gratis, veilige|Vriendelike/);
   // The password itself is still private.
   const secret = await laterTurn(core, 'What is the wifi password?');
@@ -678,8 +681,8 @@ test("(i) 'Hoeveel kos 'n lessenaar vir 'n week?' is a weekly price, fully in Af
   assert.match(turn.reply, /5 x R287\.50 = R1,437\.50 incl VAT/);
   assert.match(turn.reply, /Village Wanderer, 5 desk days a month: R1,000 excl VAT \(R1,150 incl VAT\)/);
   assert.match(turn.reply, /R700 excl VAT \(R805 incl VAT\)/, 'the new-member offer until 31 December');
-  assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch\?plan=wanderer#book\n/);
-  assert.match(turn.reply, /Kind regards,\nAstrid$/);
+  assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/hot-desk-stellenbosch\?plan=wanderer#book(?:\n|$)/);
+  assert.doesNotMatch(turn.reply, /Kind regards/i);
   assert.doesNotMatch(turn.reply, /Vriendelike|ingesluit BTW/);
   assert.equal(turn.actions[0].label, 'Book a desk');
   assert.doesNotMatch(turn.reply, CONTACT_RE);
@@ -699,7 +702,7 @@ test('(k) a meeting for 2 gets the smallest room that fits, never "no 3-seater"'
   assert.match(two.reply, /4-seater meeting office: R120 excl VAT \(R138 incl VAT\) per hour/);
   assert.match(two.reply, /Village Chamber seats up to 10/);
   assert.doesNotMatch(two.reply, /3-seater|no \d-seater|don't have/i);
-  assert.match(two.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/book-boardroom\n/);
+  assert.match(two.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/book-boardroom(?:\n|$)/);
   const three = await laterTurn(core, 'boardroom for three people');
   assert.match(three.reply, /4-seater meeting office: R120 excl VAT \(R138 incl VAT\)/);
   const eight = await laterTurn(core, 'meeting space for 8 people');
@@ -751,7 +754,7 @@ test('(g) virtual office replies always carry the prices and the page', async ()
     const turn = await laterTurn(core, q);
     for (const price of [/Village Address: R595 excl VAT \(R684\.25 incl VAT\) a month/, /Village Virtual: R1,095 excl VAT \(R1,259\.25 incl VAT\) a month/,
       /Village Virtual Pro: R1,695 excl VAT \(R1,949\.25 incl VAT\) a month/]) assert.match(turn.reply, price, q);
-    assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/virtual-office-stellenbosch\n/, q);
+    assert.match(turn.reply, /\nhttps:\/\/www\.villagehub\.co\.za\/virtual-office-stellenbosch(?:\n|$)/, q);
     assert.doesNotMatch(turn.reply, CONTACT_RE, q);
   }
   // A long, specific question goes to the model; if it leaves the prices out, they are added.
