@@ -10,7 +10,7 @@
 // command centre (Astrid tab) for one-tap approval. Nothing is sent to the client from here.
 // STOP/START words, rating replies, non-text messages, team members and muted, internal or test
 // contacts never reach Astrid. The draft runs in the background, so inbound handling is unchanged.
-// Rollback: client_suggest=false (instant) or redeploy v24.
+// Client drafts stay on unless Marius sets client_suggest to false. Rollback: client_suggest=false (instant) or redeploy v24.
 //
 // v26 (17 Dec 2026, Marius): CLIENT AUTO path. When astrid_test_mode.client_auto === true, a client
 // text gets Astrid's reply sent straight back on WhatsApp (delivery "sent"), the same way the website
@@ -46,7 +46,7 @@ export async function maybeAstridStaffTest(
     const { data: member } = await sb.from("wa_team_members").select("name, wa_id").eq("wa_id", from).eq("active", true).maybeSingle();
     const allow: string[] = Array.isArray(cfg.allow_names) ? cfg.allow_names : [];
     if (!member || !allow.includes(String(member.name))) {
-      if (!member && (cfg.client_suggest === true || cfg.client_auto === true)) return clientSuggestInBackground(sb, token, cfg, msg, inbound);
+      if (!member && (cfg.client_suggest !== false || cfg.client_auto === true)) return clientSuggestInBackground(sb, token, cfg, msg, inbound);
       return null;   // not allowlisted staff -> unchanged
     }
 
@@ -118,7 +118,7 @@ function clientSuggestInBackground(sb: SB, token: string | null, cfg: any, msg: 
   if (inbound?.consent) return null;                          // STOP / START words: consent handling only
   if (inbound?.rating && inbound.rating.handled === true) return null;   // rating replies: rating flow only
   const auto = autoFor(cfg, String(msg.from || "")) && Boolean(token);
-  if (!auto && cfg.client_suggest !== true) return null;
+  if (!auto && cfg.client_suggest === false) return null;
   const job = clientSuggest(sb, cfg, msg, inbound, auto ? token : null)
     .then((r) => { if (r && r.astrid_client !== "drafted" && r.astrid_client !== "replied") console.error("astrid_client", JSON.stringify(r).slice(0, 200)); })
     .catch((e) => console.error("astrid_client", String(e).slice(0, 200)));

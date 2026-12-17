@@ -555,7 +555,17 @@ export function fallbackAnswer(message: string, lang: Lang = Live.language(messa
 // right booking page: no model, so no wrong price, no stray /pricing link and no English
 // slipping into an Afrikaans reply. Prices match the site and the Spacebring plans
 // (Village Wanderer R1,000, Village Address R595, Village Virtual R1,095, Village Virtual Pro R1,695).
-const OFFER_END = "2026-12-31"; // new-member offer on the site: 30% off 5/10-day plans, 50% off monthly desks
+const HOLIDAY_SERVICE = { from: "2026-12-19", to: "2027-01-03" };
+const HOLIDAY_RE = /\b(?:festive|holidays?|vakansie|feestyd|new year|nuwejaar|between christmas|over christmas|oor kersfees|tussen kersfees|december break|year[- ]end|jaareinde|front desk|reception|ontvangs|printing|print|drukwerk)\b/;
+export function holidayText(): string {
+  return "Over the holidays, from 19 December to 3 January, the Hub runs on self-service:\n\n" +
+    "- Hot desks stay open and you can book them online, Monday to Friday. We are closed on weekends and on the public holidays, 25 December and 1 January.\n" +
+    "- Access is arranged digitally. Once your booking is paid, your access details come to you by WhatsApp and email.\n" +
+    "- There is no front desk, printing or other on-site service, and the boardrooms are closed.\n" +
+    "- Need anything? WhatsApp me on 063 260 3513 and I'll pass anything urgent to the team.\n\n" +
+    "Full service is back on Monday, 4 January 2027. Have a blessed festive season!\n\n" + LINKS.hotDesk;
+}
+const OFFER_END = "2027-12-31"; // new-member offer on the site: 30% off 5/10-day plans, 50% off monthly desks
 const AMENITY_RE = /\b(?:parking|park|parkering|wi-?fi|wifi|internet|fibre|fiber|vesel|connection|aircon|air-?con|lugversorging|coffee|koffie|kitchen|kombuis)\b/i;
 const WEEK_RE = /\b(?:a week|per week|for (?:a|one|1) week|weekly|week pass|weekpas|vir 'n week|vir n week|vir een week|per week|weekliks|weeklikse|5 days|five days|5 dae|vyf dae)\b|\bweek\b/i;
 const NOT_A_WEEK = /\b(?:next|this|coming|following|volgende|hierdie|aanstaande)\s+week\b/i;
@@ -585,7 +595,7 @@ function overview(lang: Lang, today: string): string {
   const offer = offerOn(today);
   return "Here's what we've got at the Hub, in Nooitgedacht Village:\n\n" +
     "- Hot desks and day passes: R287.50 incl VAT a day, R60 excl VAT an hour, or a half day (4 hours, morning 08:00-12:00 or afternoon 13:00-17:00) at R150 excl VAT\n" +
-    "- Dedicated desks: your own desk, " + wv(3500, lang) + " a month" + (offer ? " (50% off for new members who join by 31 December)" : "") + "\n" +
+    "- Dedicated desks: your own desk, " + wv(3500, lang) + " a month" + (offer ? " (50% off for new members who join by 31 December 2027)" : "") + "\n" +
     "- Private offices: furnished, from " + wv(8100, lang) + " a month\n" +
     "- Boardrooms: from " + wv(350, lang) + " an hour\n" +
     "- Virtual office: a Stellenbosch business address from " + wv(595, lang) + " a month\n\n" +
@@ -614,7 +624,7 @@ function deskPlans(lang: Lang, today: string): string {
     row("Village Visitor", 1600, 30, "10 desk days a month") + "\n" +
     row("Village Local", 3000, 50, "Any hot desk, every weekday") + "\n" +
     row("Village Resident", 3500, 50, "Your own dedicated desk") + "\n\n" +
-    (offer ? "New members who join by 31 December 2026 get 30% off the day-pass plans and 50% off the monthly desks.\n\n" : "") +
+    (offer ? "New members who join by 31 December 2027 get 30% off the day-pass plans and 50% off the monthly desks.\n\n" : "") +
     "Sign up yourself here:\n" + LINKS.hotDesk;
 }
 
@@ -624,7 +634,7 @@ function weekDesk(lang: Lang, today: string): string {
   return "For a week at a hot desk, there are two easy ways to do it:\n\n" +
     "- Five day passes, booked day by day (Village Nomad): 5 x R287.50 = R1,437.50 incl VAT\n" +
     "- Village Wanderer, 5 desk days a month: " + wv(1000, lang) + " a month\n\n" +
-    (offer ? "New members who sign up by 31 December 2026 get 30% off the Wanderer:\n" + wv(700, lang) + " a month\n\n" : "") +
+    (offer ? "New members who sign up by 31 December 2027 get 30% off the Wanderer:\n" + wv(700, lang) + " a month\n\n" : "") +
     "The Wanderer is the smarter pick if you'll be back next month too. Book yourself here:\n" + link;
 }
 
@@ -689,6 +699,10 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(overview(lang, today), "", [
       { label: "Hot desk", url: LINKS.hotDesk }, { label: "Boardroom", url: LINKS.bookBoardroom },
       { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
+  }
+  // Holiday self-service period (Marius, 17 Dec 2026): desks open, no front desk, back on 4 January.
+  if (today <= HOLIDAY_SERVICE.to && HOLIDAY_RE.test(t) && !/\b(?:christmas day|kersdag|25 dec(?:ember)?|op kersfees)\b/.test(t)) {
+    return mk(holidayText(), p === "desk" ? "hot_desk" : "", [{ label: "Book a desk", url: LINKS.hotDesk }]);
   }
   if (/\b(?:christmas|kersdag|kersfees)\b/.test(t)) {
     let line = "We are closed on 25 December (Christmas Day).";
@@ -890,6 +904,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
     "DATES IN QUESTIONS: the dynamic section names the exact SAST date. Use that date and do not work one out yourself. This Friday is Friday of the current week. Next Tuesday on a Monday is tomorrow. Next Friday is Friday of the following week. A date that has already passed is not bookable.",
     "DO NOT SAY: never write 'as listed in our add-ons' or that the person is testing you. Office 14 and the Village Chamber are booked on the boardroom page, never the members app. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking. On a refund or a complaint, start with a short apology, then hand it to the team. Say Village Virtual Pro in full. A registered CIPC and SARS address is included in Village Virtual Pro and is R250 a month excl VAT on the other virtual plans. The street address is 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600. Locker: R40 a day, R150 a week, R350 a month, all excl VAT. Portable monitor: R100 a day, R350 a week, R950 a month, all excl VAT. Always label those excl VAT and give the incl-VAT amount.",
+    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online on weekdays (closed weekends, 25 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027.",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,

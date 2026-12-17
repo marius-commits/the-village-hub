@@ -687,7 +687,7 @@ test("(i) 'Hoeveel kos 'n lessenaar vir 'n week?' is a weekly price, fully in Af
   assert.equal(turn.actions[0].label, 'Book a desk');
   assert.doesNotMatch(turn.reply, CONTACT_RE);
   // English, and after the offer ends.
-  const en = await laterTurn(core, 'How much is a desk for a week?', { now: new Date('2027-01-19T08:00:00Z') });
+  const en = await laterTurn(core, 'How much is a desk for a week?', { now: new Date('2028-01-19T08:00:00Z') });
   assert.match(en.reply, /R1,437\.50 incl VAT/);
   assert.match(en.reply, /R1,000 excl VAT \(R1,150 incl VAT\) a month/);
   assert.doesNotMatch(en.reply, /30% off/);
@@ -891,4 +891,34 @@ test('Wi-Fi complaints in everyday wording go to Christel, not the amenities ans
     const turn = await laterTurn(core, q);
     assert.equal(turn.escalate, false, q);
   }
+});
+
+test('"desk for 3 hours" is one desk for three hours, not three desks', async () => {
+  const B = require('../netlify/functions/_astrid_book.js');
+  const NOWX = new Date('2026-12-17T06:00:00Z');
+  const r = await B.bookingTurn('I want to book a hot desk for 3 hours on 5 January from 9am', null, { now: NOWX });
+  assert.notEqual(r.draft.desk_count, '3');
+  assert.equal(r.draft.duration_minutes, '180');
+  const team = await B.bookingTurn('I want to book desks for 3 on 6 January', null, { now: NOWX });
+  assert.equal(team.draft.desk_count, '3');
+  const four = await B.bookingTurn('I want to book 4 desks on 6 January', null, { now: NOWX });
+  assert.equal(four.draft.desk_count, '4');
+});
+
+test('holiday self-service answer, and the desk offer runs to 31 December 2027', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const now = new Date('2026-12-17T08:00:00Z');
+  for (const q of ['Is the hub open between Christmas and New Year, and how do I get in?', 'Is there a front desk over the holidays?', 'Werk julle oor die vakansie?']) {
+    const r = await core.runTurn({ channel: 'web', externalRef: 'hol-' + q.length, message: q, contact: {}, isTest: true, introShown: true, now });
+    assert.match(r.turn.reply, /self-service/, q);
+    assert.match(r.turn.reply, /4 January 2027/, q);
+    assert.match(r.turn.reply, /no front desk, printing/i, q);
+    assert.equal(r.turn.escalate, false, q);
+  }
+  const xmas = await core.runTurn({ channel: 'web', externalRef: 'hol-x', message: 'Are you open on Christmas Day?', contact: {}, isTest: true, introShown: true, now });
+  assert.doesNotMatch(xmas.turn.reply, /self-service/, 'Christmas Day answer unchanged');
+  const plans = await core.runTurn({ channel: 'web', externalRef: 'hol-p', message: 'How much is a dedicated desk per month?', contact: {}, isTest: true, introShown: true, now: new Date('2027-01-05T08:00:00Z') });
+  assert.match(plans.turn.reply, /31 December 2027/);
+  assert.doesNotMatch(plans.turn.reply, /31 December 2026/);
 });

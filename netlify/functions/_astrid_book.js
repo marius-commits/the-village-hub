@@ -247,7 +247,7 @@ function grab(draft, text, now) {
   const key = missingKey(draft);
   const ws = t.match(/\b(?:workshop|event|funksie)\b[^.]{0,30}\b(\d{1,2})\b/i);
   if (ws) { draft.kind = draft.kind || 'boardroom'; if (!draft.guests) draft.guests = ws[1]; }
-  const many = t.match(/\b(\d{1,2})\s+desks?\b/i) || t.match(/\bdesks?\s+for\s+(\d{1,2})\b/i);
+  const many = t.match(/\b(\d{1,2})\s+desks?\b/i) || t.match(/\bdesks?\s+for\s+(\d{1,2})\b(?!\s*(?:hours?|hrs?|h\b|uur|ure|days?|dae|weeks?|weke|months?|maande|am\b|pm\b|[:h.]\d))/i);
   if (many) { draft.kind = draft.kind || 'desk'; draft.desk_count = many[1]; }
   if (!draft.kind) {
     if (/office 14|kantoor 14/i.test(t)) { draft.kind = 'boardroom'; draft.room = 'office14'; }
@@ -437,7 +437,7 @@ function ask(draft, _lang, examples) {
 function groupMoney(n) {
   const rounded = Math.round(Number(n) * 100) / 100;
   const [w, c] = String(rounded).split('.');
-  return w.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (c ? '.' + c : '');
+  return w.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (c ? '.' + c.padEnd(2, '0') : '');
 }
 function priceLine(draft, lang) {
   const af = false;
