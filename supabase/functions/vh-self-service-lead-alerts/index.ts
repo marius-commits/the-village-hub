@@ -2,6 +2,8 @@
 // Staff-only email alerts for new website, Google Ads and self-service leads.
 // Instant alert on every new website / google_ads / spacebring_self_service lead.
 // Repeat bookings stay on the 18:00 SAST digest only.
+// Phase 0 (17 Dec 2026): WhatsApp leads get the instant alert and count in the
+// digest; mode "watchdog" emails when WhatsApp or the Spacebring ingest goes quiet.
 // Recipients come from one wa_settings key: self_service_lead_alert_emails.
 // Auth: x-vh-key must equal wifi_fn_key. Never messages a client number.
 // The subject carries the client's name. Phone and email stay out of the subject.
@@ -145,6 +147,89 @@ async function leadForAlert(sb: any, lead: any) {
   }
 }
 
+const MIRROR_SOURCES = ["spacebring_self_service", "repeat_booking"];
+const SOURCE_LABELS: Record<string, string> = {
+  whatsapp: "WhatsApp",
+  website: "Website",
+  google_ads: "Google Ads",
+  gbp: "Google Business Profile",
+  email: "Email",
+  referral: "Referral",
+  walk_in: "Walk-in",
+  spacebring: "Spacebring",
+  zoho: "Zoho",
+  other: "Other",
+  spacebring_self_service: "Self-service",
+  repeat_booking: "Repeat booking",
+};
+
+function isInternal(r: any) {
+  const email = String(r?.email || "").toLowerCase();
+  const name = `${r?.first_name || ""} ${r?.last_name || ""}`;
+  return /@(brick-field|villagehub)\.co\.za$/.test(email) || /\btest\b/i.test(name);
+}
+
+function ageText(iso: string) {
+  const h = (Date.now() - new Date(iso).getTime()) / 36e5;
+  if (!Number.isFinite(h) || h < 0) return "just now";
+  if (h < 48) return `${Math.max(1, Math.round(h))} h`;
+  return `${Math.round(h / 24)} days`;
+}
+
+// Silence watchdog. WhatsApp: no webhook event for longer than the allowed
+// gap (24 h; 66 h on a Monday so a quiet weekend does not alarm). Spacebring:
+// the 15-minute ingest has not run cleanly for over 2 hours. One email per
+// problem per 24 hours, to wa_settings.lead_watchdog_emails.
+async function watchdog(sb: any, dry: boolean) {
+  const now = new Date();
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Johannesburg", weekday: "short" }).format(now);
+  const waLimitH = weekday === "Mon" ? 66 : 24;
+  const problems: string[] = [];
+  const keys: string[] = [];
+
+  const { data: wa } = await sb.from("wa_webhook_events").select("received_at").order("received_at", { ascending: false }).limit(1);
+  const waLast = wa && wa[0] ? new Date(wa[0].received_at) : null;
+  const waGapH = waLast ? (now.getTime() - waLast.getTime()) / 36e5 : Infinity;
+  if (waGapH > waLimitH) {
+    problems.push(`WhatsApp: nothing has reached the system for ${Number.isFinite(waGapH) ? Math.round(waGapH) + " hours" : "ever"} (last event ${waLast ? waLast.toISOString() : "none"}). Send a test message to 063 260 3513; if no row appears in /admin/leads, check the Meta webhook subscription.`);
+    keys.push("wa");
+  }
+
+  const { data: cur } = await sb.from("wa_settings").select("value").eq("key", "spacebring_lead_ingest_cursor").maybeSingle();
+  const c = cur?.value || {};
+  const lastRun = c.last_run_at ? new Date(c.last_run_at) : null;
+  const sbGapH = lastRun ? (now.getTime() - lastRun.getTime()) / 36e5 : Infinity;
+  if (sbGapH > 2 || (c.last_status && c.last_status !== "ok")) {
+    problems.push(`Spacebring: the booking ingest last ran ${lastRun ? lastRun.toISOString() : "never"} with status "${c.last_status || "unknown"}". New bookings are not reaching the lead tracker.`);
+    keys.push("sb");
+  }
+
+  const { data: stRow } = await sb.from("wa_settings").select("value").eq("key", "lead_watchdog_state").maybeSingle();
+  const state = stRow?.value || {};
+  const key = keys.join("+");
+  const recently = state.last_key === key && state.last_at && (now.getTime() - new Date(state.last_at).getTime()) < 24 * 36e5;
+
+  if (!problems.length) {
+    if (!dry && state.last_key) {
+      await sb.from("wa_settings").upsert({ key: "lead_watchdog_state", value: { last_key: "", last_at: null, cleared_at: now.toISOString() } });
+    }
+    return { ok: true, mode: "watchdog", healthy: true, wa_gap_h: Math.round(waGapH * 10) / 10, sb_gap_h: Math.round(sbGapH * 10) / 10 };
+  }
+  if (dry || recently) {
+    return { ok: true, mode: "watchdog", healthy: false, problems, sent: false, reason: dry ? "dry" : "already alerted in the last 24 h" };
+  }
+  const { data: toRow } = await sb.from("wa_settings").select("value").eq("key", "lead_watchdog_emails").maybeSingle();
+  const to = toRow ? recipientsFrom(toRow.value) : ["marius@brick-field.co.za", "hello@villagehub.co.za"];
+  const subject = `Lead capture check: ${keys.map((k) => (k === "wa" ? "WhatsApp quiet" : "Spacebring ingest stalled")).join(", ")}`;
+  const text = `The lead watchdog found a possible capture gap.\n\n${problems.map((p) => `• ${p}`).join("\n")}\n\n${ADMIN_LEADS}`;
+  const html = `<p>The lead watchdog found a possible capture gap.</p><ul>${problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p><a href="${ADMIN_LEADS}">Open the lead tracker</a></p>`;
+  const sent = await sendResend({ to, subject, text, html });
+  if (sent.ok) {
+    await sb.from("wa_settings").upsert({ key: "lead_watchdog_state", value: { last_key: key, last_at: now.toISOString() } });
+  }
+  return { ok: sent.ok, mode: "watchdog", healthy: false, problems, sent: sent.ok, error: sent.ok ? undefined : sent.error };
+}
+
 Deno.serve(async (req) => {
   try {
     if (req.method !== "POST") return j({ ok: false, error: "POST only" }, 405);
@@ -155,8 +240,8 @@ Deno.serve(async (req) => {
 
     const b = await req.json().catch(() => ({}));
     const mode = String(b.mode || "");
-    if (!["alert", "digest", "dry_run", "test", "backfill"].includes(mode)) {
-      return j({ ok: false, error: "mode must be alert, digest, dry_run, test or backfill" }, 400);
+    if (!["alert", "digest", "dry_run", "test", "backfill", "watchdog"].includes(mode)) {
+      return j({ ok: false, error: "mode must be alert, digest, dry_run, test, backfill or watchdog" }, 400);
     }
 
     const { data: settingRow } = await sb.from("wa_settings").select("value").eq("key", SETTING_KEY).maybeSingle();
@@ -167,6 +252,10 @@ Deno.serve(async (req) => {
       const { data, error } = await sb.rpc("backfill_self_service_leads");
       if (error) return j({ ok: false, error: error.message }, 500);
       return j({ ok: true, mode, result: data });
+    }
+
+    if (mode === "watchdog") {
+      return j(await watchdog(sb, b.dry === true));
     }
 
     if (mode === "alert") {
@@ -193,23 +282,47 @@ Deno.serve(async (req) => {
     const end = `${sast.date}T23:59:59.999+02:00`;
     const { data: rows, error } = await sb
       .from("leads")
-      .select("id, first_name, last_name, product, source, source_detail, external_ref, won_value_zar, created_at, utm_source, utm_medium, utm_campaign")
-      .in("source", ["spacebring_self_service", "repeat_booking", "website", "google_ads"])
+      .select("id, first_name, last_name, product, source, source_detail, external_ref, won_value_zar, created_at, utm_source, utm_medium, utm_campaign, email")
       .gte("created_at", start)
       .lte("created_at", end)
       .order("created_at", { ascending: true });
     if (error) return j({ ok: false, error: error.message }, 500);
-    const list = rows || [];
+    const list = (rows || []).filter((r) => !isInternal(r));
     const neu = list.filter((r) => r.source === "spacebring_self_service");
-    const web = list.filter((r) => r.source === "website" || r.source === "google_ads");
     const rep = list.filter((r) => r.source === "repeat_booking");
-    const subject = `Lead digest ${sast.date}: ${web.length + neu.length} new, ${rep.length} repeat`;
-    const lines = list.length ? list.map((r) => `• ${lineFor(r)}`).join("\n") : "No website, Google Ads or self-service leads were recorded today.";
-    const text = `Village Hub lead digest for ${sast.date} (Africa/Johannesburg).\n\nWebsite / Google Ads: ${web.length}\nNew self-service: ${neu.length}\nRepeat bookings (digest only): ${rep.length}\n\n${lines}\n\n${ADMIN_LEADS}`;
-    const html = `<p>Village Hub lead digest for <strong>${esc(sast.date)}</strong> (Africa/Johannesburg).</p><p>Website / Google Ads: ${web.length}. New self-service: ${neu.length}. Repeat bookings (digest only): ${rep.length}.</p><pre style="font-family:inherit;white-space:pre-wrap">${esc(lines)}</pre><p><a href="${ADMIN_LEADS}">Open the lead tracker</a></p>`;
+    const enq = list.filter((r) => !MIRROR_SOURCES.includes(r.source));
+    const bySource: Record<string, number> = {};
+    for (const r of enq) bySource[r.source] = (bySource[r.source] || 0) + 1;
+    const sourceText = Object.keys(bySource).length
+      ? Object.entries(bySource).map(([k, v]) => `${SOURCE_LABELS[k] || k} ${v}`).join(", ")
+      : "none";
+
+    const { data: openRows } = await sb
+      .from("leads")
+      .select("id, first_name, last_name, product, source, created_at, first_response_at, email")
+      .in("status", ["new", "contacted", "viewing_booked", "quoted"])
+      .not("source", "in", `(${MIRROR_SOURCES.join(",")})`)
+      .limit(500);
+    const open = (openRows || []).filter((r) => !isInternal(r));
+    const unanswered = open.filter((r) => !r.first_response_at)
+      .sort((a, b2) => new Date(a.created_at).getTime() - new Date(b2.created_at).getTime());
+    const oldest = unanswered[0];
+    const oldestText = oldest ? `${fullName(oldest)} (${SOURCE_LABELS[oldest.source] || oldest.source}, ${ageText(oldest.created_at)})` : "none";
+
+    const subject = `Lead digest ${sast.date}: ${enq.length} new enquiries, ${neu.length} self-service, ${rep.length} repeat`;
+    const lines = list.length ? list.map((r) => `• ${lineFor(r)}`).join("\n") : "No leads of any kind were recorded today (WhatsApp, website, Google Ads or Spacebring).";
+    const summary = [
+      `New enquiries: ${enq.length} (${sourceText})`,
+      `New self-service bookings: ${neu.length}`,
+      `Repeat bookings: ${rep.length}`,
+      `Open enquiries: ${open.length}. Never answered: ${unanswered.length}. Oldest unanswered: ${oldestText}.`,
+    ];
+    const text = `Village Hub lead digest for ${sast.date} (Africa/Johannesburg).\n\n${summary.join("\n")}\n\n${lines}\n\n${ADMIN_LEADS}`;
+    const html = `<p>Village Hub lead digest for <strong>${esc(sast.date)}</strong> (Africa/Johannesburg).</p><p>${summary.map(esc).join("<br>")}</p><pre style="font-family:inherit;white-space:pre-wrap">${esc(lines)}</pre><p><a href="${ADMIN_LEADS}">Open the lead tracker</a></p>`;
+    const web = enq;
 
     if (mode === "dry_run") {
-      return j({ ok: true, mode, date: sast.date, new_count: neu.length, website_ads_count: web.length, repeat_count: rep.length, to_count: to.length, subject });
+      return j({ ok: true, mode, date: sast.date, new_count: neu.length, new_enquiries_count: web.length, repeat_count: rep.length, to_count: to.length, subject });
     }
 
     const sent = await sendResend({
@@ -223,7 +336,7 @@ Deno.serve(async (req) => {
       mode,
       date: sast.date,
       new_count: neu.length,
-      website_ads_count: web.length,
+      new_enquiries_count: web.length,
       repeat_count: rep.length,
       to_count: to.length,
       resend_id: sent.ok ? sent.id : null,
