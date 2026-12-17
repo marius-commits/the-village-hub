@@ -259,18 +259,19 @@ function doorBox(door) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tbody><tr>
 <td style="border:2px solid ${BRAND.gold};border-radius:10px;background-color:#FFFFFF;padding:14px 18px">
 <div style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>DOOR ACCESS</strong></div><br>
+<div style="font-size:15px">For door access, tap here to open the front door:</div><br>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tbody><tr>
-<td style="border-radius:8px;background-color:${BRAND.brown}"><a href="${esc(door.url)}" style="display:inline-block;padding:12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">🔓 Open the door</a></td>
+<td style="border-radius:8px;background-color:${BRAND.brown}"><a href="${esc(door.url)}" style="display:inline-block;padding:12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">🔓 Open the front door</a></td>
 </tr></tbody></table><br>
-<div style="font-size:15px"><strong>Works</strong> ${esc(door.window)}</div><br>
-<div style="font-size:14px;color:${BRAND.muted}">At the door, tap the button and then the door you want to open. No app or password needed. The link is just for you, so please don't forward it.</div>
+<div style="font-size:15px"><strong>Your access</strong> ${esc(door.window)}</div><br>
+<div style="font-size:14px;color:${BRAND.muted}">At the door, tap the button, then tap the door to open it. No app or password needed. The link is just for you, so please don't forward it.</div>
 </td></tr></tbody></table>`;
 }
 
 function doorText(door) {
   return [
-    "DOOR ACCESS", `🔓 Open the door: ${door.url}`, `Works ${door.window}`, "",
-    "At the door, tap the link and then the door you want to open. No app or password needed. The link is just for you, so please don't forward it.",
+    "DOOR ACCESS", `🔓 For door access, tap here to open the front door: ${door.url}`, `Your access: ${door.window}`, "",
+    "At the door, tap the link, then tap the door to open it. No app or password needed. The link is just for you, so please don't forward it.",
   ];
 }
 

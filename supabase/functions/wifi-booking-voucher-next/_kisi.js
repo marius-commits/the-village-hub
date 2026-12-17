@@ -68,11 +68,12 @@ export function windowText(from, until) {
 }
 
 /** WhatsApp: appended to the variable that carries the Wi-Fi code. One space only (Meta rejects newlines and runs of spaces). */
-export function doorNote(url) {
-  return url ? ` 🔓 Door access link: ${url}` : "";
+export function doorNote(url, window) {
+  if (!url) return "";
+  return ` 🔓 For door access, tap here to open the front door: ${url}${window ? ` (access ${clean(window)})` : ""}`;
 }
-export function withDoorLink(vars, url) {
-  const note = doorNote(url);
+export function withDoorLink(vars, url, window) {
+  const note = doorNote(url, window);
   if (!note || !vars) return vars;
   const out = { ...vars };
   for (const key of ["wifi_line", "wifi_code", "arrival_info", "arrival_info_warm", "arrival_extra"]) {

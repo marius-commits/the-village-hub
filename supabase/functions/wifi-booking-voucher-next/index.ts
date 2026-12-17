@@ -804,7 +804,7 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   const door = doorOf(row);
   const net = await ssid(c);
   const msg = renderWa({ ...row, ...view }, net);
-  if (door) msg.vars = withDoorLink(msg.vars, door.url);
+  if (door) msg.vars = withDoorLink(msg.vars, door.url, door.window);
   // Stored for the record; the email is composed again from the live booking when it is sent.
   const site = await websiteBooking(c, b).catch(() => null);
   const mail = composeEmail(b, site, { code, minutes: row.validity_minutes, net, door });

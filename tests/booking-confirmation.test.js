@@ -694,9 +694,10 @@ test('kisi live: a paid desk booking gets one link, 1 hour before to 1 hour afte
   const m = toClients()[0];
   assert.equal(toClients().length, 1);
   for (const x of ['DOOR ACCESS', url, 'Thursday 10 December, 05:30 to 22:00']) { assert.ok(m.html.includes(x), x); assert.ok(m.text.includes(x), x); }
-  assert.match(m.text, /Works Thursday 10 December, 05:30 to 22:00/);
-  assert.match(m.html, /Open the door<\/a>/);
-  assert.equal(net.wa[0].template.components[0].parameters[4].text, `🔑 Code: *code1* 🔓 Door access link: ${url}`);
+  assert.match(m.text, /For door access, tap here to open the front door: https/);
+  assert.match(m.text, /Your access: Thursday 10 December, 05:30 to 22:00/);
+  assert.match(m.html, /Open the front door<\/a>/);
+  assert.equal(net.wa[0].template.components[0].parameters[4].text, `🔑 Code: *code1* 🔓 For door access, tap here to open the front door: ${url} (access Thursday 10 December, 05:30 to 22:00)`);
   assert.doesNotMatch(net.wa[0].template.components[0].parameters[4].text, /[\r\n\t]| {5}/);
   const row = db.wa_wifi_vouchers.find(r => r.booking_ref === 'bk-1');
   assert.equal(row.kisi_status, 'created');
