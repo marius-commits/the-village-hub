@@ -389,6 +389,8 @@ html[data-vh-flow] body { scroll-padding-bottom: 5.5rem; }
 }
 .vh-notice__txt { margin: 0; font-size: .97rem; line-height: 1.55; color: rgba(248,241,229,.9); max-width: 52rem; }
 .vh-notice__txt b { font-weight: 700; color: var(--vh-gold-light); }
+.vh-notice__txt a { color: var(--vh-gold-light); text-decoration: underline; text-underline-offset: 2px; }
+.vh-notice__txt a:hover { color: #fff; }
 .vh-notice__wish { margin: .55rem 0 0; font-family: var(--vh-display); font-style: italic; font-size: 1.02rem; color: var(--vh-gold-light); }
 .vh-notice__cta { display: flex; gap: .65rem; flex-wrap: wrap; flex: none; }
 .vh-notice__btn {
@@ -424,6 +426,11 @@ body.vh-notice-on .vh-nav { top: var(--vh-notice-top, 0px); }
 body.vh-notice-on .vh-progress { top: var(--vh-notice-top, 0px); }
 body.vh-notice-on .vh-nav__mobile { max-height: calc(100vh - 76px - var(--vh-notice-top, 0px)); }
 body.vh-notice-on .jumpwrap { top: calc(76px + var(--vh-notice-top, 0px)); }
+/* Astrid's chat panel stays clear of the nav while the banner is still on screen. */
+body.vh-notice-on .vh-astrid__panel { height: min(44rem, calc(100dvh - var(--ab) - 4.6rem - 84px - var(--vh-notice-top, 0px))); }
+@media (max-width: 640px) {
+  body.vh-notice-on .vh-astrid--open .vh-astrid__panel { height: min(80dvh, calc(100dvh - var(--ab) - 60px - .6rem - 84px - var(--vh-notice-top, 0px))); }
+}
 
 /* ---------- campaign promo banner (50% off coworking) ---------- */
 .vh-promo {

@@ -287,7 +287,7 @@
           '<p class="vh-notice__head">We&rsquo;re self-service from Sat 19 Dec to Sun 3 Jan.</p>' +
           '<p class="vh-notice__txt">Desks and private offices stay open with digital access, and you can still book a desk online. ' +
             'There&rsquo;s no front-desk support, printing or other services, and boardrooms are closed. ' +
-            'Need help? WhatsApp Astrid on 063&nbsp;260&nbsp;3513. We&rsquo;re back on <b>Monday 4 January 2027</b>.</p>' +
+            'Need help? WhatsApp Astrid on 063&nbsp;260&nbsp;3513, or <a href="#astrid" class="vh-notice__chat">chat to her here</a>. We&rsquo;re back on <b>Monday 4 January 2027</b>.</p>' +
           '<p class="vh-notice__wish">Wishing you and your family a blessed festive season.</p>' +
         '</div>' +
         '<div class="vh-notice__cta">' +
@@ -316,6 +316,15 @@
     w.addEventListener('scroll', onScroll, { passive: true });
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { bar.classList.add('is-in'); place(); });
+    });
+    // Opens Astrid's web chat; on a page without the widget, falls back to WhatsApp.
+    $('.vh-notice__chat', bar).addEventListener('click', function (e) {
+      e.preventDefault();
+      if (w.VHAstrid && w.VHAstrid.open) {
+        if ((w.scrollY || 0) < h) { w.scrollTo(0, h); onScroll(); } // give the chat the full screen
+        w.VHAstrid.open();
+      }
+      else w.open(astridWa, '_blank', 'noopener');
     });
     $('.vh-notice__x', bar).addEventListener('click', function () {
       bar.classList.remove('is-in');
