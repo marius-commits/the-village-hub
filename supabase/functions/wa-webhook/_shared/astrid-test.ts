@@ -16,7 +16,8 @@
 // text gets Astrid's reply sent straight back on WhatsApp (delivery "sent"), the same way the website
 // widget answers. Same exclusions as the suggest path. If astrid_test_mode.client_auto_only is a
 // non-empty list of numbers, only those senders get auto replies; everyone else still gets a draft.
-// Astrid's own handover rules still alert the team. Rollback: client_auto=false (instant).
+// Astrid's own handover rules still alert the team. If a person typed a reply in the chat in the last
+// 12 hours, Astrid drafts instead of sending. Rollback: client_auto=false (instant).
 import { WA_PHONE_NUMBER_ID } from "./constants.ts";
 
 type SB = any;
@@ -142,6 +143,14 @@ async function clientSuggest(sb: SB, cfg: any, msg: Record<string, any>, inbound
       if (c?.muted === true || c?.is_internal === true || c?.is_test === true || c?.kind === "staff" || c?.kind === "test") return null;
       name = [c?.first_name, c?.last_name].filter(Boolean).join(" ") || undefined;
     }
+  }
+  // A person from the team typed a reply in this chat in the last 12 hours: they are handling it,
+  // so Astrid only drafts (never talks over Christel or the team).
+  if (sendToken) {
+    const since = new Date(Date.now() - 12 * 3600_000).toISOString();
+    const { data: recent } = await sb.from("wa_messages").select("client_ref").eq("conversation_id", convId)
+      .eq("direction", "out").eq("send_kind", "freeform").gte("created_at", since).limit(50);
+    if ((recent || []).some((r: any) => !String(r?.client_ref || "").startsWith("astrid:"))) sendToken = null;
   }
   const secret = await astridSecret(sb);
   if (!secret) return { astrid_client: "no_secret" };
