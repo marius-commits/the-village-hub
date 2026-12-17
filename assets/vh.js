@@ -294,11 +294,19 @@
         '<path d="M6 28 L1 25 L5 30 Z"/></g>';
     };
     var sleigh =
-      '<svg class="vh-xmas__sleigh" viewBox="0 0 250 50" aria-hidden="true" focusable="false">' +
+      '<svg class="vh-xmas__sleigh" viewBox="0 -1 250 51" aria-hidden="true" focusable="false">' +
         '<path class="l" d="M84 27 Q120 24 150 28 Q175 24 200 28 Q215 24 240 22"/>' +
         '<circle cx="22" cy="19" r="7.5"/>' +
-        '<circle cx="42" cy="19" r="8.5"/><circle cx="46" cy="8.5" r="4.2"/>' +
-        '<path d="M43 6.5 L53 2 L56 8 Z"/><circle cx="56.5" cy="8.4" r="1.9"/>' +
+        // Santa: red suit and hat with white trim, beard, waving arm.
+        '<g class="vh-xmas__santa">' +
+          '<path class="r" d="M34 26 Q33 12 42 11.5 Q51 12 50 26 Z"/>' +
+          '<path class="w" d="M34.2 21 L49.8 21 L49.8 23 L34.2 23 Z"/>' +
+          '<path class="r arm" d="M47 15 L55 6.5 L57.6 8.6 L49.6 17.6 Z"/><circle class="w" cx="57" cy="6.6" r="2.2"/>' +
+          '<circle class="s" cx="42" cy="9.6" r="3.8"/>' +
+          '<path class="w" d="M38.2 9.6 Q38.6 17.8 42 18.4 Q45.4 17.8 45.8 9.6 Q42 12.4 38.2 9.6 Z"/>' +
+          '<path class="r" d="M38.6 7 Q40 1 45 0.6 Q49.5 1 51 5.2 L47.6 6.6 Q46 4.2 45.6 7 Z"/>' +
+          '<path class="w" d="M38 6.4 L46.2 6.4 L46.2 8.2 L38 8.2 Z"/><circle class="w" cx="51" cy="5.6" r="1.8"/>' +
+        '</g>' +
         '<path d="M8 21 Q10 38 30 38 L70 38 Q79 38 81 29 L84 20 L71 25 L20 25 Z"/>' +
         '<path class="l" d="M2 44 L72 44 Q86 44 88 34 M22 38 L22 44 M58 38 L58 44"/>' +
         REINDEER(96) + REINDEER(148) + REINDEER(200) +
