@@ -50,6 +50,9 @@ for (const [name, S, make] of [['desk', Desk, desk], ['boardroom', Board, room]]
     assert.equal(m.replyTo, 't@example.co.za');
     assert.match(m.subject, /3 codes needed for .* Thandi Mokoena \(XX-2026-0001\)/);
     for (const re of [/082 123 4567/, /09:00 to 11:00/, /Not paid yet/]) assert.match(m.html, re);
+    assert.match(m.html, /The codes are made automatically once the booking is paid/);
+    assert.match(m.html, /Gate code needed by hand/);
+    assert.doesNotMatch(m.html, /Arrange the codes/);
     assert.doesNotMatch(m.subject + m.html, /—/);
     assert.match(x.sent[0].html, /Gate access<\/strong> 3 codes requested/); // the customer's own email
     assert.ok(x.events.some(e => e.type === 'gate_codes_alert' && e.detail.sent));
@@ -94,6 +97,15 @@ test('when the booking is paid or lapses, the gate people hear, with nobody emai
   assert.match(DeskFlow.memo(b), /Security gate: 1 code needed/);
 });
 
+test('one code and several codes tell the team they are made automatically', () => {
+  const what = { space: 'Hot desk', date: '1 December 2026', time: '09:00 to 11:00', people: 1, state: 'held' };
+  const one = Gate.alert({ ...who, gate_codes: 1, reference: 'HD-1', company_name: 'Mokoena Design', notes: '' }, what);
+  assert.match(one.html, /The code is made automatically once the booking is paid/);
+  assert.doesNotMatch(one.html, /The codes are made/);
+  const many = Gate.alert({ ...who, gate_codes: 3, reference: 'HD-1', company_name: 'Mokoena Design', notes: '' }, what);
+  assert.match(many.html, /The codes are made automatically once the booking is paid/);
+});
+
 test('both pages ask, and allow the same maximum as the server', () => {
   for (const p of ['hot-desk-stellenbosch.html', 'book-boardroom.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
@@ -101,5 +113,7 @@ test('both pages ask, and allow the same maximum as the server', () => {
     assert.ok(html.includes(`var MAX_GATE = ${Gate.MAX_CODES};`));
     assert.ok(html.includes(`max="${Gate.MAX_CODES}"`));
     assert.match(html, /gate_codes: gateCodes\(\)|p\.gate_codes = gateCodes\(\)/);
+    assert.match(html, /Your gate access ' \+ \(n === 1 \? 'code comes' : 'codes come'\) \+ ' with your booking confirmation by email and WhatsApp\./);
+    assert.doesNotMatch(html, /We will contact you with/);
   }
 });

@@ -109,7 +109,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/vh.css?v=10">
+  <link rel="stylesheet" href="/assets/vh.css?v=12">
   <style>
     html, body { overflow-x: hidden; max-width: 100vw; }
     body{ background:var(--vh-linen); }
@@ -255,7 +255,7 @@
       <!-- Step 2 for pay as you go: when -->
       <div id="whenStep" hidden>
         <h2 class="flex items-center text-2xl text-gray-900 mt-10 mb-1" data-vh-step="2" data-vh-step-name="when"><span class="step-n">2</span>When?</h2>
-        <p class="text-sm text-gray-600 mb-4 ml-[38px]">Monday to Friday. What you see is free right now.</p>
+        <p class="text-sm text-gray-600 mb-4 ml-[38px]">Every day, with weekends self-service. What you see is free right now.</p>
         <div class="card p-5 space-y-5">
           <div>
             <span class="lbl">Day</span>
@@ -617,10 +617,18 @@
 
   function weekdays(n){
     var out = []; var d = sast(new Date()); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-    while(out.length < n){ var w = d.getUTCDay(); if(w >= 1 && w <= 5) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
+    while(out.length < n){ var w = d.getUTCDay(); if((w >= 1 && w <= 5) || iso(d) >= WEEKENDS_FROM) out.push(iso(d)); d = new Date(d.getTime() + 86400000); }
     return out;
   }
   function isLimitedServiceDate(d){ return d >= '2026-12-19' && d <= '2027-01-03'; }
+  // Weekend desks are bookable, self-service, from this date (matches _deskday.js).
+  var WEEKENDS_FROM = '2026-12-19';
+  function isWeekendDate(d){ var w = new Date(d + 'T12:00:00Z').getUTCDay(); return w === 0 || w === 6; }
+  function selfServiceNote(d){
+    if(isLimitedServiceDate(d)) return ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za to open the door once your booking is confirmed.';
+    if(isWeekendDate(d)) return ' Weekends are self-service, with no front desk: download the Village app at members.villagehub.co.za to open the door once your booking is confirmed.';
+    return '';
+  }
 
   // ---- step 1 ----
   function choose(c){
@@ -703,12 +711,12 @@
     }
 
     if(c === 'day'){
-      var limited = isLimitedServiceDate(v.date) ? ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za to open the door once your booking is confirmed.' : '';
+      var limited = selfServiceNote(v.date);
       if(v.bookable_online === false){
-        $('#dayNote').innerHTML = '<strong>Online desk bookings are for Monday to Friday.</strong> For another day, WhatsApp us on 063 260 3513.';
+        $('#dayNote').innerHTML = '<strong>That day is not open for online desk bookings.</strong> Choose another day, or WhatsApp us on 063 260 3513.';
       } else {
         $('#dayNote').innerHTML = v.day.free
-          ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> Come any time the front desk is open, 08:00 to 17:00.' + limited
+          ? '<strong>A desk is free on ' + longDay(v.date) + '.</strong> ' + (isWeekendDate(v.date) ? 'Come any time from 08:00 to 17:00.' : 'Come any time the front desk is open, 08:00 to 17:00.') + limited
           : '<strong>We are full on ' + longDay(v.date) + ', or it is too late to book today.</strong> Choose another day, or book a few hours.';
       }
     }
@@ -763,7 +771,7 @@
   var MAX_GATE = 60;
   function gate(){ var el = form.querySelector('input[name="gate"]:checked'); return el ? el.value : null; }
   function gateCodes(){ if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
-  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. We will contact you with ' + (n === 1 ? 'it' : 'them') + ' before your visit.' : ''; }
+  function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. Your gate access ' + (n === 1 ? 'code comes' : 'codes come') + ' with your booking confirmation by email and WhatsApp.' : ''; }
   $$('input[name="gate"]').forEach(function(r){ r.addEventListener('change', function(){ $('#err-gate').style.display = 'none'; $('#gateCount').hidden = gate() !== 'yes'; }); });
   $('#gate_codes').addEventListener('input', function(){ clearErr($('#gate_codes')); });
 
@@ -875,9 +883,7 @@
           ? 'Your invoice comes in a separate email. Pay it to confirm the booking. Your Wi-Fi code comes by email and WhatsApp within minutes of paying the invoice, day or night.'
           : 'We hold the desk and email your invoice, usually within the hour during office hours. Paying it confirms the booking.');
         $('#doneText').textContent += gateText();
-        if(isLimitedServiceDate(state.date)){
-          $('#doneText').textContent += ' From 19 December to 3 January the floor is self-service: download the Village app at members.villagehub.co.za so you can open the door once your booking is confirmed.';
-        }
+        $('#doneText').textContent += selfServiceNote(state.date);
       }
       $('#emailLine').textContent = data.email_sent === false
         ? 'Your booking is saved, but the confirmation email did not send. Please keep this reference. We will be in touch on the number you gave.'
@@ -909,7 +915,7 @@
   if(fromLink && location.hash !== '#book'){ try{ $('#book').scrollIntoView(); }catch(e){} }
 })();
 </script>
-<script src="/assets/vh.js?v=23" defer></script>
+<script src="/assets/vh.js?v=31" defer></script>
 
 <script>
 (function () {

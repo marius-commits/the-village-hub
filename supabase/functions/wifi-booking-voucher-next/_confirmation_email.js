@@ -6,7 +6,14 @@
 //   describeBooking(booking, site)   what was booked, from Spacebring and,
 //                                    when it came through the website, from
 //                                    desk_day_bookings / boardroom_bookings
-//   confirmationEmail(details, wifi) the combined email
+//   confirmationEmail(details, wifi, gate)
+//                                    the combined email. gate is left out when
+//                                    the booking did not ask for estate gate
+//                                    codes, and the email is then unchanged.
+//                                    { jobs } prints each pass. { follow: true }
+//                                    says the code will follow. { silent: true }
+//                                    leaves it out because every pass failed.
+//   gateEnqueueBody(booking, site)   the gate-code enqueue body, or null
 //   wifiOnlyEmail(details, wifi)     the code on its own, for a booking whose
 //                                    confirmation has already gone out
 //   alreadyConfirmed(site)           has the website sent a confirmation?
@@ -139,6 +146,55 @@ export function describeBooking(b, site) {
   };
 }
 
+/** " Estate gate code: 48291", or the plural with a comma list. Empty when there is no code, so the WhatsApp is unchanged.
+ *  One space only: Meta rejects newlines, tabs, and more than four spaces in a row inside a template variable. */
+export function gateCodeNote(codes) {
+  const list = [];
+  for (const raw of codes || []) {
+    const code = String(raw ?? "").replace(/\s/g, "");
+    if (code) list.push(code);
+  }
+  if (!list.length) return "";
+  return ` ${list.length === 1 ? "Estate gate code" : "Estate gate codes"}: ${list.join(", ")}`;
+}
+
+/** Append the note to the variables that already carry the Wi-Fi code. The network-only slot is left alone.
+ *  Returns the same object when there is nothing to add. */
+export function withGateCode(vars, codes) {
+  const note = gateCodeNote(codes);
+  if (!note || !vars) return vars;
+  const out = { ...vars };
+  for (const key of ["wifi_line", "wifi_code", "arrival_info", "arrival_info_warm", "arrival_extra"]) {
+    if (typeof out[key] === "string") out[key] += note;
+  }
+  return out;
+}
+
+/** People for gate-code: the booker, then Guest 2, Guest 3, ... up to 10. null when none were asked for. */
+export function gateEnqueueBody(b, site) {
+  const row = site?.row;
+  const n = Math.min(10, Math.floor(Number(row?.gate_codes)));
+  if (!(n > 0) || !b?.id) return null;
+  const u = b.userOwner ?? b.customer?.user ?? b.attendees?.[0]?.user ?? {};
+  const first = clean(u.name).split(" ")[0] || clean(row.first_name).split(" ")[0] || "Guest";
+  const last = clean(u.surname) || clean(row.last_name) || "Guest";
+  const phone = clean(row.phone) || clean(u.phoneNumber);
+  const email = clean(row.email) || clean(u.email);
+  const people = [];
+  for (let i = 1; i <= n; i++) {
+    people.push({ first_name: first, last_name: i === 1 ? last : `Guest ${i}`, phone, email });
+  }
+  return {
+    mode: "enqueue",
+    booking_ref: String(b.id),
+    source: site.kind === "boardroom" ? "website_boardroom" : "website_desk",
+    start_date: dateKey(b.startDate),
+    end_date: dateKey(b.endDate),
+    people,
+    hold_for_confirmation: true,
+  };
+}
+
 /** True when the website has already sent this booking its own confirmation. */
 export function alreadyConfirmed(site) {
   const m = site?.row?.steps?.confirmed_mail;
@@ -207,9 +263,13 @@ ${blocks.filter(Boolean).map((x) => x + (x.endsWith("</table>") ? "<br>" : GAP))
 ${VH_SIGNATURE_HTML}`;
 }
 
-function extras(d) {
+function extras(d, gate) {
   const out = [];
-  if (d.gate) out.push(`Security gate: we'll contact you with your access ${d.gate === 1 ? "code" : "codes"} before your visit.`);
+  if (gate?.jobs?.length || gate?.silent) {
+    // The passes are printed below, or every one failed and the team already has the hand-made alert.
+  } else if (gate?.follow) {
+    out.push("Your estate gate access code will follow in a separate email and WhatsApp shortly.");
+  } else if (d.gate) out.push(`Security gate: we'll contact you with your access ${d.gate === 1 ? "code" : "codes"} before your visit.`);
   if (d.needs.length) out.push(`We'll have the following ready for you: ${d.needs.join("; ").toLowerCase().replace("hdmi", "HDMI").replace("usb-c", "USB-C")}.`);
   if (d.catering === "village_table") out.push("Catering: we'll put you in touch with The Village Table, the restaurant downstairs. They'll send you a quote and bill you directly.");
   if (d.catering === "own") out.push("Catering: you're welcome to bring your own.");
@@ -222,12 +282,41 @@ function perk(d) {
   return null;
 }
 
-/** The combined email. wifi: { network, code, validity } */
-export function confirmationEmail(d, wifi) {
+function gatePersonBlock(job) {
+  const img = job.pass_url
+    ? `<br><br><img src="${esc(job.pass_url)}" alt="Visitor access pass ${esc(job.code)}" width="260" style="width:260px;max-width:100%;height:auto;border:0;border-radius:12px">`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tbody><tr>
+<td style="border:2px solid ${BRAND.gold};border-radius:10px;background-color:#FFFFFF;padding:14px 18px">
+<div style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>ESTATE GATE</strong></div><br>
+<div style="font-size:28px;line-height:1.3;font-weight:bold;letter-spacing:3px;color:${BRAND.brown}">${esc(job.code)}</div><br>
+<div style="font-size:15px"><strong>For</strong> ${esc(clean(job.first_name))} ${esc(clean(job.last_name))}</div>
+<div style="font-size:15px"><strong>Valid</strong> ${esc(job.window)}</div><br>
+<div style="font-size:15px">Give the code or show the QR code to security at the Nooitgedacht Village main gate.</div>
+</td></tr></tbody></table>${img}`;
+}
+
+function gatePlain(jobs) {
+  const lines = [];
+  for (const job of jobs) {
+    lines.push(
+      `Code: ${clean(job.code)}`,
+      `For: ${clean(job.first_name)} ${clean(job.last_name)}`,
+      `Valid ${clean(job.window)}`,
+      "Give the code or show the QR code to security at the Nooitgedacht Village main gate.",
+      "",
+    );
+  }
+  return lines;
+}
+
+/** The combined email. wifi: { network, code, validity }. gate: optional, see the file header. */
+export function confirmationEmail(d, wifi, gate) {
   const ref = d.reference ? ` (${d.reference})` : "";
   const subject = `Booking confirmed: ${d.space} on ${d.date}${ref}`;
   const intro = `${d.paidOnline ? "Payment received, thank you. " : ""}Your booking at The Village Hub is confirmed. We can't wait to have you! 🌿`;
-  const more = extras(d);
+  const more = extras(d, gate);
+  const passes = gate?.jobs?.length ? gate.jobs : [];
   const help = `Plans changed, or need anything? Just reply to this email or WhatsApp us on ${HUB_PHONE}`;
   const coffee = perk(d);
 
@@ -248,6 +337,7 @@ export function confirmationEmail(d, wifi) {
     esc(intro),
     detailsBox(d),
     wifiBox(wifi),
+    ...passes.map(gatePersonBlock),
     `<span style="font-size:13px;letter-spacing:1px;color:${BRAND.brown}"><strong>WHEN YOU ARRIVE</strong></span><br>\n${arriveHtml}`,
     ...more.map(esc),
     `${nb(help)}${d.reference ? `, quoting <strong>${esc(d.reference)}</strong>` : ""}.`,
@@ -259,6 +349,7 @@ export function confirmationEmail(d, wifi) {
     intro, "",
     "YOUR BOOKING", ...detailRows(d).map(([k, v]) => `${k}: ${v}`), "",
     ...wifiText(wifi), "",
+    ...(passes.length ? ["YOUR ESTATE GATE", ...gatePlain(passes)] : []),
     "WHEN YOU ARRIVE",
     "📍 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch",
     `🗺️ Get directions: ${MAPS_URL}`,

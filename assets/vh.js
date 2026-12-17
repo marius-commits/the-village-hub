@@ -140,6 +140,8 @@
       var cur = l[2] && l[2] === path ? ' aria-current="page"' : '';
       return '<a class="vh-nav__link" href="' + l[0] + '"' + cur + '>' + l[1] + '</a>';
     }).join('');
+    // "Book a desk" leads the menu (desktop) and sits in the bar beside the burger (mobile).
+    var BOOK = '<a class="btn btn-gold btn-sm vh-nav__book" href="/hot-desk-stellenbosch">Book a desk</a>';
     var mobile = [
       ['/coworking-stellenbosch', 'Coworking Stellenbosch'],
       ['/hot-desk-stellenbosch', 'Coworking desks <span class="vh-tag vh-tag--gold">50% off</span>'],
@@ -149,7 +151,8 @@
     ].map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('');
     return '<header class="vh-nav" id="vh-nav"><nav class="vh-nav__in" aria-label="Main">' +
       '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/perf/logo-mark.webp" alt="The Village Hub logo" width="46" height="46" decoding="async"><span>The Village Hub</span></a>' +
-      '<div class="vh-nav__links">' + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
+      '<div class="vh-nav__links">' + BOOK + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
+      '<a class="btn btn-gold btn-sm vh-nav__book vh-nav__book--m" href="/hot-desk-stellenbosch">Book a desk</a>' +
       '<button type="button" class="vh-nav__burger" aria-controls="vh-mobile" aria-expanded="false" aria-label="Menu">' +
       '<svg class="ic-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
       '<svg class="ic-close" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></nav>' +
@@ -181,15 +184,7 @@
       w.addEventListener('scroll', onS, { passive: true }); onS();
     }
     $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
-    if (!$('.vh-wa') && !d.body.hasAttribute('data-no-wa')) {
-      var box = el('div', 'vh-wa');
-      box.innerHTML = '<div class="vh-wa__nudge"><button class="vh-wa__close" aria-label="Dismiss">×</button><b>Need help choosing?</b><br>Christel usually replies within the hour on weekdays.</div>' +
-        '<a class="vh-wa__btn" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '" aria-label="WhatsApp The Village Hub"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.371-.025-.52-.075-.149-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/></svg></a>';
-      d.body.appendChild(box);
-      var dismissed = false; try { dismissed = sessionStorage.getItem('vh-nudge') === '1'; } catch (e) {}
-      if (!dismissed) setTimeout(function () { box.classList.add('is-nudging'); }, 14000);
-      $('.vh-wa__close', box).addEventListener('click', function () { box.classList.remove('is-nudging'); try { sessionStorage.setItem('vh-nudge', '1'); } catch (e) {} });
-    }
+    // The floating WhatsApp button and its nudge were retired: Astrid's launcher sits bottom-right instead.
     mountHolidayNotice();
     mountPromo();
     footerAccordion();
@@ -266,11 +261,13 @@
   }
 
 
-  /* ---------- holiday notice: 19 Dec 2026 00:00 through 3 Jan 2027 23:59 SAST ----------
-     Nothing is inserted outside that window, so the bar takes no space until then.
+  /* ---------- holiday notice: live now through 3 Jan 2027 23:59 SAST ----------
+     Self-service period is Sat 19 Dec 2026 to Sun 3 Jan 2027 (back Mon 4 Jan). The banner
+     goes up ahead of it so people can plan, and removes itself from 4 Jan 00:00 SAST with
+     no deploy needed. Nothing is inserted outside the window, so it takes no space after.
      Africa/Johannesburg is UTC+2 all year (no daylight saving). */
   function holidayNoticeOpen(now) {
-    var start = Date.parse('2026-12-19T00:00:00+02:00');
+    var start = Date.parse('2026-12-17T00:00:00+02:00');
     var end = Date.parse('2027-01-04T00:00:00+02:00');
     return now >= start && now < end;
   }
@@ -282,32 +279,105 @@
     if ($('.vh-notice')) return;
     try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
 
+    var astridWa = wa('Hi Astrid, I need help over the holidays.');
     var bar = el('div', 'vh-notice');
-    bar.setAttribute('role', 'status');
-    bar.setAttribute('aria-label', 'Holiday hours, 19 December to 3 January');
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Festive season: self-service from 19 December to 3 January');
+    // Decorative festive layer behind the copy: tree line, twinkling stars, drifting snow and a
+    // gold sleigh that flies across when the banner opens. Transform/opacity animations only.
+    var REINDEER = function (x) {
+      return '<g transform="translate(' + x + ' 0)">' +
+        '<ellipse cx="20" cy="30" rx="14" ry="6.5"/>' +
+        '<path d="M29 27 L37 14 L42 16 L35 31 Z"/><ellipse cx="42" cy="14.5" rx="5.5" ry="3.4"/>' +
+        '<path class="l" d="M40 11 L37 3 M38.3 7 L34 5 M42.5 11 L46 3 M44.6 7 L49 5.5"/>' +
+        '<path class="l" d="M10 34 L3 41 M14 35 L11 45 M27 35 L35 42 M30 34 L39 39"/>' +
+        '<path d="M6 28 L1 25 L5 30 Z"/></g>';
+    };
+    var sleigh =
+      '<svg class="vh-xmas__sleigh" viewBox="0 0 250 50" aria-hidden="true" focusable="false">' +
+        '<path class="l" d="M84 27 Q120 24 150 28 Q175 24 200 28 Q215 24 240 22"/>' +
+        '<circle cx="22" cy="19" r="7.5"/>' +
+        '<circle cx="42" cy="19" r="8.5"/><circle cx="46" cy="8.5" r="4.2"/>' +
+        '<path d="M43 6.5 L53 2 L56 8 Z"/><circle cx="56.5" cy="8.4" r="1.9"/>' +
+        '<path d="M8 21 Q10 38 30 38 L70 38 Q79 38 81 29 L84 20 L71 25 L20 25 Z"/>' +
+        '<path class="l" d="M2 44 L72 44 Q86 44 88 34 M22 38 L22 44 M58 38 L58 44"/>' +
+        REINDEER(96) + REINDEER(148) + REINDEER(200) +
+      '</svg>';
+    var tree = function (x, s, o) {
+      return '<g transform="translate(' + x + ' ' + (120 - 120 * s) + ') scale(' + s + ')" opacity="' + o + '">' +
+        '<path d="M30 0 L44 28 L37 28 L52 56 L43 56 L60 92 L0 92 L17 56 L8 56 L23 28 L16 28 Z"/>' +
+        '<rect x="26" y="92" width="8" height="12"/></g>';
+    };
+    var trees =
+      '<svg class="vh-xmas__trees" viewBox="0 0 560 120" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">' +
+        tree(20, .55, .5) + tree(70, .8, .7) + tree(140, .62, .55) + tree(200, 1, .9) + tree(275, .7, .6) +
+        tree(335, .9, .8) + tree(410, .58, .5) + tree(460, .78, .7) +
+        '<path class="vh-xmas__star" d="M230 2 L233 10 L241 10 L234.5 15 L237 23 L230 18 L223 23 L225.5 15 L219 10 L227 10 Z" transform="translate(0 -4)"/>' +
+      '</svg>';
+    var snow = '';
+    for (var i = 0; i < 22; i++) {
+      snow += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--d:' + (7 + Math.random() * 7).toFixed(1) + 's;--s:' +
+        (2 + Math.random() * 2.5).toFixed(1) + 'px;animation-delay:-' + (Math.random() * 12).toFixed(1) + 's"></i>';
+    }
+    var stars = '';
+    for (var j = 0; j < 12; j++) {
+      stars += '<b style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 70).toFixed(1) + '%;animation-delay:-' + (Math.random() * 4).toFixed(1) + 's"></b>';
+    }
     bar.innerHTML =
+      '<div class="vh-xmas" aria-hidden="true">' + stars + '<div class="vh-xmas__snow">' + snow + '</div>' + trees +
+        '<div class="vh-xmas__fly">' + sleigh + '<span class="vh-xmas__trail"></span></div></div>' +
       '<div class="vh-notice__in">' +
-        '<span class="vh-notice__tag">Holiday hours</span>' +
-        '<span class="vh-notice__txt"><b>19 December to 3 January.</b> Desks and private offices stay open, with self-service access through the <a href="https://members.villagehub.co.za">Village app</a>. Boardrooms are closed. Village Stay is open as usual.</span>' +
+        '<div class="vh-notice__copy">' +
+          '<span class="vh-notice__tag">Festive season</span>' +
+          '<p class="vh-notice__head">We&rsquo;re self-service from Sat 19 Dec to Sun 3 Jan.</p>' +
+          '<p class="vh-notice__txt">Desks and private offices stay open with digital access, and you can still book a desk online. ' +
+            'There&rsquo;s no front-desk support, printing or other services, and boardrooms are closed. ' +
+            'Need help? WhatsApp Astrid on 063&nbsp;260&nbsp;3513, or <a href="#astrid" class="vh-notice__chat">chat to her here</a>. We&rsquo;re back on <b>Monday 4 January 2027</b>.</p>' +
+          '<p class="vh-notice__wish">Wishing you and your family a blessed festive season.</p>' +
+        '</div>' +
+        '<div class="vh-notice__cta">' +
+          '<a class="vh-notice__btn vh-notice__btn--wa" href="' + astridWa + '" target="_blank" rel="noopener">WhatsApp Astrid</a>' +
+          '<a class="vh-notice__btn vh-notice__btn--ghost" href="/hot-desk-stellenbosch">Book a desk</a>' +
+        '</div>' +
       '</div>' +
       '<button type="button" class="vh-notice__x" aria-label="Dismiss this notice">&times;</button>';
     d.body.insertBefore(bar, d.body.firstChild);
 
+    /* The banner sits at the top of the page and scrolls away; the fixed nav rides
+       just below it until it has gone, then sticks to the top as normal. */
+    var h = 0;
     function place() {
-      d.documentElement.style.setProperty('--vh-notice-h', bar.offsetHeight + 'px');
+      h = bar.offsetHeight;
+      d.documentElement.style.setProperty('--vh-notice-h', h + 'px');
+      onScroll();
+    }
+    function onScroll() {
+      d.documentElement.style.setProperty('--vh-notice-top', Math.max(0, h - (w.scrollY || 0)) + 'px');
     }
     place();
     d.body.classList.add('vh-notice-on');
     var onResize = function () { if (bar.isConnected) place(); };
     w.addEventListener('resize', onResize);
+    w.addEventListener('scroll', onScroll, { passive: true });
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { bar.classList.add('is-in'); place(); });
+    });
+    // Opens Astrid's web chat; on a page without the widget, falls back to WhatsApp.
+    $('.vh-notice__chat', bar).addEventListener('click', function (e) {
+      e.preventDefault();
+      if (w.VHAstrid && w.VHAstrid.open) {
+        if ((w.scrollY || 0) < h) { w.scrollTo(0, h); onScroll(); } // give the chat the full screen
+        w.VHAstrid.open();
+      }
+      else w.open(astridWa, '_blank', 'noopener');
     });
     $('.vh-notice__x', bar).addEventListener('click', function () {
       bar.classList.remove('is-in');
       d.body.classList.remove('vh-notice-on');
       d.documentElement.style.removeProperty('--vh-notice-h');
+      d.documentElement.style.removeProperty('--vh-notice-top');
       w.removeEventListener('resize', onResize);
+      w.removeEventListener('scroll', onScroll);
       try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
       setTimeout(function () { if (bar.parentNode) bar.parentNode.removeChild(bar); }, 400);
     });
@@ -609,8 +679,11 @@
   function status() {
     $$('[data-open-status]').forEach(function (s) {
       var now = new Date(); var day = now.getDay(), h = now.getHours() + now.getMinutes() / 60;
-      var open = (day >= 1 && day <= 5 && h >= 8 && h < 17);
-      s.innerHTML = '<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (open ? '#8A9A5B' : '#C9A24B') + ';box-shadow:0 0 0 4px ' + (open ? 'rgba(138,154,91,.25)' : 'rgba(201,162,75,.25)') + ';margin-right:.5rem"></span>' + (open ? 'Front desk open now' : 'Front desk closed · members 24/7');
+      // Festive self-service: no front desk 19 Dec 2026 00:00 to 4 Jan 2027 00:00 SAST.
+      var t = Date.now();
+      var holiday = t >= Date.parse('2026-12-19T00:00:00+02:00') && t < Date.parse('2027-01-04T00:00:00+02:00');
+      var open = !holiday && (day >= 1 && day <= 5 && h >= 8 && h < 17);
+      s.innerHTML = '<span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (open ? '#8A9A5B' : '#C9A24B') + ';box-shadow:0 0 0 4px ' + (open ? 'rgba(138,154,91,.25)' : 'rgba(201,162,75,.25)') + ';margin-right:.5rem"></span>' + (open ? 'Front desk open now' : holiday ? 'Self-service until 4 Jan · members 24/7' : 'Front desk closed · members 24/7');
     });
   }
 
@@ -827,83 +900,8 @@
       } catch (err) {}
     }
 
-    var box = el('div', 'vh-help');
-    box.id = 'vh-help';
-    box.innerHTML =
-      '<div class="vh-help__pop" id="vh-help-pop" hidden>' +
-        '<p class="vh-help__pop-k">Call or email</p>' +
-        '<a data-vh-help-call href="tel:+27632603513">Call +27 63 260 3513</a>' +
-        '<a data-vh-help-mail href="mailto:hello@villagehub.co.za">hello@villagehub.co.za</a>' +
-      '</div>' +
-      '<a class="vh-help__wa" href="' + wa(message()) + '" target="_blank" rel="noopener">Need help? WhatsApp us</a>' +
-      '<button type="button" class="vh-help__more" aria-expanded="false" aria-controls="vh-help-pop">Call or email</button>';
-    d.body.appendChild(box);
-
-    var pop = $('#vh-help-pop', box);
-    var link = $('.vh-help__wa', box);
-    var more = $('.vh-help__more', box);
-
-    function refresh() { link.href = wa(message()); }
-    function baseBottom() {
-      var gap = 12;
-      var promo = $('.vh-promo');
-      if (promo && d.body.classList.contains('vh-promo-on') && promo.classList.contains('is-in')) {
-        var pr = promo.getBoundingClientRect();
-        if (pr.height > 20 && pr.top < w.innerHeight) gap = Math.round(Math.min(pr.height, w.innerHeight * 0.45) + 12);
-      }
-      return gap;
-    }
-    function place() {
-      var bottom = baseBottom();
-      box.style.bottom = bottom + 'px';
-      var wr = box.getBoundingClientRect();
-      var blocks = $$('#send, #next, #de-submit, input, textarea, select, label').filter(function (el) {
-        if (!el || el.closest('#vh-help') || el.hidden || !el.offsetParent) return false;
-        if (el.tagName === 'INPUT' && /hidden|radio|checkbox/i.test(el.type || '')) return false;
-        return true;
-      });
-      blocks.forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.width < 1 || r.bottom < 0 || r.top > w.innerHeight) return;
-        var clear = r.right < wr.left - 4 || r.left > wr.right + 4 || r.bottom < wr.top - 4 || r.top > wr.bottom + 4;
-        if (clear) return;
-        var needed = Math.round(w.innerHeight - r.top + 12);
-        if (needed > bottom) bottom = needed;
-      });
-      var max = Math.max(baseBottom(), w.innerHeight - box.offsetHeight - 80);
-      if (bottom > max) bottom = baseBottom();
-      box.style.bottom = bottom + 'px';
-    }
-    function setOpen(open) {
-      pop.hidden = !open;
-      more.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    more.addEventListener('click', function (e) {
-      e.stopPropagation();
-      setOpen(pop.hidden);
-    });
-    link.addEventListener('click', function () { refresh(); track('whatsapp', 'float'); });
-    $('[data-vh-help-call]', box).addEventListener('click', function () { track('call', 'popover'); });
-    $('[data-vh-help-mail]', box).addEventListener('click', function () { track('email', 'popover'); });
-    d.addEventListener('click', function (e) { if (!box.contains(e.target)) setOpen(false); });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
-
-    refresh();
-    // Lift the help chip with a transform when the enquiry form or plan finder is on screen.
-    // No scroll listener and no per-frame layout reads.
-    if ('IntersectionObserver' in w) {
-      var targets = $$('#interest form, #finder .pf, #app, #bk, #desk-enquiry, #stay-work-form');
-      if (targets.length) {
-        var ioHelp = new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) {
-            en.target.setAttribute('data-vh-help-hit', en.isIntersecting ? '1' : '0');
-          });
-          var lift = targets.some(function (node) { return node.getAttribute('data-vh-help-hit') === '1'; });
-          box.classList.toggle('vh-help--lift', lift);
-        }, { rootMargin: '0px 0px -55% 0px' });
-        targets.forEach(function (node) { ioHelp.observe(node); });
-      }
-    }
+    // The floating "Need help? WhatsApp us" pill was retired: Astrid is the first point of contact.
+    // Inline help links next to form errors still use placeIn().
 
     function placeIn(target) {
       if (!target) return;
@@ -1081,8 +1079,16 @@
     });
   }
 
+  function astrid() {
+    if (d.getElementById('vh-astrid') || d.querySelector('script[src*="vh-astrid.js"]')) return;
+    if (location.pathname.indexOf('/admin') === 0 || location.pathname.indexOf('/ads-dashboard') === 0) return;
+    var s = d.createElement('script');
+    s.src = '/assets/vh-astrid.js?v=8';
+    s.defer = true;
+    d.body.appendChild(s);
+  }
   function boot() {
-    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView();
+    mountChrome(); transitions(); progress(); glow(); anchors(); words(); reveal(); magnetic(); tilt(); parallax(); drag(); lightbox(); countdown(); toggles(); status(); planFinder(); floor(); tracking(); flowHelp(); autoSlide(); kenInView(); astrid();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
   w.VH = { wa: wa, plans: PLANS, scrollRail: scrollRail };

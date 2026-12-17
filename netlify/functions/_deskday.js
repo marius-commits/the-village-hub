@@ -7,7 +7,9 @@
 // 36-desk floor. Ids and prices were read from Spacebring on 27 Nov 2026.
 // Prices exclude 15% VAT, like every other Village Hub price.
 //
-// Online bookings follow the front desk: Monday to Friday, 08:00 to 17:00.
+// Online bookings run 08:00 to 17:00. Weekdays have the front desk; from
+// 19 December 2026 weekends are bookable too, self-service (no front desk,
+// the door opens through the Village app once the booking is paid).
 
 const Closed = require('./_closed_days');
 const Gate = require('./_gate');
@@ -134,10 +136,17 @@ function describe(b) {
   return `${h} ${h === 1 ? 'hour' : 'hours'}, ${slotText(b.starts_at, b.ends_at)}`;
 }
 
+// Weekend desks, self-service. WEEKENDS_TO '' means every weekend from WEEKENDS_FROM.
+const WEEKENDS_FROM = '2026-12-19';
+const WEEKENDS_TO = '';
+function isWeekendDay(dateStr) { const d = weekday(dateStr); return d === 0 || d === 6; }
+function weekendOpen(dateStr) { return dateStr >= WEEKENDS_FROM && (!WEEKENDS_TO || dateStr <= WEEKENDS_TO); }
 function isOpenDay(dateStr) {
-  const d = weekday(dateStr);
-  return d >= 1 && d <= 5 && !Closed.isDeskClosedDate(dateStr);
+  if (Closed.isDeskClosedDate(dateStr)) return false;
+  return isWeekendDay(dateStr) ? weekendOpen(dateStr) : true;
 }
+// A weekend desk day: open, but nobody on the front desk.
+function isSelfServiceDay(dateStr) { return isWeekendDay(dateStr) && isOpenDay(dateStr); }
 
 // The slot a choice books, as South African minutes, or { error }.
 // p: { product, date, start, duration_minutes, half }
@@ -151,8 +160,8 @@ function slotFor(p, now) {
   if (p.date > sastDate(new Date(at.getTime() + BOOK_AHEAD_DAYS * 86400_000))) {
     return { error: 'We take desk bookings up to three months ahead. Please choose an earlier date.' };
   }
-  if (Closed.isDeskClosedDate(p.date)) return { error: 'Online desk bookings are not available on that day. WhatsApp us on 063 260 3513.' };
-  if (!isOpenDay(p.date)) return { error: 'Online desk bookings are for Monday to Friday. For a weekend, WhatsApp us on 063 260 3513.' };
+  if (Closed.isDeskClosedDate(p.date)) return { error: Closed.deskClosedMessage(p.date) };
+  if (!isOpenDay(p.date)) return { error: 'That day is not open for online desk bookings. Please choose another day, or WhatsApp us on 063 260 3513.' };
 
   if (p.product === 'day') {
     if (p.date === today && nowMin >= FULL_DAY_TODAY_UNTIL) {
@@ -274,6 +283,6 @@ module.exports = {
   DAY_FROM, DAY_TO, PRODUCTS, PRODUCT_KEYS, HALVES, FLOOR_SEATS, FLOOR_RESOURCES, ASSIGNMENT_RESOURCES,
   isLimitedServiceDate: Closed.isLimitedServiceDate, limitedServiceDoorNote: Closed.limitedServiceDoorNote,
   round2, rand, clean, validEmail, validPhone, sastDate, sastMinutes, validDate, weekday,
-  minutesOf, hhmm, instant, dayText, timeText, slotText, price, describe, isOpenDay,
+  minutesOf, hhmm, instant, dayText, timeText, slotText, price, describe, isOpenDay, isSelfServiceDay, WEEKENDS_FROM,
   slotFor, holdExpiry, parse, looksAutomated, mode, autoRelease,
 };

@@ -6,17 +6,19 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
-test('self-service flows offer a step-aware WhatsApp help button', () => {
+// The floating WhatsApp button and its "Need help choosing?" pill were removed: Astrid's launcher
+// is now the first point of contact on every page. The step-aware help link inside the booking
+// and sign-up forms stays.
+test('Astrid replaces the floating WhatsApp button; forms keep a step-aware help link', () => {
   const js = read('assets/vh.js');
   const css = read('assets/vh.css');
+  assert.doesNotMatch(js, /className = 'vh-wa'|'vh-wa__btn'|Need help choosing\?/, 'no floating WhatsApp button or pill');
+  assert.doesNotMatch(css, /\.vh-wa\b/, 'no floating WhatsApp styles');
+  assert.match(js, /\/assets\/vh-astrid\.js\?v=\d+/, 'Astrid loads on every page');
   assert.match(js, /Hi, I need help with my /);
   assert.match(js, /gtag\('event', 'need_help'/);
-  assert.match(js, /function wa\(text\) \{ return WA \+ '\?text=' \+ encodeURIComponent\(text\); \}/);
   assert.match(js, /var WA = 'https:\/\/wa\.me\/27632603513'/);
-  assert.match(js, /tel:\+27632603513/);
-  assert.match(js, /mailto:hello@villagehub\.co\.za/);
-  assert.match(js, /w\.VHNeedHelp/);
-  assert.match(css, /\.vh-help \{/);
+  assert.match(js, /w\.VHNeedHelp = \{ message: message, href: function/);
   assert.doesNotMatch(js, /crisp\.chat|intercom|tawk\.to/i);
 
   const pages = [
@@ -29,8 +31,9 @@ test('self-service flows offer a step-aware WhatsApp help button', () => {
     assert.ok(html.includes(`data-vh-flow="${flow}"`), file);
     for (const name of steps) assert.ok(html.includes(`data-vh-step-name="${name}"`), `${file} ${name}`);
     assert.ok(html.includes('VHNeedHelp.placeIn'), file);
-    assert.ok(html.includes('/assets/vh.js?v=9'), file);
-    assert.ok(html.includes('/assets/vh.css?v=7'), file);
+    assert.match(html, /\/assets\/vh\.js\?v=\d+/, file);
+    assert.match(html, /\/assets\/vh\.css\?v=\d+/, file);
+    assert.doesNotMatch(html, /\.vh-wa\b/, file);
     assert.ok(html.includes(`rel="canonical"`), file);
   }
 
