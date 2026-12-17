@@ -720,7 +720,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   if (/\b(?:monthly desks?|desk plans|desk memberships?|dedicated desks?)\b/.test(t) && !/\b(?:book|bespreek|reserve)\b/.test(t) && !priced) {
     return mk(deskPlans(lang, today), "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
   }
-  if (p === "desk" && WEEK_RE.test(t) && !NOT_A_WEEK.test(t) && !date) {
+  if (p === "desk" && WEEK_RE.test(t) && !NOT_A_WEEK.test(t) && (!date || /\b(?:for (?:a|one|1) week|a week (?:starting|from)|week (?:starting|from)|vir '?n week|vir een week)\b/.test(t))) {
     return mk(weekDesk(lang, today), "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk + "?plan=wanderer#book" }]);
   }
   if (p === "virtual" && words <= 25 && !/\b(cipc|sars|registered address|geregistreerde adres)\b/.test(t)) {

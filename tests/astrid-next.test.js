@@ -935,3 +935,18 @@ test('light switch: where it is, and switch off when last out', async () => {
   const hol = await core.runTurn({ channel: 'web', externalRef: 'lights-hol', message: 'Is there a front desk over the holidays?', contact: {}, isTest: true, introShown: true, now });
   assert.match(hol.turn.reply, /main light switch/);
 });
+
+test('Village Address sign-up gets the virtual office plans; "a desk for a week starting <date>" gets the week options', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  core.setLiveIo(false);
+  const now = new Date('2026-12-17T08:00:00Z');
+  for (const q of ['Ek stel belang in die Village Address pakket, hoe teken ek aan?', 'Village Address please, how do I sign up?']) {
+    const r = await core.runTurn({ channel: 'web', externalRef: 'va-' + q.length, message: q, contact: {}, isTest: true, introShown: true, now });
+    assert.match(r.turn.reply, /Village Address: R595/, q);
+    assert.doesNotMatch(r.turn.reply, /Village Wanderer/, q);
+  }
+  const wk = await core.runTurn({ channel: 'web', externalRef: 'wk', message: 'Can I get a desk for a week starting 4 January?', contact: {}, isTest: true, introShown: true, now });
+  assert.match(wk.turn.reply, /For a week at a hot desk/);
+  const next = await core.runTurn({ channel: 'web', externalRef: 'wk2', message: 'I want to book a desk next week Tuesday', contact: {}, isTest: true, introShown: true, now });
+  assert.doesNotMatch(next.turn.reply, /For a week at a hot desk/, 'next week Tuesday is a date, not a week');
+});
