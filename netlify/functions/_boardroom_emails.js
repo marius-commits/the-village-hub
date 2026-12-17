@@ -77,7 +77,7 @@ function held(b, pr, opts) {
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
       <p style="margin:0 0 14px;">Good news: we've reserved the ${esc(roomName(b))} for you. Once the invoice is paid, your booking is confirmed.</p>
       ${bookingBox(b, pr)}
-      <p style="margin:0 0 14px;">Your invoice${o.invoiceTitle ? ` (<strong>${esc(o.invoiceTitle)}</strong>)` : ''} is in the name of ${esc(whoPays(b))}. It comes in a separate email from Spacebring, our booking system, and shows how to pay.</p>
+      <p style="margin:0 0 14px;">Your invoice${o.invoiceTitle ? ` (<strong>${esc(o.invoiceTitle)}</strong>)` : ''} is in the name of ${esc(whoPays(b))}. It comes in a separate email from Spacebring, our booking system. <strong>To pay now, open that email and tap Pay:</strong> it takes a card in about a minute and confirms your booking straight away. If you cannot find it, check your spam folder or WhatsApp us on ${HUB_WHATSAPP}.</p>
       ${o.invoiceUrl ? button(o.invoiceUrl, 'View your invoice') : ''}
       <p style="margin:0 0 14px;"><strong>Please pay by ${esc(holdText(b))}.</strong> After that, we release the room so others can book it.</p>
       ${cateringLine(b)}
