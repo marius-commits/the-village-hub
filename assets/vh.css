@@ -58,6 +58,18 @@ body.vh-glow-on .vh-glow { opacity: 1; }
 .vh-nav__brand span { font-family: var(--vh-display); font-size: 1.4rem; font-weight: 600; color: var(--vh-bark); line-height: 1; letter-spacing: -.01em; }
 .vh-nav__links { display: none; align-items: center; gap: 1.6rem; font-size: .92rem; }
 @media (min-width: 1024px) { .vh-nav__links { display: flex; } }
+/* "Book a desk": first item of the desktop menu; in the bar beside the burger on mobile. */
+.vh-nav .vh-nav__book { white-space: nowrap; flex: none; }
+.vh-nav__link { white-space: nowrap; }
+.vh-nav .vh-nav__book--m { margin-left: auto; margin-right: .35rem; padding: .55rem 1rem; font-size: .86rem; }
+@media (min-width: 1024px) { .vh-nav .vh-nav__book--m { display: none; } }
+@media (max-width: 420px) { .vh-nav__brand span { font-size: 1.12rem; } .vh-nav__brand img { height: 40px; width: 40px; } }
+@media (min-width: 1024px) and (max-width: 1439px) { .vh-nav__links { gap: 1.15rem; font-size: .9rem; } }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .vh-nav__links { gap: .95rem; font-size: .86rem; }
+  .vh-nav__brand span { font-size: 1.15rem; }
+  .vh-nav__links .vh-nav__link[href="/#reviews"], .vh-nav__links .vh-nav__link[href="/#contact"] { display: none; }
+}
 .vh-nav__link { position: relative; color: var(--vh-bark-deep); text-decoration: none; font-weight: 500; padding: .3rem 0; }
 .vh-nav__link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--vh-sage); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--vh-ease); }
 .vh-nav__link:hover::after, .vh-nav__link[aria-current="page"]::after { transform: scaleX(1); }

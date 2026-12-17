@@ -140,6 +140,8 @@
       var cur = l[2] && l[2] === path ? ' aria-current="page"' : '';
       return '<a class="vh-nav__link" href="' + l[0] + '"' + cur + '>' + l[1] + '</a>';
     }).join('');
+    // "Book a desk" leads the menu (desktop) and sits in the bar beside the burger (mobile).
+    var BOOK = '<a class="btn btn-gold btn-sm vh-nav__book" href="/hot-desk-stellenbosch">Book a desk</a>';
     var mobile = [
       ['/coworking-stellenbosch', 'Coworking Stellenbosch'],
       ['/hot-desk-stellenbosch', 'Coworking desks <span class="vh-tag vh-tag--gold">50% off</span>'],
@@ -149,7 +151,8 @@
     ].map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('');
     return '<header class="vh-nav" id="vh-nav"><nav class="vh-nav__in" aria-label="Main">' +
       '<a class="vh-nav__brand" href="/" aria-label="The Village Hub home"><img src="/images/web/perf/logo-mark.webp" alt="The Village Hub logo" width="46" height="46" decoding="async"><span>The Village Hub</span></a>' +
-      '<div class="vh-nav__links">' + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
+      '<div class="vh-nav__links">' + BOOK + links + '<a class="btn btn-sage btn-sm" href="' + wa("Hi Village Hub, I'd like to book a tour of the coworking space") + '">Book a Free Tour</a></div>' +
+      '<a class="btn btn-gold btn-sm vh-nav__book vh-nav__book--m" href="/hot-desk-stellenbosch">Book a desk</a>' +
       '<button type="button" class="vh-nav__burger" aria-controls="vh-mobile" aria-expanded="false" aria-label="Menu">' +
       '<svg class="ic-open" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
       '<svg class="ic-close" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button></nav>' +
