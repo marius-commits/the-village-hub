@@ -174,6 +174,7 @@
       {"@type":"LocationFeatureSpecification","name":"Student Study Space","value":true}
     ],
     "sameAs": [
+      "https://www.google.com/maps?cid=9016622295806614931",
       "https://www.facebook.com/profile.php?id=61559197625598",
       "https://www.instagram.com/thevillagehub_/",
       "https://www.linkedin.com/company/villagehub-co-working"
@@ -208,6 +209,13 @@
     "name": "The Village Hub",
     "url": "https://www.villagehub.co.za/",
     "logo": "https://www.villagehub.co.za/images/High%20Res%20Logo.png",
+    "sameAs": [
+      "https://www.google.com/maps?cid=9016622295806614931",
+      "https://www.facebook.com/profile.php?id=61559197625598",
+      "https://www.instagram.com/thevillagehub_/",
+      "https://www.linkedin.com/company/villagehub-co-working"
+    ],
+    "subOrganization": {"@id": "https://www.villagehub.co.za/#business"},
     "contactPoint": {
       "@type": "ContactPoint",
       "telephone": "+27632603513",
@@ -248,6 +256,8 @@
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "@id": "https://www.villagehub.co.za/#business",
+    "name": "The Village Hub",
+    "address": {"@type": "PostalAddress", "streetAddress": "1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village", "addressLocality": "Stellenbosch", "addressRegion": "Western Cape", "postalCode": "7600", "addressCountry": "ZA"},
     "review": [
       {"@type":"Review","author":{"@type":"Person","name":"Kim Campbell"},"reviewRating":{"@type":"Rating","ratingValue":"5","bestRating":"5"},"reviewBody":"Lovely co-working space! We hired a boardroom for 3 days for some training, the space was beautiful, great facilities, friendly staff and a restaurant downstairs which made getting some lunch super convenient."},
       {"@type":"Review","author":{"@type":"Person","name":"Ockie Van Zyl"},"reviewRating":{"@type":"Rating","ratingValue":"5","bestRating":"5"},"reviewBody":"I had a great experience at The Village Hub. Friendly staff, amazing facility, and fast internet connection. Thanks guys!"},
@@ -297,7 +307,7 @@
   "checkinTime": "14:00",
   "checkoutTime": "10:00",
   "priceRange": "ZAR 1450 - ZAR 33000",
-  "offers": {
+  "makesOffer": {
     "@type": "AggregateOffer",
     "name": "The Village Stay packages",
     "priceCurrency": "ZAR",
