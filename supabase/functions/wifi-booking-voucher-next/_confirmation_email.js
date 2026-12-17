@@ -22,6 +22,7 @@
 //   alreadyConfirmed(site)           has the website sent a confirmation?
 
 import { VH_SIGNATURE_HTML } from "./_signature.js";
+import { LIGHTS } from "./_kisi.js";
 
 export const MENU_URL = "https://village-stay-welcome-preview.netlify.app/menu/";
 export const MAPS_URL = "https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7";
@@ -264,14 +265,16 @@ function doorBox(door) {
 <td style="border-radius:8px;background-color:${BRAND.brown}"><a href="${esc(door.url)}" style="display:inline-block;padding:12px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">🔓 Open the front door</a></td>
 </tr></tbody></table><br>
 <div style="font-size:15px"><strong>Your access</strong> ${esc(door.window)}</div><br>
-<div style="font-size:14px;color:${BRAND.muted}">At the door, tap the button, then tap the door to open it. No app or password needed. The link is just for you, so please don't forward it.</div>
+<div style="font-size:14px;color:${BRAND.muted}">At the door, tap the button, then tap the door to open it. No app or password needed. The link is just for you, so please don't forward it.</div><br>
+<div style="font-size:15px">💡 ${esc(LIGHTS)}</div>
 </td></tr></tbody></table>`;
 }
 
 function doorText(door) {
   return [
     "DOOR ACCESS", `🔓 For door access, tap here to open the front door: ${door.url}`, `Your access: ${door.window}`, "",
-    "At the door, tap the link, then tap the door to open it. No app or password needed. The link is just for you, so please don't forward it.",
+    "At the door, tap the link, then tap the door to open it. No app or password needed. The link is just for you, so please don't forward it.", "",
+    `💡 ${LIGHTS}`,
   ];
 }
 
@@ -352,6 +355,7 @@ export function confirmationEmail(d, wifi, gate, door) {
         ? `🔓 From 19 December to 3 January the floor is self-service. Use your door access link above to let yourself in, or the ${link(VILLAGE_APP, "Village app")}.`
         : `🔓 From 19 December to 3 January the floor is self-service. Download the ${link(VILLAGE_APP, "Village app")} so you can open the door.`)
       : "👋 Front desk open Monday to Friday, 08:00 to 17:00",
+    d.selfService && !door?.url ? `💡 ${esc(LIGHTS)}` : null,
     coffee ? `☕ ${coffee}` : null,
     `🍽️ Drinks and food downstairs at The Village Table: ${link(MENU_URL, "View menu")}`,
   ].filter(Boolean).join("<br>\n");
@@ -386,6 +390,7 @@ export function confirmationEmail(d, wifi, gate, door) {
         ? `🔓 From 19 December to 3 January the floor is self-service. Use your door access link above to let yourself in, or the Village app at ${VILLAGE_APP}.`
         : `🔓 From 19 December to 3 January the floor is self-service. Download the Village app at ${VILLAGE_APP} so you can open the door.`)
       : "👋 Front desk open Monday to Friday, 08:00 to 17:00",
+    ...(d.selfService && !door?.url ? [`💡 ${LIGHTS}`] : []),
     ...(coffee ? [`☕ ${coffee}`] : []),
     `🍽️ Drinks and food downstairs at The Village Table: ${MENU_URL}`, "",
     ...more.flatMap((x) => [x, ""]),

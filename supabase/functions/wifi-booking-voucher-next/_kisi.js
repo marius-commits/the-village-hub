@@ -19,6 +19,9 @@
 export const KISI_API = "https://api.kisi.io";
 export const KISI_LINK_BASE = "https://web.kisi.io/grouplinks/";
 const TZ = "Africa/Johannesburg";
+// Marius, 17 Dec 2026: where the main light switch is, and switch off when last out.
+export const LIGHTS = "The main light switch is straight ahead as you come up the stairs, just to the left by the window. Please switch the lights on when you arrive, and off again if you're the last to leave.";
+export const LIGHTS_SHORT = "Main lights: straight ahead at the top of the stairs, just left by the window. Last to leave? Please switch them off.";
 const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
 export function kisiSettings(cfg) {
@@ -70,7 +73,7 @@ export function windowText(from, until) {
 /** WhatsApp: appended to the variable that carries the Wi-Fi code. One space only (Meta rejects newlines and runs of spaces). */
 export function doorNote(url, window) {
   if (!url) return "";
-  return ` 🔓 For door access, tap here to open the front door: ${url}${window ? ` (access ${clean(window)})` : ""}`;
+  return ` 🔓 For door access, tap here to open the front door: ${url}${window ? ` (access ${clean(window)})` : ""} 💡 ${LIGHTS_SHORT}`;
 }
 export function withDoorLink(vars, url, window) {
   const note = doorNote(url, window);
