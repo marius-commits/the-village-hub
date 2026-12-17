@@ -64,7 +64,7 @@ test('a full day for today starts at the next half hour and closes at midday', (
 test('what cannot be booked online is refused with a sentence a person can act on', () => {
   const cases = [
     [{ product: 'desk' }, /hour, a half day or a full day/],
-    [{ date: '2026-11-28' }, /Monday to Friday/],            // Saturday
+    [{ date: '2026-11-28' }, /not open for online desk bookings/], // a Saturday before weekends opened (19 Dec 2026)
     [{ date: '2026-11-26' }, /already passed/],
     [{ date: '2027-06-01' }, /three months ahead/],
     [{ start: '07:30' }, /between 08:00 and 17:00/],

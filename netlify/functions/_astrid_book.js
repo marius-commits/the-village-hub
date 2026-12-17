@@ -398,8 +398,8 @@ function applyChange(draft, text, now) {
 
 function ask(draft, _lang, examples) {
   if (draft.dateRefused && !draft.date) return examples
-    ? 'I still need a different date. For example this Friday, or 2027-01-20.'
-    : 'Which date should I use instead? For example a weekday, or 2027-01-20.';
+    ? 'I still need a different date. For example this Friday, or 20 January.'
+    : 'Which date should I use instead? For example Monday, or 20 January.';
   if (!draft.kind) return 'What should I book: a hot desk, a boardroom, or a virtual office application?';
   if (draft.kind === 'virtual' && !draft.plan) return examples
     ? 'Which plan should I put on the application: Village Address, Village Virtual, or Village Virtual Pro?'
@@ -587,10 +587,10 @@ function summary(draft) {
   const halfWord = af ? (draft.half === 'afternoon' ? 'middag' : 'oggend') : draft.half;
   const bill = af ? (draft.billing === 'personal' ? 'persoonlik' : draft.billing === 'company' ? 'maatskappy' : draft.billing) : draft.billing;
   const when = draft.kind === 'desk' && draft.product === 'half'
-    ? `${draft.date}, ${af ? 'halwe dag (4 uur)' : 'half day (4 hours)'}, ${halfWord}`
+    ? `${Live.dayTextIn(draft.date)}, ${af ? 'halwe dag (4 uur)' : 'half day (4 hours)'}, ${halfWord}`
     : draft.kind === 'desk' && draft.product === 'day'
-      ? `${draft.date}, ${af ? 'hele dag' : 'full day'}`
-      : `${draft.date}, ${draft.start || ''}${end ? '-' + end : ''} (${hoursN} ${hourWord})`;
+      ? `${Live.dayTextIn(draft.date)}, ${af ? 'hele dag' : 'full day'}`
+      : `${Live.dayTextIn(draft.date)}, ${draft.start || ''}${end ? '-' + end : ''} (${hoursN} ${hourWord})`;
   const count = Number(draft.desk_count) || 1;
   const what = draft.kind === 'desk'
     ? (af ? 'Warm lessenaar, ' : 'Hot desk, ') + (count > 1 ? count + ' × ' : '') + (draft.product === 'half' ? (af ? 'halwe dag (4 uur)' : 'half day (4 hours)') : draft.product === 'day' ? (af ? 'hele dag' : 'full day') : draft.product === 'hour' ? (af ? 'per uur' : 'by the hour') : draft.product)
@@ -602,7 +602,10 @@ function summary(draft) {
     : hoursBooked * 60 > 150
       ? '\n\nA half day (4 hours) is R150 excl VAT, which costs less.'
       : '';
-  return `Please check this before I book it.\n\n- Room: ${what}\n- When: ${when}\n- People: ${draft.guests || '1'}\n- ${who}, ${draft.email}, ${draft.phone}\n- Invoice: ${draft.billing}${draft.company_name ? ', ' + draft.company_name : ''}\n- Gate codes: ${draft.gate_codes}\n- Price: ${priceLine(draft, 'en')}${cheaper}\n\nAn unpaid hold lasts until the time on your invoice, then the booking lapses if it is not paid. Reply yes to book.`;
+  const selfService = draft.kind === 'desk' && D.isSelfServiceDay(draft.date)
+    ? '\n\nWeekends are self-service: there is no front desk. Download the Village app at members.villagehub.co.za so you can open the door once your booking is confirmed.'
+    : '';
+  return `Please check this before I book it.\n\n- Room: ${what}\n- When: ${when}\n- People: ${draft.guests || '1'}\n- ${who}, ${draft.email}, ${draft.phone}\n- Invoice: ${draft.billing}${draft.company_name ? ', ' + draft.company_name : ''}\n- Gate codes: ${draft.gate_codes}\n- Price: ${priceLine(draft, 'en')}${cheaper}${selfService}\n\nAn unpaid hold lasts until the time on your invoice, then the booking lapses if it is not paid. Reply yes to book.`;
 }
 
 function sideAnswer(draft, text, lang) {
@@ -612,7 +615,7 @@ function sideAnswer(draft, text, lang) {
   if (/\b(opening hours|what time (?:do you|are you) open|hours are you|julle ure|oop ure|wanneer is julle oop)\b/.test(t)) {
     const hours = af
       ? 'Die ontvangs is Maandag tot Vrydag oop, 08:00-17:00. Raadsale kan 07:00-20:00 bespreek word.'
-      : 'The front desk is open Monday to Friday, 08:00-17:00. Boardrooms can be booked from 07:00 to 20:00.';
+      : 'The front desk is open Monday to Friday, 08:00-17:00. Hot desks can also be booked on Saturdays and Sundays, self-service. Boardrooms can be booked from 07:00 to 20:00 on weekdays.';
     return hours + '\n\n' + cont;
   }
   if (/\b(how much is that|how much (?:is|does) (?:it|this)|what(?:'s| is) the price|wat kos dit|hoeveel kos dit|hoeveel is dit)\b/.test(t)) {
@@ -627,8 +630,8 @@ function closedReply(draft) {
   draft.dateRefused = true;
   const why = Live.publicHoliday(saved)
     ? Live.whyClosed(saved, draft.kind === 'boardroom' ? 'rooms' : 'desks')
-    : (draft.kind === 'boardroom' ? B.closedMessage(saved) : saved + ' is closed for this booking.');
-  return { reply: why + '\n\nAnother date is fine if you would like one. Which date would suit you? For example a weekday, or 2027-01-20.', draft };
+    : (draft.kind === 'boardroom' ? B.closedMessage(saved) : Live.dayTextIn(saved) + ' is closed for this booking.');
+  return { reply: why + '\n\nAnother date is fine if you would like one. Which date would suit you? For example Monday, or 20 January.', draft };
 }
 
 // Returns a reply when this message is part of a booking, otherwise null.
@@ -776,14 +779,14 @@ async function bookingTurn(message, draftIn, opts = {}) {
     const saved = draft.date;
     draft.date = '';
     draft.dateRefused = true;
-    const next = Live.nextOpenDay(saved);
-    return { reply: `${saved} is a weekend. Boardrooms are closed on Saturdays and Sundays. Which date should I use instead? The next open day is ${Live.dayTextIn(next)}.`, draft };
+    const next = Live.nextOpen(saved, Live.roomOpen);
+    return { reply: `${Live.dayTextIn(saved)} is a weekend, and boardrooms are closed on Saturdays and Sundays. Which date should I use instead? The next open day is ${Live.dayTextIn(next)}.`, draft };
   }
-  if (draft.kind === 'desk' && draft.date && isWeekend(draft.date) && !Live.publicHoliday(draft.date)) {
+  if (draft.kind === 'desk' && draft.date && !Live.deskOpen(draft.date) && !Live.publicHoliday(draft.date)) {
     const saved = draft.date;
     draft.date = '';
     draft.dateRefused = true;
-    return { reply: lang === 'af' ? `${saved} is 'n naweek. Lessenaars is toe op Saterdae en Sondae. Kies 'n weeksdag.` : `${saved} is a weekend. Desks are closed on Saturdays and Sundays. Which date should I use instead?`, draft };
+    return { reply: `${Live.dayTextIn(saved)} is not open for desk bookings. Which date should I use instead? The next open day is ${Live.dayTextIn(Live.nextOpenDay(saved))}.`, draft };
   }
   if (draft.quoted && !needsQuote(draft)) draft.quoted = false;
   if (priceAsk) {

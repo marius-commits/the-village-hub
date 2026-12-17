@@ -215,8 +215,8 @@ test('boardroom price, quote before summary, changes, re-ask, abandon and Afrika
   assert.match(big.reply, /ada@example.com/);
   assert.doesNotMatch(big.reply, /Reply yes to book/);
   const sat = await Book.bookingTurn('Can you book me a desk for Saturday 9 January 2027?', null, { now });
-  assert.match(sat.reply, /closed on Saturdays and Sundays/);
-  assert.doesNotMatch(sat.reply, /quote from the team|Reply yes to book/);
+  assert.equal(sat.draft.date, '2027-01-09', 'weekend desks are open, self-service');
+  assert.doesNotMatch(sat.reply, /closed|quote from the team|Reply yes to book/);
   let clock = await Book.bookingTurn('I want to book a boardroom', null, { now });
   clock = await Book.bookingTurn('2027-01-20', clock.draft, { now });
   clock = await Book.bookingTurn('10am', clock.draft, { now });
@@ -354,7 +354,7 @@ test('sixty checked behaviours', async () => {
     ['19 Dec rooms closed', () => assert.equal(Live.roomOpen('2026-12-19'), false)],
     ['3 Jan rooms closed', () => assert.equal(Live.roomOpen('2027-01-03'), false)],
     ['weekday room open', () => assert.equal(Live.roomOpen('2027-01-20'), true)],
-    ['saturday desk closed', () => assert.equal(Live.deskOpen('2027-01-23'), false)],
+    ['saturday desk open, self-service', () => assert.equal(Live.deskOpen('2027-01-23'), true)],
     ['retrieval at most 8', () => assert.ok(Retrieve.retrieve('parking wifi coffee', [], 8).length <= 8)],
     ['retrieval finds parking', () => assert.match(Retrieve.retrieve('free parking', [], 8).map((r) => r.content).join(' '), /parking/i)],
     ['cap default 30', () => { delete process.env.ASTRID_DAILY_CAP_ZAR; assert.equal(spend.capZar(), 30); }],
@@ -470,7 +470,7 @@ test('round 15: faq abandon, sticky member, boardroom edit, typos, safety first'
   const soon = await Book.bookingTurn('dagppas boek vir more', null, { now });
   assert.equal(soon.draft.kind, 'desk');
   assert.equal(soon.draft.date, '2026-12-15');
-  let shut = await Book.bookingTurn('book a desk for Saturday 9 January 2027', null, { now });
+  let shut = await Book.bookingTurn('book a desk for 1 January 2027', null, { now });
   shut = await Book.bookingTurn('cheers', shut.draft, { now });
   assert.match(shut.reply, /Which date/);
   assert.doesNotMatch(shut.reply, /half day|by the hour/);

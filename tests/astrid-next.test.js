@@ -266,12 +266,13 @@ test('"Do you have desks tomorrow?" reads the live desk calendar', async () => {
   assert.equal(turn.actions[0].url, 'https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2027-01-20#book');
   noFallbackSmell(turn.reply);
 
-  // On a Friday, "tomorrow" is Saturday: closed, so she offers Monday.
+  // On a Friday, "tomorrow" is Saturday: open, self-service.
   const fri = new Date('2027-01-22T08:00:00Z');
   const block = await Live.lookup('any desks tomorrow?', fri, { desk: () => ({ ...deskIo().desk(), now: () => fri }) });
-  assert.match(block.text, /closed/);
-  assert.match(block.text, /Next open day instead/);
-  assert.equal(block.date, '2027-01-25');
+  assert.match(block.text, /Hot desks on Saturday/);
+  assert.match(block.text, /self-service/);
+  assert.doesNotMatch(block.text, /closed|Next open day instead/);
+  assert.equal(block.date, '2027-01-23');
   core.setLiveIo(false);
 });
 
@@ -444,27 +445,23 @@ test('buttons match the question', async () => {
   core.setLiveIo(false);
 });
 
-test('desks on a Saturday: closed, and Monday is read live without reading Saturday', async () => {
+test('desks on a Saturday: open, self-service, and Saturday is read live', async () => {
   const fri = new Date('2027-01-22T08:00:00Z'); // Friday 10:00 SAST
   const asked = [];
   const io = { desk: () => ({ spacebringReady: () => true, now: () => fri, select: async () => [], getResource: async () => ({}),
     listBookings: async ({ from }) => { asked.push(from.slice(0, 10)); return []; } }) };
   const r = await Live.lookup('Do you have desks tomorrow?', fri, io);
-  assert.match(r.text, /Saturday.*closed/);
-  assert.match(r.text, /Next open day instead/);
-  assert.match(r.text, /Hot desks on Monday/);
+  assert.doesNotMatch(r.text, /closed|Next open day instead/);
+  assert.match(r.text, /Hot desks on Saturday/);
+  assert.match(r.text, /Weekends are self-service: no front desk/);
   assert.match(r.text, /Seats still free for the full day: \d+ of \d+/);
   assert.equal(r.live, true);
-  assert.equal(r.date, '2027-01-25');
-  assert.equal(r.actions[0].url, 'https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2027-01-25#book');
-  assert.ok(asked.length > 0 && asked.every((d) => d >= '2027-01-24'), 'only Monday is read from Spacebring (SAST midnight is 22:00 UTC the day before)');
-
-  // A slow calendar on a weekend still says "closed" and links Monday.
-  const slow = { desk: () => ({ spacebringReady: () => true, now: () => fri, select: async () => [], getResource: async () => ({}), listBookings: () => new Promise(() => {}) }) };
-  const late = await Live.lookup('Do you have desks tomorrow?', fri, slow, { timeoutMs: 50 });
-  assert.match(late.text, /closed/);
-  assert.equal(late.date, '2027-01-25');
-  assert.match(late.actions[0].url, /date=2027-01-25/);
+  assert.equal(r.date, '2027-01-23');
+  assert.equal(r.actions[0].url, 'https://www.villagehub.co.za/hot-desk-stellenbosch?plan=day&date=2027-01-23#book');
+  assert.ok(asked.length > 0 && asked.every((d) => d >= '2027-01-22'));
+  assert.equal(Live.deskOpen('2027-01-24'), true, 'Sunday too');
+  assert.equal(Live.deskOpen('2026-12-12'), false, 'weekends before 19 Dec 2026 stay closed');
+  assert.equal(Live.roomOpen('2027-01-23'), false, 'boardrooms stay closed on weekends');
 });
 
 // ---------- Round 4: self-booking first, one clarifying question, house style, public holidays ----------
@@ -507,7 +504,7 @@ test('after a full answer with a booking link she never asks for contact details
   const core = await import('../netlify/functions/_astrid_core.mts');
   const fri = new Date('2027-01-22T08:00:00Z');
   const cases = [
-    ['Do you have desks tomorrow?', fri, /hot-desk-stellenbosch\?plan=day&date=2027-01-25/],           // weekend path
+    ['Do you have desks tomorrow?', fri, /hot-desk-stellenbosch\?plan=day&date=2027-01-23/],           // weekend, self-service
     ['Any desks free tomorrow?', DEC15, /hot-desk-stellenbosch\?plan=day&date=2026-12-17/],            // public holiday path
     ['Is a desk free tomorrow? I want to book a day pass', NOW, /hot-desk-stellenbosch\?plan=day&date=2027-01-20/],
     ['I want to book the boardroom tomorrow 10-12', NOW, /How many people\?/],
@@ -597,7 +594,7 @@ test('SA public holidays are treated like weekends, with the next open weekday l
   assert.equal(Live.publicHoliday('2026-12-17'), null);
   assert.equal(Live.deskOpen('2026-12-16'), false);
   assert.equal(Live.nextOpenDay('2026-12-15'), '2026-12-17');
-  assert.equal(Live.nextOpenDay('2026-12-24'), '2026-12-28', 'skips Christmas, Goodwill and the weekend');
+  assert.equal(Live.nextOpenDay('2026-12-24'), '2026-12-27', 'skips Christmas and Goodwill; Sunday is open, self-service');
 
   const asked = [];
   const io = {

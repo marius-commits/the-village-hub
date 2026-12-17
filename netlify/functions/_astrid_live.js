@@ -236,7 +236,7 @@ function nextOpen(date, open) {
   for (let i = 0; i < 40 && !open(d); i++) d = addDays(d, 1);
   return d;
 }
-// Next day the coworking floor is open (skips weekends and public holidays).
+// Next day the coworking floor is open (skips public holidays and any closed day).
 function nextOpenDay(date) { return nextOpen(date, deskOpen); }
 function dayTextIn(date) { return dayText(date); }
 // what: 'desks' | 'rooms'. Replies are English. The lang argument is ignored.
@@ -342,7 +342,7 @@ async function boardroomBlock(date, now, io, want) {
 }
 
 function closedLine(date) {
-  return whyClosed(date, 'desks') + ' Desks are open Monday to Friday, 08:00-17:00, except public holidays.';
+  return whyClosed(date, 'desks') + ' Desks can be booked every day, 08:00-17:00, except public holidays. Weekends are self-service, with no front desk.';
 }
 
 async function deskBlock(date, now, io) {
@@ -368,6 +368,7 @@ async function deskBlock(date, now, io) {
   lines.push(`- Full day (Village Nomad day pass): ${view.day.free ? 'available' : 'fully booked'}, R287.50 incl VAT. Book: ${link}`);
   lines.push(`- Half day, 4 hours (${withVat(150)}): ${halves.length ? halves.join(', ') : 'none left'}.`);
   lines.push(`- By the hour (${withVat(60)} per hour): ${view.hour.starts.length ? 'from ' + view.hour.starts[0].start : 'none left'}.`);
+  if (D.isSelfServiceDay(day)) lines.push('- Weekends are self-service: no front desk. The door opens with the Village app at members.villagehub.co.za once the booking is paid.');
   return {
     product: 'desk', date: day, live: result.live, text: lines.join('\n'),
     actions: view.day.free ? [{ label: 'Book a day pass for ' + dayText(day), url: link }] : [{ label: 'See desk times', url: link }],

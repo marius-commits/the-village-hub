@@ -57,7 +57,7 @@ function closedMessage(dateStr) {
 }
 
 function deskClosedMessage(dateStr) {
-  return 'That day is a public holiday (' + (holidayName(dateStr) || 'public holiday') + ') and the coworking floor is closed. Please choose another weekday, or WhatsApp us on 063 260 3513.';
+  return 'That day is a public holiday (' + (holidayName(dateStr) || 'public holiday') + ') and the coworking floor is closed. Please choose another day, or WhatsApp us on 063 260 3513.';
 }
 
 function isLimitedServiceDate(dateStr) {
@@ -68,7 +68,12 @@ function limitedServiceDoorNote() {
   return 'From 19 December to 3 January the floor is self-service. Download the Village app at ' + VILLAGE_APP + ' so you can open the door once your booking is confirmed.';
 }
 
+function weekendDoorNote() {
+  return 'Weekends are self-service: there is no front desk. Download the Village app at ' + VILLAGE_APP + ' so you can open the door once your booking is confirmed.';
+}
+
 module.exports = {
+  weekendDoorNote,
   BOARDROOM_RANGES, LIMITED_SERVICE, VILLAGE_APP,
   holidayName, inBoardroomClosure, isDeskClosedDate, isBoardroomClosedDate, isClosedDate, closedMessage, deskClosedMessage,
   isLimitedServiceDate, limitedServiceDoorNote,

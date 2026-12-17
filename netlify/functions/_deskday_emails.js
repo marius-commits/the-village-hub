@@ -34,8 +34,9 @@ function sign() { return `<p style="margin:18px 0 0;">The Village Hub team<br>Wh
 
 function doorNote(b) {
   const day = D.sastDate(new Date(b.starts_at));
-  if (!Closed.isLimitedServiceDate(day)) return '';
-  return `<p style="margin:0 0 14px;">${esc(Closed.limitedServiceDoorNote())}</p>`;
+  if (Closed.isLimitedServiceDate(day)) return `<p style="margin:0 0 14px;">${esc(Closed.limitedServiceDoorNote())}</p>`;
+  if (D.isSelfServiceDay(day)) return `<p style="margin:0 0 14px;">${esc(Closed.weekendDoorNote())}</p>`;
+  return '';
 }
 
 function holdText(b) { return `${D.timeText(b.hold_expires_at)} on ${D.dayText(b.hold_expires_at)}`; }

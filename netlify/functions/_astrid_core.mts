@@ -560,7 +560,7 @@ const HOLIDAY_RE = /\b(?:festive|holidays?|vakansie|feestyd|new year|nuwejaar|be
 const LIGHTS = "The main light switch is in front of you as you come up the stairs, just on the left by the window. Please switch it on when you arrive, and if you are the last to leave, switch it off.";
 export function holidayText(): string {
   return "Over the holidays, from 19 December to 3 January, the Hub runs on self-service:\n\n" +
-    "- Hot desks stay open and you can book them online, Monday to Friday. We are closed on weekends and on the public holidays, 25 December and 1 January.\n" +
+    "- Hot desks stay open and you can book them online every day, weekends included. We are closed on the public holidays: 25 and 26 December and 1 January.\n" +
     "- Access is arranged digitally. Once your booking is paid, your access details come to you by WhatsApp and email.\n" +
     "- There is no front desk, printing or other on-site service, and the boardrooms are closed.\n" +
     "- " + LIGHTS + "\n" +
@@ -665,7 +665,7 @@ function dayOverview(date: string, _lang: Lang, desk: { text: string } | null, r
   if (hol) parts.push(`It's a public holiday (${hol}), so the Hub is closed that day.`);
   parts.push("Hot desks\n" + (desk ? desk.text.trim() : "See what's free and book yourself here:\n" + LINKS.hotDesk));
   parts.push("Boardrooms\n" + (rooms ? rooms.text.trim() : "See what's free and book yourself here:\n" + LINKS.bookBoardroom));
-  parts.push("Opening hours:\nThe front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. The boardrooms are closed from 19 December to 3 January; desks stay open (except on public holidays).");
+  parts.push("Opening hours:\nThe front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Hot desks can also be booked on Saturdays and Sundays, self-service (no front desk, the door opens with the Village app). The boardrooms are closed from 19 December to 3 January; desks stay open (except on public holidays).");
   return parts.join("\n\n");
 }
 
@@ -776,7 +776,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(where, "other", [{ label: "How to find us", url: LINKS.visit }]);
   }
   if (/\b(opening hours|opening times|what time|how late|until when|tot hoe laat|openingstye|openingstyd|julle ure|wanneer is julle oop|hoe laat)\b/.test(t) && !date && !/\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t)) {
-    return mk("The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.", "");
+    return mk("The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Hot desks can also be booked on Saturdays and Sundays, self-service. Boardrooms can be booked from 07:00 to 20:00 on weekdays.", "");
   }
   const holidayAsk = /\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t) && !(date && /\b(open|oop)\b/.test(t));
   const holidayHours = holidayAsk || (/\b(hours|opening hours|openingstye|openingstyd|how late|tot hoe laat)\b/.test(t) && /\b(christmas|public holiday|kersdag|vakansiedag)\b/.test(t));
@@ -816,7 +816,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   if (date && (p === "boardroom" || /\b(?:boardroom|raadsaal|vergader)\b/.test(t)) && !Live.publicHoliday(date)) {
     const dow = new Date(date + "T12:00:00Z").getUTCDay();
     if (dow === 0 || dow === 6) {
-      return mk(date + " is a weekend. Boardrooms are closed on Saturdays and Sundays. The next open day is " + Live.dayTextIn(Live.nextOpenDay(date)) + ".", "boardroom");
+      return mk(Live.dayTextIn(date) + " is a weekend, and boardrooms are closed on Saturdays and Sundays. The next open day is " + Live.dayTextIn(Live.nextOpen(date, Live.roomOpen)) + ".", "boardroom");
     }
   }
   if (date && !p && Live.publicHoliday(date)) {
@@ -898,7 +898,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "FACTS: never invent prices, availability, discounts, free days, plan names, amenities or links. Only state facts and links that appear in the knowledge base, lessons or the Live availability section. Quote prices exactly as written. The hot desk day pass is always R287.50 including VAT. Where the site gives a price excluding VAT, say so and add the incl-VAT amount (x 1.15), e.g. R390 excl VAT (R448.50 incl VAT). Student prices already include VAT.",
     "SMALL TALK: if someone only greets you, says thanks or asks whether you can help, reply warmly with a bit of personality and ask what they need: a hot desk or day pass, the boardroom or a meeting room, a private office, a virtual office, or something else. Never escalate small talk and never ask for contact details then.",
     "CLARIFY FIRST: when the request is vague ('I need a space', 'what do you offer?'), ask ONE short, friendly question to pin it down: desk, boardroom, private office or virtual office; how many people; and when. Then point to the right page.",
-    "CLOSED DAYS: desks and boardrooms are closed on weekends and South African public holidays. When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
+    "CLOSED DAYS: boardrooms are closed on weekends and South African public holidays. Hot desks are closed only on public holidays: weekends are open and self-service (no front desk; the door opens with the Village app at members.villagehub.co.za once the booking is paid). When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
     "DATES: a question about a day (e.g. 'are you open on 16 Dec?') covers desks, boardrooms and the opening hours or holiday closure for that day, not only one product.",
     "ROOM SIZE: for a meeting, offer the smallest room that fits the group: 1-4 people Office 14 (4-seater meeting office, no screen or AV, R120 excl VAT an hour) or the 3-4 seater small office (R120 excl VAT an hour); 5-10 people the Village Chamber, up to 12 the Village Boardroom. For private offices, offer the smallest office that seats the team (3 people: the 4-seater). Never offer Office 2 or a 5-seater. Never tell anyone what size we do NOT have.",
     "HALF DAY: a hot-desk half day is 4 hours (morning 08:00-12:00 or afternoon 13:00-17:00), R150 excluding VAT. Always say \"half day (4 hours)\". Never say about 5 hours. A hot desk by the hour is R60 excl VAT (R69 incl VAT) per hour. Two hours are R120 excl VAT (R138 incl VAT). Never say there is no hourly rate.",
@@ -909,7 +909,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
     "DATES IN QUESTIONS: the dynamic section names the exact SAST date. Use that date and do not work one out yourself. This Friday is Friday of the current week. Next Tuesday on a Monday is tomorrow. Next Friday is Friday of the following week. A date that has already passed is not bookable.",
     "DO NOT SAY: never write 'as listed in our add-ons' or that the person is testing you. Office 14 and the Village Chamber are booked on the boardroom page, never the members app. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking. On a refund or a complaint, start with a short apology, then hand it to the team. Say Village Virtual Pro in full. A registered CIPC and SARS address is included in Village Virtual Pro and is R250 a month excl VAT on the other virtual plans. The street address is 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600. Locker: R40 a day, R150 a week, R350 a month, all excl VAT. Portable monitor: R100 a day, R350 a week, R950 a month, all excl VAT. Always label those excl VAT and give the incl-VAT amount.",
-    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online on weekdays (closed weekends, 25 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027. Lights: " + LIGHTS + "",
+    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online every day, weekends included (closed 25 and 26 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027. Lights: " + LIGHTS + "",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,
@@ -1483,7 +1483,7 @@ function answerForTopic(topic: string, now: Date): string {
   if (wifiComplaint(t)) return "I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.";
   if (/wifi|wi-?fi|internet|fibre|vesel/.test(t)) return "Wi-Fi is fast fibre at every seat. Your login comes with your booking.";
   if (/\bpark/.test(t)) return "Parking is free and secure, on site in the Nooitgedacht Village estate.";
-  if (/\bhours\b/.test(t) || (/\b(?:opening|hoe laat|open|oop)\b/.test(t) && !/\b(?:day pass|half[\s-]?day|halfdag)\b/.test(t))) return "The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Boardrooms can be booked from 07:00 to 20:00.";
+  if (/\bhours\b/.test(t) || (/\b(?:opening|hoe laat|open|oop)\b/.test(t) && !/\b(?:day pass|half[\s-]?day|halfdag)\b/.test(t))) return "The front desk is open Monday to Friday, 08:00-17:00, and closed on weekends and public holidays. Hot desks can also be booked on Saturdays and Sundays, self-service. Boardrooms can be booked from 07:00 to 20:00 on weekdays.";
   if (/plan|monthly|membership|dedicated/.test(t) && !/\b(?:day pass|dagpas|half|hourly|per hour|boardroom|raadsaal|private office|privaat|virtual|virtuele|lessenaar)\b/.test(t)) return deskPlans("en", Live.sastToday(now));
   return "";
 }
