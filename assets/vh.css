@@ -464,9 +464,12 @@ html[data-vh-flow] body { scroll-padding-bottom: 5.5rem; }
   .vh-xmas__trees { height: 26%; opacity: .16; }
   .vh-xmas__snow i { opacity: .35; }
 }
+/* Reduced motion: no flight or falling snow; the sleigh rests, visible, top right. */
 @media (prefers-reduced-motion: reduce) {
   .vh-xmas b, .vh-xmas__star { animation: none; }
-  .vh-xmas__snow, .vh-xmas__fly { display: none; }
+  .vh-xmas__snow { display: none; }
+  .vh-xmas__fly { animation: none; opacity: 1; left: auto; right: 4.5rem; top: 8%; transform: rotate(-4deg); }
+  .vh-xmas__trail { display: none; }
 }
 /* The bar scrolls with the page. Body padding reserves its full height; the fixed nav
    sits at --vh-notice-top (what is still visible of the bar), reaching 0 once it has scrolled away. */
