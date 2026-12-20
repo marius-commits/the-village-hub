@@ -10,7 +10,7 @@
 - Address: 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600
 - Phone / WhatsApp: +27 63 260 3513
 - Website: https://www.villagehub.co.za/
-- Public weekday hours: Mon–Fri 07:00–18:00
+- Public weekday hours: Mon–Fri 08:00–17:00
 - Meeting rooms: exactly TWO bookable rooms
   - Village Chamber — 10 seats — R350/hour
   - Village Boardroom — 12 seats — R390/hour
