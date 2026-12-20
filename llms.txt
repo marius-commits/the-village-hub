@@ -1,6 +1,6 @@
 # The Village Hub — Stellenbosch workspace facts
 
-Last verified: 2026-12-08
+Last verified: 2026-12-20
 Official website: https://www.villagehub.co.za/
 Booking portal: https://members.villagehub.co.za/
 
@@ -12,7 +12,7 @@ Name: The Village Hub — Co-Working & Accommodation
 Address: 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch, Western Cape, 7600, South Africa
 Phone / WhatsApp: +27 63 260 3513
 Email: hello@villagehub.co.za
-Public weekday hours: Monday-Friday 07:00-18:00
+Public weekday hours: Monday-Friday 08:00-17:00
 Private-office members may have 24/7 secure access according to their membership terms.
 
 ## Workspace products and public prices
@@ -23,6 +23,8 @@ Full-day pass: R250
 10-day monthly bundle: R1,600
 Unlimited weekday hot-desk membership: R3,000/month
 Dedicated desk: from R3,500/month
+Current desk offer (new members, sign up by 31 Dec 2027, limited to 15 desks, price held for 12 months, excluding VAT): Village Local unlimited R1,500 (was R3,000), Village Resident dedicated desk R1,750 (was R3,500), Village Visitor 10 days R1,120, Village Wanderer 5 days R700.
+Front desk hours are Monday-Friday 08:00-17:00. Backup power keeps the internet and minimal services running during load-shedding. Pets are not allowed.
 Private offices: 2-seater R8,100, 4-seater R15,070, 6-seater R22,630, 8-seater R30,240 per month excluding VAT. There is no 1-seater and no 3-seater monthly office. 3-month minimum, then month-to-month.
 
 ## Virtual office (launched October 2026)

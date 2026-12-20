@@ -23,7 +23,7 @@
 - **Email:** info@villagehub.co.za
 - **Website:** https://www.villagehub.co.za
 - **WhatsApp:** https://wa.me/27632603513
-- **Hours:** Mon–Fri 07:00–19:00, Sat 08:00–13:00, Sun closed
+- **Hours:** Mon–Fri 08:00–17:00 (front desk)
 - **Year established:** 2024 (Brickfield Spaces / The Village Hub at Nooitgedacht — adjust if directory asks)
 
 **Coordinates (if asked for map pin):** -33.8766828, 18.8213637
@@ -58,7 +58,7 @@
 >
 > The Village Hub serves a community of agritech, fintech, biotech, design and consulting founders who have either relocated to Stellenbosch or chosen it as their preferred working environment over Cape Town CBD. The space is calm, professional, and built for deep work — not loud, not transient, and not a hot-desk cattle barn.
 >
-> Open Monday to Friday from 07:00 to 19:00, and Saturday from 08:00 to 13:00. Free 15-minute tours available most weekday afternoons. Book at villagehub.co.za, call +27 63 260 3513, or WhatsApp the same number for the fastest response.
+> Open Monday to Friday from 08:00 to 17:00. Free 15-minute tours available most weekday afternoons. Book at villagehub.co.za, call +27 63 260 3513, or WhatsApp the same number for the fastest response.
 
 ---
 
