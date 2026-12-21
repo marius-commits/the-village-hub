@@ -598,7 +598,10 @@ test('every email is complete: no blanks, no em dashes, escaped input', () => {
   ];
   for (const m of all) {
     assert.ok(m.subject && m.html);
-    const own = m.html.split('<td style="padding:30px 28px')[1].split('<td style="background:#FAF8F6;padding:18px 28px')[0] + m.subject;
+    const body = m.html.split('<td style="padding:30px 28px')[1];
+    const own = (body.includes('village-hub-signature-banner.gif')
+      ? body.split('village-hub-signature-banner.gif')[0]
+      : body.split('<td style="background:#FAF8F6;padding:18px 28px')[0]) + m.subject;
     assert.ok(!/undefined|null|NaN|\[object/.test(own), m.subject);
     assert.ok(!/—|&mdash;/.test(own), m.subject);
     assert.ok(!/<b>Thandi<\/b>/.test(m.html), m.subject);
