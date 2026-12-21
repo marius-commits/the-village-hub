@@ -1202,6 +1202,12 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     if (retry && !lostKind(retry) && !(retry as { passthrough?: boolean }).passthrough) { booked = retry; bookingDraft = (retry.draft as Record<string, unknown>) || null; }
     else { booked = null; bookingDraft = null; }
   }
+  // Asked for a meeting room while the boardrooms are closed, and the booking became a hot desk: say why.
+  if (booked && !r.draft && booked.reply && (booked.draft as { kind?: string } | null)?.kind === "desk"
+    && /\b(?:meeting ?room|boardroom|raadsaal|vergaderkamer)\b/i.test(message) && /What should I book|hot desk can be/i.test(String(booked.reply))) {
+    const d = String((booked.draft as { date?: string }).date || "") || (Live.parseDate(message, now) || "");
+    if (d && !Live.roomOpen(d)) booked = { ...booked, reply: Live.whyClosed(d, "rooms") + " A hot desk is the best fit for your meeting: fast fibre Wi-Fi and a quiet zone.\n\n" + booked.reply };
+  }
   if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
   const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {

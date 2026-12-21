@@ -618,6 +618,10 @@ function sideAnswer(draft, text, lang) {
       : 'The front desk is open Monday to Friday, 08:00-17:00. Hot desks can also be booked on Saturdays and Sundays, self-service. Boardrooms can be booked from 07:00 to 20:00 on weekdays.';
     return hours + '\n\n' + cont;
   }
+  if (draft.kind === 'desk' && /\b(?:quiet(?:er)?|private|privacy|stil(?:ler)?|rustig)\b/.test(t) && /\b(?:space|room|spot|place|area|call|meeting|plek|kamer)\b/.test(t)) {
+    const rooms = B.isClosedDate(draft.date || '') ? ' A private room is not available that day: the boardrooms are closed from 19 December to 3 January.' : ' For a fully private room, the boardroom can be booked by the hour on weekdays.';
+    return 'The hot desk floor has a quiet zone, which suits an online call.' + rooms + '\n\n' + cont;
+  }
   if (/\b(how much is that|how much (?:is|does) (?:it|this)|what(?:'s| is) the price|wat kos dit|hoeveel kos dit|hoeveel is dit)\b/.test(t)) {
     return (af ? 'Dit kos ' : 'That comes to ') + priceLine(draft, lang) + '.\n\n' + cont;
   }
