@@ -832,6 +832,10 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   // A date with no product on an ordinary day: desks, boardrooms and the hours for that day.
   // "Any private room tomorrow?" on a day the rooms are closed needs a plain answer, not the calendar dump.
   const roomAsk = /\b(?:room|private|quiet(?:er)?|kamer|privaat)\b/.test(t);
+  if (date && !p && date >= today && roomAsk && !Live.roomOpen(date) && !Live.publicHoliday(date)) {
+    const desks = Live.deskOpen(date) ? "\n\nHot desks are open that day, and the floor has a quiet zone that suits a call:\n- By the hour: " + Live.withVat(60) + "\n- Day pass: R287.50 incl VAT\n\nBook here:\n" + LINKS.hotDesk : "";
+    return mk(Live.whyClosed(date, "rooms") + " That includes Office 14, so there is no private room that day. The next day a room can be booked is " + Live.dayTextIn(Live.nextOpen(date, Live.roomOpen)) + "." + desks, "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
   if (date && !p && date >= today && o.io && !(roomAsk && !Live.roomOpen(date))) {
     const [desk, rooms] = await Promise.all([
       Live.lookup(message, o.now, o.io, { product: "desk", date, lang }).catch(() => null),
