@@ -3,6 +3,7 @@
 // ignore most modern CSS.
 
 const O = require('./_onboarding');
+const { VH_SIGNATURE_HTML } = require('./_signature');
 
 const BRAND = {
   brown: '#6B4423',
@@ -14,7 +15,18 @@ const BRAND = {
   muted: '#6F6355',
 };
 
-function shell(bodyHtml, preheader) {
+function shell(bodyHtml, preheader, opts) {
+  const client = Boolean(opts && opts.client);
+  const footer = client ? '' : `
+    <tr><td style="background:${BRAND.cream};padding:18px 28px;border-top:1px solid ${BRAND.sand};font:400 12px/1.6 Arial,sans-serif;color:${BRAND.muted};">
+      The Village Hub &middot; 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600<br>
+      <a href="https://www.villagehub.co.za" style="color:${BRAND.brown};">villagehub.co.za</a>
+      &middot; <a href="mailto:hello@villagehub.co.za" style="color:${BRAND.brown};">hello@villagehub.co.za</a>
+    </td></tr>`;
+  const signature = client ? `
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin-top:18px;">
+    <tr><td align="left">${VH_SIGNATURE_HTML}</td></tr>
+  </table>` : '';
   return `<!doctype html>
 <html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:${BRAND.cream};">
@@ -28,15 +40,14 @@ function shell(bodyHtml, preheader) {
     </td></tr>
     <tr><td style="padding:30px 28px;font:400 15px/1.62 Arial,sans-serif;color:${BRAND.ink};">
       ${bodyHtml}
-    </td></tr>
-    <tr><td style="background:${BRAND.cream};padding:18px 28px;border-top:1px solid ${BRAND.sand};font:400 12px/1.6 Arial,sans-serif;color:${BRAND.muted};">
-      The Village Hub &middot; 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600<br>
-      <a href="https://www.villagehub.co.za" style="color:${BRAND.brown};">villagehub.co.za</a>
-      &middot; <a href="mailto:hello@villagehub.co.za" style="color:${BRAND.brown};">hello@villagehub.co.za</a>
-    </td></tr>
-  </table>
+    </td></tr>${footer}
+  </table>${signature}
 </td></tr></table>
 </body></html>`;
+}
+
+function clientShell(bodyHtml, preheader) {
+  return shell(bodyHtml, preheader, { client: true });
 }
 
 function button(href, label) {
@@ -75,14 +86,13 @@ function applicantReceived(app) {
 
   return {
     subject: `We have your application — ${app.reference}`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${app.first_name},</p>
       <p style="margin:0 0 14px;">Thank you. Your application for <strong>${app.plan}</strong> is in, and your documents came through.</p>
       ${refBox(app)}
       <p style="margin:0 0 14px;"><strong>What happens next.</strong> We check ${checks}, and come back to you <strong>within one business day</strong>. If anything is missing or unclear we will email you rather than leave you waiting.</p>
       <p style="margin:0 0 14px;">Once you are approved we set your membership up and send the invoice. <strong>Nothing is payable until then</strong>, and nothing starts until you have paid.</p>
       <p style="margin:0 0 6px;">Quote <strong>${app.reference}</strong> if you need to reach us about this.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `Application ${app.reference} received. We reply within one business day.`),
   };
 }
@@ -131,7 +141,7 @@ function staffAlert(app, documents, reviewUrl) {
 function infoRequested(app, message) {
   return {
     subject: `We need one more thing — ${app.reference}`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${app.first_name},</p>
       <p style="margin:0 0 14px;">We have started on your <strong>${app.plan}</strong> application and need something before we can finish.</p>
       ${refBox(app)}
@@ -139,7 +149,6 @@ function infoRequested(app, message) {
         <tr><td style="padding:14px 16px;font:400 15px/1.6 Arial,sans-serif;color:${BRAND.ink};">${message}</td></tr>
       </table>
       <p style="margin:0 0 14px;">Reply to this email with what we have asked for and we will pick it straight back up. Your application stays open in the meantime.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `One item outstanding on application ${app.reference}.`),
   };
 }
@@ -173,13 +182,13 @@ function approved(app, message, opts) {
 
   return {
     subject: `Approved — ${app.plan} at The Village Hub (${app.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${app.first_name},</p>
       <p style="margin:0 0 14px;">Good news. Your application for <strong>${app.plan}</strong> has been approved and your documents check out.</p>
       ${refBox(app)}
       ${message ? `<p style="margin:0 0 14px;">${message}</p>` : ''}
       ${next}
-      <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
+      <p style="margin:18px 0 0;">Welcome to the Village.</p>
     `, `Your ${app.plan} application is approved.`),
   };
 }
@@ -188,14 +197,13 @@ function approved(app, message, opts) {
 function declined(app, message) {
   return {
     subject: `Your application — ${app.reference}`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${app.first_name},</p>
       <p style="margin:0 0 14px;">Thank you for applying for <strong>${app.plan}</strong>. We are not able to go ahead on this one.</p>
       ${refBox(app)}
       ${message ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.cream};border-left:3px solid ${BRAND.sand};border-radius:6px;margin:0 0 20px;">
         <tr><td style="padding:14px 16px;font:400 15px/1.6 Arial,sans-serif;color:${BRAND.ink};">${message}</td></tr></table>` : ''}
       <p style="margin:0 0 14px;">If circumstances change, or you think we have this wrong, reply to this email and we will take another look.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `About your application ${app.reference}.`),
   };
 }
@@ -298,12 +306,12 @@ function activated(app, opts) {
   if (app.type !== 'virtual_office') {
     return {
       subject: `You are live at The Village Hub (${app.reference})`,
-      html: shell(`
+      html: clientShell(`
         <p style="margin:0 0 14px;">Hi ${esc(app.first_name)},</p>
         <p style="margin:0 0 14px;">Payment received, thank you. Your <strong>${esc(app.plan)}</strong> membership is live.</p>
         ${refBox(app)}
         <p style="margin:0 0 14px;">Use the Village Hub member app (the invitation came from Spacebring) to check in, book the boardroom and see what is included in your plan. Bring your student card the first time you come in.</p>
-        <p style="margin:18px 0 0;">See you at the Hub.<br>The Village Hub team</p>
+        <p style="margin:18px 0 0;">See you at the Hub.</p>
       `, `Your ${app.plan} membership is live.`),
     };
   }
@@ -311,7 +319,7 @@ function activated(app, opts) {
   const registered = o.registeredAddress === true;
   return {
     subject: `Your address is live: ${company} at The Village Hub (${app.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(app.first_name)},</p>
       <p style="margin:0 0 14px;">Payment received, thank you. <strong>${esc(company)}</strong> is live on <strong>${esc(app.plan)}</strong>. This is the address to use, exactly as written:</p>
       ${addressBox(company)}
@@ -324,7 +332,7 @@ function activated(app, opts) {
           : `<p style="margin:0 0 14px;">You may use it as your business, postal and registered address. Please update your registered address with CIPC (form CoR21.1) and SARS within 30 days and send us proof of both. If you need a letter confirming the address for CIPC, SARS or your bank, reply to this email and we will send it.</p>`)
         : `<p style="margin:0 0 14px;">You may use it as your business and postal address: website, invoices, cards and Google Business Profile. It is not your registered CIPC or SARS address on this plan, and we cannot accept registered mail or legal documents for you. If you need that, reply and we will add it: R250/month excl. VAT, 12-month minimum.</p>`}
       <p style="margin:0 0 14px;">Your hot desk days${app.plan === 'Village Address' ? '' : ' and boardroom hours'} are in the Village Hub member app. Book there before you come in.</p>
-      <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
+      <p style="margin:18px 0 0;">Welcome to the Village.</p>
     `, `${esc(company)} is live at The Village Hub.`),
   };
 }
@@ -416,7 +424,7 @@ function deskReceived(app, o, opts) {
   const automated = Boolean(opts && opts.automated);
   return {
     subject: `You are signed up: ${app.plan} at The Village Hub (${app.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(app.first_name)},</p>
       <p style="margin:0 0 14px;">Thank you. Your desk sign-up is in. Here is what you chose:</p>
       ${deskPriceBox(o)}
@@ -426,7 +434,6 @@ function deskReceived(app, o, opts) {
       <p style="margin:0 0 6px;">2. You pay the invoice. Nothing is payable before it arrives.</p>
       <p style="margin:0 0 14px;">3. Your access starts, and we send your welcome email with how to get in, how to book a desk and how to get onto the Wi-Fi.</p>
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(app.reference)}</strong>.</p>
-      <p style="margin:18px 0 0;">The Village Hub team</p>
     `, `Your ${app.plan} sign-up is in. Your invoice follows by email.`),
   };
 }
@@ -480,7 +487,7 @@ function deskWelcome(app, o) {
        <p style="margin:0 0 14px;">To book a boardroom at member rates, use the Village Hub member app (your invitation came from Spacebring) or <a href="${PORTAL_URL}" style="color:${BRAND.brown};">members.villagehub.co.za</a>.</p>`;
   return {
     subject: `Welcome to The Village Hub: your ${app.plan} membership is live (${app.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(app.first_name)},</p>
       <p style="margin:0 0 14px;">Payment received, thank you. Your <strong>${esc(app.plan)}</strong> membership is live.</p>
       ${refBox(app)}
@@ -490,7 +497,7 @@ function deskWelcome(app, o) {
       <p style="margin:0 0 8px;"><strong>Your billing</strong></p>
       <p style="margin:0 0 14px;">Spacebring invoices you each month: ${D.rand(o.price)} excl. VAT${o.discounted ? ` for your first ${o.months} months, then the normal ${D.rand(o.list)}` : ''}. There is no minimum commitment. To stop, tell us before your next invoice is issued.</p>
       <p style="margin:0 0 14px;">Coffee and Wi-Fi are included. Anything not working, WhatsApp us on ${HUB_WHATSAPP}.</p>
-      <p style="margin:18px 0 0;">Welcome to the Village.<br>The Village Hub team</p>
+      <p style="margin:18px 0 0;">Welcome to the Village.</p>
     `, `Your ${app.plan} membership is live. Here is how to book and get onto the Wi-Fi.`),
   };
 }
@@ -526,12 +533,11 @@ function deskPaid(app, o, reviewUrl) {
 function deskReminder(app, o) {
   return {
     subject: `Your desk at The Village Hub is waiting (${app.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(app.first_name)},</p>
       <p style="margin:0 0 14px;">You signed up for <strong>${esc(app.plan)}</strong> at ${D.rand(o.price)} a month excl. VAT, and your membership is not live yet.</p>
       <p style="margin:0 0 14px;">Your invoice comes by email from Spacebring, our member system. If you cannot find it, check your spam folder, or reply to this email and we will send it again.</p>
       <p style="margin:0 0 14px;">If your plans have changed, reply and tell us. There is nothing to cancel and nothing is owed.</p>
-      <p style="margin:18px 0 0;">The Village Hub team<br>WhatsApp ${HUB_WHATSAPP}</p>
     `, `Your ${app.plan} sign-up is not live yet.`),
   };
 }
@@ -562,5 +568,5 @@ module.exports = {
   activated, mailDesk, onboardingAttention,
   deskReceived, deskStaffAlert, deskWelcome, deskPaid, deskReminder, deskStalled,
   // Building blocks, shared with _boardroom_emails.js.
-  shell, button, esc, BRAND, HUB_WHATSAPP,
+  shell, clientShell, button, esc, BRAND, HUB_WHATSAPP, VH_SIGNATURE_HTML,
 };

@@ -6,7 +6,7 @@ const D = require('./_deskday');
 const Closed = require('./_closed_days');
 const Gate = require('./_gate');
 
-const { shell, button, esc, BRAND, HUB_WHATSAPP } = T;
+const { shell, clientShell, button, esc, BRAND, HUB_WHATSAPP } = T;
 const MAPS = 'https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7';
 
 function whoPays(b) { return b.billing === 'company' && b.company_name ? b.company_name : `${b.first_name} ${b.last_name}`; }
@@ -30,8 +30,6 @@ function bookingBox(b, pr, opts) {
     <tr><td style="padding:14px 16px;font:400 14px/1.7 Arial,sans-serif;color:${BRAND.ink};">${lines.join('<br>')}</td></tr></table>`;
 }
 
-function sign() { return `<p style="margin:18px 0 0;">The Village Hub team<br>WhatsApp ${HUB_WHATSAPP}</p>`; }
-
 function doorNote(b) {
   const day = D.sastDate(new Date(b.starts_at));
   if (Closed.isLimitedServiceDate(day)) return `<p style="margin:0 0 14px;">${esc(Closed.limitedServiceDoorNote())}</p>`;
@@ -49,7 +47,7 @@ function held(b, pr, opts) {
   const o = opts || {};
   return {
     subject: `Your desk is held: pay to confirm (${b.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
       <p style="margin:0 0 14px;">Your desk is held. One step left: pay the invoice and the booking is confirmed.</p>
       ${bookingBox(b, pr)}
@@ -59,7 +57,6 @@ function held(b, pr, opts) {
       <p style="margin:0 0 14px;">Once you have paid we email your booking confirmation with your Wi-Fi code, day or night.</p>
       ${doorNote(b)}
       <p style="margin:0 0 6px;">Need to change something? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Desk held for ${D.dayText(b.starts_at)}. Pay the invoice to confirm.`),
   };
 }
@@ -68,7 +65,7 @@ function held(b, pr, opts) {
 function received(b, pr) {
   return {
     subject: `We have your desk booking (${b.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
       <p style="margin:0 0 14px;">Thank you. A desk was free when you booked, and your booking is with the team now.</p>
       ${bookingBox(b, pr)}
@@ -78,7 +75,6 @@ function received(b, pr) {
       <p style="margin:0 0 14px;">3. We email your booking confirmation with your Wi-Fi code.</p>
       ${doorNote(b)}
       <p style="margin:0 0 6px;">Questions? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}, and quote <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Desk booking ${b.reference} received. Your invoice follows.`),
   };
 }
@@ -131,7 +127,7 @@ function confirmed(b, pr, opts) {
   const wifi = 'Your Wi-Fi code follows separately. The network is "The Village Hub Guest". If you do not have the code when you arrive, WhatsApp us or ask at the front desk.';
   return {
     subject: `Confirmed: your desk on ${D.dayText(b.starts_at)} (${b.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
       <p style="margin:0 0 14px;">${intro}</p>
       ${bookingBox(b, pr, o)}
@@ -142,7 +138,6 @@ function confirmed(b, pr, opts) {
       ${doorNote(b)}
       <p style="margin:0 0 14px;">Coffee and tea are on us.</p>
       <p style="margin:0 0 6px;">Plans changed? Reply to this email or WhatsApp us on ${HUB_WHATSAPP} as early as you can, and quote <strong>${esc(b.reference)}</strong>.</p>
-      ${sign()}
     `, `Your desk on ${D.dayText(b.starts_at)} is confirmed.`),
   };
 }
@@ -167,14 +162,13 @@ function reminder(b, pr, opts) {
   const o = opts || {};
   return {
     subject: `Your desk hold lapses soon (${b.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
       <p style="margin:0 0 14px;">A quick reminder. We are holding your desk, and the invoice has not been paid yet.</p>
       ${bookingBox(b, pr)}
       <p style="margin:0 0 14px;"><strong>The hold lapses at ${esc(holdText(b))}.</strong> Pay before then and the desk is yours.</p>
       ${o.invoiceUrl ? button(o.invoiceUrl, 'View your invoice') : ''}
       <p style="margin:0 0 6px;">Paid already? Reply to this email or WhatsApp us on ${HUB_WHATSAPP}.</p>
-      ${sign()}
     `, `Pay by ${holdText(b)} to keep your desk.`),
   };
 }
@@ -182,13 +176,12 @@ function reminder(b, pr, opts) {
 function released(b, pr, bookUrl) {
   return {
     subject: `Your desk hold has lapsed (${b.reference})`,
-    html: shell(`
+    html: clientShell(`
       <p style="margin:0 0 14px;">Hi ${esc(b.first_name)},</p>
       <p style="margin:0 0 14px;">We held a desk for you, but the invoice was not paid in time, so it is open again. The invoice has been cancelled and nothing is owed.</p>
       ${bookingBox(b, pr)}
       ${button(bookUrl, 'Book a desk again')}
       <p style="margin:0 0 6px;">If you did pay, reply with your proof of payment and we will sort it out straight away.</p>
-      ${sign()}
     `, 'Your desk hold has lapsed.'),
   };
 }
