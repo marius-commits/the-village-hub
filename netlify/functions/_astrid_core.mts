@@ -1198,8 +1198,14 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     const wantsBooking = /\b(?:book|reserve|bespreek|go ahead|let'?s do it)\b/i.test(message);
     const seed = !wantsBooking ? "" : /\bhot ?desk|\bdesk\b|day pass|lessenaar/.test(recent) ? "hot desk: " : /\bboardroom|village chamber|raadsaal/.test(recent) ? "boardroom: " : "";
     const said = ctx.history.filter((h) => h.role === "user").slice(-3).map((h) => String(h.content || "").replace(/\s+/g, " ").trim()).join(". ");
-    const retry = seed ? await Book.bookingTurn(seed + (said ? said + ". " : "") + message, null, { person, lang: detected, now, files: r.files || [], route: null }) : null;
-    if (retry && !lostKind(retry) && !(retry as { passthrough?: boolean }).passthrough) { booked = retry; bookingDraft = (retry.draft as Record<string, unknown>) || null; }
+    const retry = seed ? await Book.bookingTurn(seed + (said ? said + ". " : "") + message, null, { person, lang: detected, now, files: r.files || [], route: null, seeded: true }) : null;
+    if (retry && !lostKind(retry) && !(retry as { passthrough?: boolean }).passthrough) {
+      const d = (retry.draft || {}) as { kind?: string; product?: string; date?: string; start?: string; duration_minutes?: string };
+      const what = d.kind === "desk" ? (d.product === "hour" ? "a hot desk by the hour" : d.product === "half" ? "a hot desk for a half day" : d.product === "day" ? "a hot desk for the full day" : "a hot desk") : "the boardroom";
+      const when = [d.date ? Live.dayTextIn(d.date) : "", d.start ? "from " + d.start : ""].filter(Boolean).join(", ");
+      booked = { ...retry, reply: "Sure, I'll book " + what + (when ? " for " + when : "") + ".\n\n" + retry.reply };
+      bookingDraft = (retry.draft as Record<string, unknown>) || null;
+    }
     else { booked = null; bookingDraft = null; }
   }
   // Asked for a meeting room while the boardrooms are closed, and the booking became a hot desk: say why.

@@ -710,7 +710,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   draft.lang = 'en';
   const lang = 'en';
   const aside = sideAnswer(draft, trimmed, lang);
-  if (aside && draft.kind) return { reply: aside, draft };
+  if (aside && draft.kind && !(opts && opts.seeded)) return { reply: aside, draft };
   if (draft.confirmed && saidYes(trimmed) && !isChange(trimmed)) {
     const again = done.get(idemKey(draft));
     const ref = again && again.reference;
