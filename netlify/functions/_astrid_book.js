@@ -741,6 +741,11 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const spokenStart = explicitStart(trimmed) || (pendingBefore === 'start' ? (clockIn(trimmed) || '') : '');
   if (spokenStart && draft.kind === 'desk') draft.start = spokenStart;
   else if (draft.kind === 'desk' && !explicitStart(trimmed)) draft.start = startBefore;
+  // "1 hour 11-12" for a desk by the hour: the range gives the start.
+  if (draft.kind === 'desk' && !draft.start && draft.product !== 'day' && draft.product !== 'half') {
+    const span = Live.parseTimeRange(trimmed);
+    if (span && span.start_min >= 8 * 60 && span.start_min < 17 * 60) draft.start = pad(Math.floor(span.start_min / 60)) + ':' + pad(span.start_min % 60);
+  }
   const durSource = withoutStartClause(trimmed);
   if (draft.kind === 'desk' && draft.product === 'hour' && statedHourCount(durSource)) {
     const said = hoursIn(durSource);

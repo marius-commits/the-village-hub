@@ -830,7 +830,9 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(Live.whyClosed(date, "desks") + " The next open day is " + Live.dayTextIn(next) + ".", "");
   }
   // A date with no product on an ordinary day: desks, boardrooms and the hours for that day.
-  if (date && !p && date >= today && o.io) {
+  // "Any private room tomorrow?" on a day the rooms are closed needs a plain answer, not the calendar dump.
+  const roomAsk = /\b(?:room|private|quiet(?:er)?|kamer|privaat)\b/.test(t);
+  if (date && !p && date >= today && o.io && !(roomAsk && !Live.roomOpen(date))) {
     const [desk, rooms] = await Promise.all([
       Live.lookup(message, o.now, o.io, { product: "desk", date, lang }).catch(() => null),
       Live.lookup(message, o.now, o.io, { product: "boardroom", date, lang }).catch(() => null),
