@@ -427,7 +427,8 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
   }
   if (opts.escalate && !/\b(?:business hours|kantoorure|besigheidsure)\b/i.test(body)) body += "\n\n" + t.hours;
   // Website chat already identifies Astrid; hello@ supplies the email signature.
-  if (opts.channel === "web") return keepLines(body, 3200);
+  // WhatsApp: her first message introduces her, and a letter-style sign-off reads oddly in a chat.
+  if (opts.channel === "web" || opts.channel === "whatsapp") return keepLines(body, 3200);
   if (opts.channel === "email") return keepLines(body, 4000);
   let out = keepLines(body, 3200) + "\n\n" + sign;
   if ((out.match(/kind regards/gi) || []).length > 1) out = stripSignOffs(out) + "\n\n" + sign;

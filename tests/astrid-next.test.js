@@ -79,7 +79,7 @@ test('Afrikaans fallback, email HTML and channel sign-offs', async () => {
   const mail = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'email', lang: 'en' });
   assert.doesNotMatch(mail, /Astrid, the Village Hub/, 'emails carry no text sign-off: hello@ adds the signature');
   const chat = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'whatsapp', lang: 'af' });
-  assert.match(chat, /Kind regards/);
+  assert.doesNotMatch(chat, /Kind regards/, 'WhatsApp is a chat: no letter-style sign-off');
   const question = 'How many estate gate access codes do you need? 0 if none.';
   const web = core.shapeReply(question + '\n\nKind regards,\nAstrid', { escalate: false, channel: 'web', introduced: true });
   assert.equal(web, question);
