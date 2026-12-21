@@ -887,3 +887,18 @@ test.after(() => {
   fs.mkdirSync(path.join(__dirname, '../docs'), { recursive: true });
   fs.writeFileSync(path.join(__dirname, '../docs/astrid-eval.md'), lines.join('\n'));
 });
+
+test('first WhatsApp client (21 Dec 2026): hour range, quieter space mid-booking, seeded booking', async () => {
+  const Book = require('../netlify/functions/_astrid_book.js');
+  const now = new Date('2026-12-21T15:00:00Z');
+  const r = await Book.bookingTurn('Ok a hot desk then. Can you book it for me? 1 hour 11-12 tomorrow', null, { now });
+  assert.equal(r.draft.product, 'hour');
+  assert.equal(r.draft.date, '2026-12-22');
+  assert.equal(r.draft.start, '11:00');
+  const quiet = await Book.bookingTurn("Ill need a quieter space", r.draft, { now });
+  assert.match(quiet.reply, /quiet zone/);
+  assert.match(quiet.reply, /boardrooms are closed from 19 December to 3 January/);
+  const seeded = await Book.bookingTurn('hot desk: I need a space for a call at 11am tomorrow. Ill need a quieter space. Can you book it for me? 1 hour', null, { now, seeded: true });
+  assert.doesNotMatch(seeded.reply, /quiet zone/, 'a seeded rebuild does not answer old side remarks');
+  assert.equal(seeded.draft.start, '11:00');
+});

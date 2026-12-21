@@ -79,7 +79,7 @@ test('Afrikaans fallback, email HTML and channel sign-offs', async () => {
   const mail = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'email', lang: 'en' });
   assert.doesNotMatch(mail, /Astrid, the Village Hub/, 'emails carry no text sign-off: hello@ adds the signature');
   const chat = core.shapeReply('Hi Sam,\n\nThe day pass is R287.50 incl VAT.', { escalate: false, channel: 'whatsapp', lang: 'af' });
-  assert.match(chat, /Kind regards/);
+  assert.doesNotMatch(chat, /Kind regards/, 'WhatsApp is a chat: no letter-style sign-off');
   const question = 'How many estate gate access codes do you need? 0 if none.';
   const web = core.shapeReply(question + '\n\nKind regards,\nAstrid', { escalate: false, channel: 'web', introduced: true });
   assert.equal(web, question);
@@ -916,6 +916,8 @@ test('holiday self-service answer, and the desk offer runs to 31 December 2027',
     assert.match(r.turn.reply, /no front desk, printing/i, q);
     assert.equal(r.turn.escalate, false, q);
   }
+  const ask = await core.runTurn({ channel: 'web', externalRef: 'hol-b', message: 'Hi Astrid, I need help over the holidays. I need a meeting room/space to conduct an online meeting at 11am tomorrow.', contact: {}, isTest: true, introShown: true, now });
+  assert.doesNotMatch(ask.turn.reply, /Have a blessed festive season/, 'a concrete booking ask is not answered with the holiday notice');
   const xmas = await core.runTurn({ channel: 'web', externalRef: 'hol-x', message: 'Are you open on Christmas Day?', contact: {}, isTest: true, introShown: true, now });
   assert.doesNotMatch(xmas.turn.reply, /self-service/, 'Christmas Day answer unchanged');
   const plans = await core.runTurn({ channel: 'web', externalRef: 'hol-p', message: 'How much is a dedicated desk per month?', contact: {}, isTest: true, introShown: true, now: new Date('2027-01-05T08:00:00Z') });

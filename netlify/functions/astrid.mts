@@ -90,6 +90,32 @@ async function limited(key: string): Promise<boolean> {
   return false;
 }
 
+// WhatsApp has no browser to hand the booking draft back each turn (the website widget does),
+// so the server keeps it per conversation in astrid_drafts. A draft older than 6 hours is dropped.
+const DRAFT_TTL_MS = 6 * 3600_000;
+export async function loadDraft(externalRef: string): Promise<Record<string, unknown> | null> {
+  try {
+    const { default: L } = await import("./_lib.js");
+    if (!L.configured()) return null;
+    const rows = await L.selectRows("astrid_drafts", `external_ref=eq.${encodeURIComponent(externalRef)}&select=draft,updated_at&limit=1`);
+    const row = rows && rows[0];
+    if (!row || !row.draft || typeof row.draft !== "object") return null;
+    if (Date.now() - new Date(row.updated_at).getTime() > DRAFT_TTL_MS) return null;
+    return row.draft as Record<string, unknown>;
+  } catch { return null; }
+}
+export async function saveDraft(externalRef: string, draft: Record<string, unknown> | null): Promise<void> {
+  try {
+    const { default: L } = await import("./_lib.js");
+    if (!L.configured()) return;
+    await L.sb("/rest/v1/astrid_drafts?on_conflict=external_ref", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ external_ref: externalRef, draft, updated_at: new Date().toISOString() }),
+    });
+  } catch (e) { console.error("astrid draft save failed", String(e).slice(0, 200)); }
+}
+
 export function rateLimited(key: string, now = Date.now()): boolean {
   const recent = (hits.get(key) || []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= WINDOW_LIMIT) { hits.set(key, recent); return true; }
@@ -217,7 +243,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
     adminBase: adminBaseOf(req.url),
     sourceRef: trusted ? clip(body.source_ref, 200) : "",
     alertOnTest: trusted && body.alert_on_test === true,
-    draft: body.draft && typeof body.draft === "object" ? body.draft : null,
+    draft: body.draft && typeof body.draft === "object" ? body.draft : (channel === "whatsapp" && (trusted || previewTest) ? await loadDraft(externalRef) : null),
     files: files.map((f) => ({ name: clip(f.name, 180), mime: clip(f.mime || f.type, 80), data: f.data })),
   };
 
@@ -226,6 +252,7 @@ export default async function handler(req: Request, context?: FnContext): Promis
     let result;
     try { result = await runTurn(request); }
     catch { const turn = fallbackAnswer(message); return json(200, publicTurn(turn), origin); }
+    if (channel === "whatsapp" && (trusted || previewTest)) await saveDraft(externalRef, result.bookingDraft || null);
     return json(200, publicTurn(result.turn, {
       conversation_id: result.conversationId,
       draft: result.bookingDraft || null,

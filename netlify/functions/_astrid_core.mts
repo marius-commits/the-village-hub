@@ -427,7 +427,8 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
   }
   if (opts.escalate && !/\b(?:business hours|kantoorure|besigheidsure)\b/i.test(body)) body += "\n\n" + t.hours;
   // Website chat already identifies Astrid; hello@ supplies the email signature.
-  if (opts.channel === "web") return keepLines(body, 3200);
+  // WhatsApp: her first message introduces her, and a letter-style sign-off reads oddly in a chat.
+  if (opts.channel === "web" || opts.channel === "whatsapp") return keepLines(body, 3200);
   if (opts.channel === "email") return keepLines(body, 4000);
   let out = keepLines(body, 3200) + "\n\n" + sign;
   if ((out.match(/kind regards/gi) || []).length > 1) out = stripSignOffs(out) + "\n\n" + sign;
@@ -709,7 +710,9 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(LIGHTS, "");
   }
   // Holiday self-service period (Marius, 17 Dec 2026): desks open, no front desk, back on 4 January.
-  if (today <= HOLIDAY_SERVICE.to && HOLIDAY_RE.test(t) && !/\b(?:christmas day|kersdag|25 dec(?:ember)?|op kersfees)\b/.test(t)) {
+  // A concrete booking ask ("a meeting room at 11am tomorrow ... over the holidays") goes to booking, not the holiday notice.
+  const bookingAsk = /\b(?:book|need|want|looking for|soek|nodig|bespreek)\b/.test(t) && /\b(?:desk|room|space|office|boardroom|meeting|lessenaar|kamer|plek|vergader)\b/.test(t) && (Boolean(date) || /\b\d{1,2}(?::\d{2})?\s*(?:am|pm|h)\b|\b(?:today|tomorrow|vandag|môre|more)\b/.test(t));
+  if (today <= HOLIDAY_SERVICE.to && HOLIDAY_RE.test(t) && !bookingAsk && !/\b(?:christmas day|kersdag|25 dec(?:ember)?|op kersfees)\b/.test(t)) {
     return mk(holidayText(), p === "desk" ? "hot_desk" : "", [{ label: "Book a desk", url: LINKS.hotDesk }]);
   }
   if (/\b(?:christmas|kersdag|kersfees)\b/.test(t)) {
@@ -827,7 +830,13 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(Live.whyClosed(date, "desks") + " The next open day is " + Live.dayTextIn(next) + ".", "");
   }
   // A date with no product on an ordinary day: desks, boardrooms and the hours for that day.
-  if (date && !p && date >= today && o.io) {
+  // "Any private room tomorrow?" on a day the rooms are closed needs a plain answer, not the calendar dump.
+  const roomAsk = /\b(?:room|private|quiet(?:er)?|kamer|privaat)\b/.test(t);
+  if (date && !p && date >= today && roomAsk && !Live.roomOpen(date) && !Live.publicHoliday(date)) {
+    const desks = Live.deskOpen(date) ? "\n\nHot desks are open that day, and the floor has a quiet zone that suits a call:\n- By the hour: " + Live.withVat(60) + "\n- Day pass: R287.50 incl VAT\n\nBook here:\n" + LINKS.hotDesk : "";
+    return mk(Live.whyClosed(date, "rooms") + " That includes Office 14, so there is no private room that day. The next day a room can be booked is " + Live.dayTextIn(Live.nextOpen(date, Live.roomOpen)) + "." + desks, "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
+  if (date && !p && date >= today && o.io && !(roomAsk && !Live.roomOpen(date))) {
     const [desk, rooms] = await Promise.all([
       Live.lookup(message, o.now, o.io, { product: "desk", date, lang }).catch(() => null),
       Live.lookup(message, o.now, o.io, { product: "boardroom", date, lang }).catch(() => null),
@@ -901,7 +910,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "FACTS: never invent prices, availability, discounts, free days, plan names, amenities or links. Only state facts and links that appear in the knowledge base, lessons or the Live availability section. Quote prices exactly as written. The hot desk day pass is always R287.50 including VAT. Where the site gives a price excluding VAT, say so and add the incl-VAT amount (x 1.15), e.g. R390 excl VAT (R448.50 incl VAT). Student prices already include VAT.",
     "SMALL TALK: if someone only greets you, says thanks or asks whether you can help, reply warmly with a bit of personality and ask what they need: a hot desk or day pass, the boardroom or a meeting room, a private office, a virtual office, or something else. Never escalate small talk and never ask for contact details then.",
     "CLARIFY FIRST: when the request is vague ('I need a space', 'what do you offer?'), ask ONE short, friendly question to pin it down: desk, boardroom, private office or virtual office; how many people; and when. Then point to the right page.",
-    "CLOSED DAYS: boardrooms are closed on weekends and South African public holidays. Hot desks are closed only on public holidays: weekends are open and self-service (no front desk; the door opens with the Village app at members.villagehub.co.za once the booking is paid). When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
+    "CLOSED DAYS: boardrooms (Village Boardroom, Village Chamber, Office 14) are closed on weekends and South African public holidays. Hot desks are closed only on public holidays: weekends are open and self-service (no front desk; the door opens with the Village app at members.villagehub.co.za once the booking is paid). When Live availability says a day is closed, say so in one friendly line and give the next open day's live availability and link.",
     "DATES: a question about a day (e.g. 'are you open on 16 Dec?') covers desks, boardrooms and the opening hours or holiday closure for that day, not only one product.",
     "ROOM SIZE: for a meeting, offer the smallest room that fits the group: 1-4 people Office 14 (4-seater meeting office, no screen or AV, R120 excl VAT an hour) or the 3-4 seater small office (R120 excl VAT an hour); 5-10 people the Village Chamber, up to 12 the Village Boardroom. For private offices, offer the smallest office that seats the team (3 people: the 4-seater). Never offer Office 2 or a 5-seater. Never tell anyone what size we do NOT have.",
     "HALF DAY: a hot-desk half day is 4 hours (morning 08:00-12:00 or afternoon 13:00-17:00), R150 excluding VAT. Always say \"half day (4 hours)\". Never say about 5 hours. A hot desk by the hour is R60 excl VAT (R69 incl VAT) per hour. Two hours are R120 excl VAT (R138 incl VAT). Never say there is no hourly rate.",
@@ -912,7 +921,7 @@ export function staticPrompt(_ctx: { query?: string; rules?: string[]; kb?: KbIt
     "VILLAGE STAY: it exists, suites by the night, on the accommodation page. Pets, including dogs, are not allowed at the Hub or at Village Stay. Answer a pet question. Do not say the stay does not exist, and do not escalate a pet question.",
     "DATES IN QUESTIONS: the dynamic section names the exact SAST date. Use that date and do not work one out yourself. This Friday is Friday of the current week. Next Tuesday on a Monday is tomorrow. Next Friday is Friday of the following week. A date that has already passed is not bookable.",
     "DO NOT SAY: never write 'as listed in our add-ons' or that the person is testing you. The Village Boardroom and Village Chamber are booked on the boardroom page. Office 14 (the small meeting office) is booked in the members app only, never on the boardroom page. Do not paste a full availability calendar unless they asked what is free. Do not repeat the virtual-office plan list. A virtual-office application is not a booking. On a refund or a complaint, start with a short apology, then hand it to the team. Say Village Virtual Pro in full. A registered CIPC and SARS address is included in Village Virtual Pro and is R250 a month excl VAT on the other virtual plans. The street address is 1st Floor, The Foundry, Sauvignon Street, Nooitgedacht Village, Stellenbosch 7600. Locker: R40 a day, R150 a week, R350 a month, all excl VAT. Portable monitor: R100 a day, R350 a week, R950 a month, all excl VAT. Always label those excl VAT and give the incl-VAT amount.",
-    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online every day, weekends included (closed 25 and 26 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services, boardrooms closed. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027. Lights: " + LIGHTS + "",
+    "HOLIDAYS: from 19 December 2026 to 3 January 2027 the Hub is self-service. Hot desks stay open and bookable online every day, weekends included (closed 25 and 26 December and 1 January). Access is arranged digitally after payment. No front desk, no printing, no other on-site services. ALL bookable rooms are closed: Village Boardroom, Village Chamber and Office 14; never offer any room or private space before 4 January 2027, only hot desks. Help is by WhatsApp to Astrid on 063 260 3513; urgent matters go to the team. Full service resumes Monday 4 January 2027. Lights: " + LIGHTS + "",
     "OFF TOPIC: for the weather, a joke or anything that is not about the Hub, say you help with desks, rooms, offices and Village Stay. Do not attach a booking calendar.",
     "AVAILABILITY: when Live availability is given, answer concretely: say whether what they asked for is free or taken, offer the nearest free times or the next open day, and give the exact booking link for that day. If it is not given, ask which day (and time) they have in mind so you can check.",
     "BOOKING: encourage people to book themselves, with the page for their product: hot desks and day passes " + LINKS.hotDesk + ", boardroom and meeting rooms " + LINKS.bookBoardroom + ", private offices " + LINKS.office + ", virtual office " + LINKS.virtual + ", visits " + LINKS.visit + ". Never link the /pricing page. Members book desks and rooms in the members app: " + LINKS.members,
@@ -1185,6 +1194,38 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
     booked = null;
   } else if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
+  // A fresh booking that does not even know what to book ("I'll need a quieter space" in the middle of
+  // a conversation) would ask "hot desk, boardroom or virtual office?" and lose the thread. When there is
+  // earlier conversation, let the model answer from it instead.
+  const lostKind = (b: typeof booked) => Boolean(b && !b.abandoned && b.draft && !(b.draft as { kind?: string }).kind && /What should I book/.test(String(b.reply || "")));
+  // A long first message ("I need a meeting room to take a call at 11 tomorrow, I check out at 10") has more
+  // to answer than "what should I book?": the model answers it in full.
+  if (!r.draft && !(ctx.history && ctx.history.length) && lostKind(booked) && message.split(/\s+/).length > 8) {
+    booked = null;
+    bookingDraft = null;
+  }
+  if (!r.draft && ctx.history && ctx.history.length && lostKind(booked)) {
+    // "Can you book it for me?": rebuild the booking from what the client already said in this chat.
+    const recent = ctx.history.slice(-6).map((h) => h.content || "").join(" \n ").toLowerCase();
+    const wantsBooking = /\b(?:book|reserve|bespreek|go ahead|let'?s do it)\b/i.test(message);
+    const seed = !wantsBooking ? "" : /\bhot ?desk|\bdesk\b|day pass|lessenaar/.test(recent) ? "hot desk: " : /\bboardroom|village chamber|raadsaal/.test(recent) ? "boardroom: " : "";
+    const said = ctx.history.filter((h) => h.role === "user").slice(-3).map((h) => String(h.content || "").replace(/\s+/g, " ").trim()).join(". ");
+    const retry = seed ? await Book.bookingTurn(seed + (said ? said + ". " : "") + message, null, { person, lang: detected, now, files: r.files || [], route: null, seeded: true }) : null;
+    if (retry && !lostKind(retry) && !(retry as { passthrough?: boolean }).passthrough) {
+      const d = (retry.draft || {}) as { kind?: string; product?: string; date?: string; start?: string; duration_minutes?: string };
+      const what = d.kind === "desk" ? (d.product === "hour" ? "a hot desk by the hour" : d.product === "half" ? "a hot desk for a half day" : d.product === "day" ? "a hot desk for the full day" : "a hot desk") : "the boardroom";
+      const when = [d.date ? Live.dayTextIn(d.date) : "", d.start ? "from " + d.start : ""].filter(Boolean).join(", ");
+      booked = { ...retry, reply: "Sure, I'll book " + what + (when ? " for " + when : "") + ".\n\n" + retry.reply };
+      bookingDraft = (retry.draft as Record<string, unknown>) || null;
+    }
+    else { booked = null; bookingDraft = null; }
+  }
+  // Asked for a meeting room while the boardrooms are closed, and the booking became a hot desk: say why.
+  if (booked && !r.draft && booked.reply && (booked.draft as { kind?: string } | null)?.kind === "desk"
+    && /\b(?:meeting ?room|boardroom|raadsaal|vergaderkamer)\b/i.test(message) && /What should I book|hot desk can be/i.test(String(booked.reply))) {
+    const d = String((booked.draft as { date?: string }).date || "") || (Live.parseDate(message, now) || "");
+    if (d && !Live.roomOpen(d)) booked = { ...booked, reply: Live.whyClosed(d, "rooms") + " A hot desk is the best fit for your meeting: fast fibre Wi-Fi and a quiet zone.\n\n" + booked.reply };
+  }
   if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
   const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {

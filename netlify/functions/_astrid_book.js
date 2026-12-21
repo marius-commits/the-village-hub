@@ -413,7 +413,7 @@ function ask(draft, _lang, examples) {
   if (draft.kind === 'desk' && draft.product === 'hour' && !draft.duration_minutes) return 'How many hours? One, two or three. Longer than that, the half day (4 hours) is cheaper.';
   if (!draft.date) return examples
     ? 'I still need the date. For example this Friday, next Friday, or 2027-01-20.'
-    : 'Which date? For example this Friday, next Friday, or YYYY-MM-DD.';
+    : 'Which date? For example tomorrow, this Friday, or 20 January.';
   if ((draft.kind === 'desk' && draft.product === 'hour' && !draft.start) || (draft.kind === 'boardroom' && !draft.start)) return examples
     ? 'I still need a start time. For example 10:00, 10am or 10h00.'
     : (draft.kind === 'boardroom' ? 'What time does the meeting start?' : 'What time should the hour start? (08:00 to 16:00)');
@@ -618,6 +618,10 @@ function sideAnswer(draft, text, lang) {
       : 'The front desk is open Monday to Friday, 08:00-17:00. Hot desks can also be booked on Saturdays and Sundays, self-service. Boardrooms can be booked from 07:00 to 20:00 on weekdays.';
     return hours + '\n\n' + cont;
   }
+  if (draft.kind === 'desk' && /\b(?:quiet(?:er)?|private|privacy|stil(?:ler)?|rustig)\b/.test(t) && /\b(?:space|room|spot|place|area|call|meeting|plek|kamer)\b/.test(t)) {
+    const rooms = B.isClosedDate(draft.date || '') ? ' A private room is not available that day: the boardrooms are closed from 19 December to 3 January.' : ' For a fully private room, the boardroom can be booked by the hour on weekdays.';
+    return 'The hot desk floor has a quiet zone, which suits an online call.' + rooms + '\n\n' + cont;
+  }
   if (/\b(how much is that|how much (?:is|does) (?:it|this)|what(?:'s| is) the price|wat kos dit|hoeveel kos dit|hoeveel is dit)\b/.test(t)) {
     return (af ? 'Dit kos ' : 'That comes to ') + priceLine(draft, lang) + '.\n\n' + cont;
   }
@@ -706,7 +710,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   draft.lang = 'en';
   const lang = 'en';
   const aside = sideAnswer(draft, trimmed, lang);
-  if (aside && draft.kind) return { reply: aside, draft };
+  if (aside && draft.kind && !(opts && opts.seeded)) return { reply: aside, draft };
   if (draft.confirmed && saidYes(trimmed) && !isChange(trimmed)) {
     const again = done.get(idemKey(draft));
     const ref = again && again.reference;
@@ -737,6 +741,11 @@ async function bookingTurn(message, draftIn, opts = {}) {
   const spokenStart = explicitStart(trimmed) || (pendingBefore === 'start' ? (clockIn(trimmed) || '') : '');
   if (spokenStart && draft.kind === 'desk') draft.start = spokenStart;
   else if (draft.kind === 'desk' && !explicitStart(trimmed)) draft.start = startBefore;
+  // "1 hour 11-12" for a desk by the hour: the range gives the start.
+  if (draft.kind === 'desk' && !draft.start && draft.product !== 'day' && draft.product !== 'half') {
+    const span = Live.parseTimeRange(trimmed);
+    if (span && span.start_min >= 8 * 60 && span.start_min < 17 * 60) draft.start = pad(Math.floor(span.start_min / 60)) + ':' + pad(span.start_min % 60);
+  }
   const durSource = withoutStartClause(trimmed);
   if (draft.kind === 'desk' && draft.product === 'hour' && statedHourCount(durSource)) {
     const said = hoursIn(durSource);
