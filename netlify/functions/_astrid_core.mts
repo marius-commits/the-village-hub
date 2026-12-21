@@ -1192,6 +1192,12 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   // a conversation) would ask "hot desk, boardroom or virtual office?" and lose the thread. When there is
   // earlier conversation, let the model answer from it instead.
   const lostKind = (b: typeof booked) => Boolean(b && !b.abandoned && b.draft && !(b.draft as { kind?: string }).kind && /What should I book/.test(String(b.reply || "")));
+  // A long first message ("I need a meeting room to take a call at 11 tomorrow, I check out at 10") has more
+  // to answer than "what should I book?": the model answers it in full.
+  if (!r.draft && !(ctx.history && ctx.history.length) && lostKind(booked) && message.split(/\s+/).length > 8) {
+    booked = null;
+    bookingDraft = null;
+  }
   if (!r.draft && ctx.history && ctx.history.length && lostKind(booked)) {
     // "Can you book it for me?": rebuild the booking from what the client already said in this chat.
     const recent = ctx.history.slice(-6).map((h) => h.content || "").join(" \n ").toLowerCase();
