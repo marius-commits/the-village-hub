@@ -1188,6 +1188,20 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
     booked = null;
   } else if (booked) bookingDraft = (booked.draft as Record<string, unknown>) || null;
+  // A fresh booking that does not even know what to book ("I'll need a quieter space" in the middle of
+  // a conversation) would ask "hot desk, boardroom or virtual office?" and lose the thread. When there is
+  // earlier conversation, let the model answer from it instead.
+  const lostKind = (b: typeof booked) => Boolean(b && !b.abandoned && b.draft && !(b.draft as { kind?: string }).kind && /What should I book/.test(String(b.reply || "")));
+  if (!r.draft && ctx.history && ctx.history.length && lostKind(booked)) {
+    // "Can you book it for me?": rebuild the booking from what the client already said in this chat.
+    const recent = ctx.history.slice(-6).map((h) => h.content || "").join(" \n ").toLowerCase();
+    const wantsBooking = /\b(?:book|reserve|bespreek|go ahead|let'?s do it)\b/i.test(message);
+    const seed = !wantsBooking ? "" : /\bhot ?desk|\bdesk\b|day pass|lessenaar/.test(recent) ? "hot desk: " : /\bboardroom|village chamber|raadsaal/.test(recent) ? "boardroom: " : "";
+    const said = ctx.history.filter((h) => h.role === "user").slice(-3).map((h) => String(h.content || "").replace(/\s+/g, " ").trim()).join(". ");
+    const retry = seed ? await Book.bookingTurn(seed + (said ? said + ". " : "") + message, null, { person, lang: detected, now, files: r.files || [], route: null }) : null;
+    if (retry && !lostKind(retry) && !(retry as { passthrough?: boolean }).passthrough) { booked = retry; bookingDraft = (retry.draft as Record<string, unknown>) || null; }
+    else { booked = null; bookingDraft = null; }
+  }
   if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
   const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {

@@ -413,7 +413,7 @@ function ask(draft, _lang, examples) {
   if (draft.kind === 'desk' && draft.product === 'hour' && !draft.duration_minutes) return 'How many hours? One, two or three. Longer than that, the half day (4 hours) is cheaper.';
   if (!draft.date) return examples
     ? 'I still need the date. For example this Friday, next Friday, or 2027-01-20.'
-    : 'Which date? For example this Friday, next Friday, or YYYY-MM-DD.';
+    : 'Which date? For example tomorrow, this Friday, or 20 January.';
   if ((draft.kind === 'desk' && draft.product === 'hour' && !draft.start) || (draft.kind === 'boardroom' && !draft.start)) return examples
     ? 'I still need a start time. For example 10:00, 10am or 10h00.'
     : (draft.kind === 'boardroom' ? 'What time does the meeting start?' : 'What time should the hour start? (08:00 to 16:00)');
