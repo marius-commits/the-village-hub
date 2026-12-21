@@ -710,7 +710,9 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(LIGHTS, "");
   }
   // Holiday self-service period (Marius, 17 Dec 2026): desks open, no front desk, back on 4 January.
-  if (today <= HOLIDAY_SERVICE.to && HOLIDAY_RE.test(t) && !/\b(?:christmas day|kersdag|25 dec(?:ember)?|op kersfees)\b/.test(t)) {
+  // A concrete booking ask ("a meeting room at 11am tomorrow ... over the holidays") goes to booking, not the holiday notice.
+  const bookingAsk = /\b(?:book|need|want|looking for|soek|nodig|bespreek)\b/.test(t) && /\b(?:desk|room|space|office|boardroom|meeting|lessenaar|kamer|plek|vergader)\b/.test(t) && (Boolean(date) || /\b\d{1,2}(?::\d{2})?\s*(?:am|pm|h)\b|\b(?:today|tomorrow|vandag|môre|more)\b/.test(t));
+  if (today <= HOLIDAY_SERVICE.to && HOLIDAY_RE.test(t) && !bookingAsk && !/\b(?:christmas day|kersdag|25 dec(?:ember)?|op kersfees)\b/.test(t)) {
     return mk(holidayText(), p === "desk" ? "hot_desk" : "", [{ label: "Book a desk", url: LINKS.hotDesk }]);
   }
   if (/\b(?:christmas|kersdag|kersfees)\b/.test(t)) {

@@ -916,6 +916,8 @@ test('holiday self-service answer, and the desk offer runs to 31 December 2027',
     assert.match(r.turn.reply, /no front desk, printing/i, q);
     assert.equal(r.turn.escalate, false, q);
   }
+  const ask = await core.runTurn({ channel: 'web', externalRef: 'hol-b', message: 'Hi Astrid, I need help over the holidays. I need a meeting room/space to conduct an online meeting at 11am tomorrow.', contact: {}, isTest: true, introShown: true, now });
+  assert.doesNotMatch(ask.turn.reply, /Have a blessed festive season/, 'a concrete booking ask is not answered with the holiday notice');
   const xmas = await core.runTurn({ channel: 'web', externalRef: 'hol-x', message: 'Are you open on Christmas Day?', contact: {}, isTest: true, introShown: true, now });
   assert.doesNotMatch(xmas.turn.reply, /self-service/, 'Christmas Day answer unchanged');
   const plans = await core.runTurn({ channel: 'web', externalRef: 'hol-p', message: 'How much is a dedicated desk per month?', contact: {}, isTest: true, introShown: true, now: new Date('2027-01-05T08:00:00Z') });
