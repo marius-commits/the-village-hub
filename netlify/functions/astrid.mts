@@ -95,6 +95,7 @@ async function limited(key: string): Promise<boolean> {
 const DRAFT_TTL_MS = 6 * 3600_000;
 export async function loadDraft(externalRef: string): Promise<Record<string, unknown> | null> {
   try {
+    const { default: L } = await import("./_lib.js");
     if (!L.configured()) return null;
     const rows = await L.selectRows("astrid_drafts", `external_ref=eq.${encodeURIComponent(externalRef)}&select=draft,updated_at&limit=1`);
     const row = rows && rows[0];
@@ -105,13 +106,14 @@ export async function loadDraft(externalRef: string): Promise<Record<string, unk
 }
 export async function saveDraft(externalRef: string, draft: Record<string, unknown> | null): Promise<void> {
   try {
+    const { default: L } = await import("./_lib.js");
     if (!L.configured()) return;
     await L.sb("/rest/v1/astrid_drafts?on_conflict=external_ref", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ external_ref: externalRef, draft, updated_at: new Date().toISOString() }),
     });
-  } catch { console.error("astrid draft save failed"); }
+  } catch (e) { console.error("astrid draft save failed", String(e).slice(0, 200)); }
 }
 
 export function rateLimited(key: string, now = Date.now()): boolean {
