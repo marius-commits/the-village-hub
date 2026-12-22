@@ -70,7 +70,8 @@ async function provision(b, d) {
         if (b.billing === 'company') companyRef = fake('company');
       } else {
         membership = await d.sb.findMembershipByEmail(b.email);
-        existingMember = Boolean(membership && membership.type === 'member');
+        // Free on their plan only with an active subscription, not just member status.
+        existingMember = d.sb.onActivePlan ? await d.sb.onActivePlan(membership) : false;
         if (b.billing === 'company') {
           const company = (await d.sb.findCompanyByTitle(b.company_name))
             || (await d.sb.createCompany({
