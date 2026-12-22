@@ -959,3 +959,24 @@ test('stress test (22 Dec 2026): locked out, bot question, existing booking, clo
   assert.match(room.reply, /Monday, 4 January 2027/);
   assert.doesNotMatch(room.reply, /Which date/);
 });
+
+test('stress test round 2 (22 Dec 2026): friend, printing, backup power, pets, policies, months, part of day', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const now = new Date('2026-12-22T07:00:00Z');
+  const ask = async (m) => { const r = await core.topicAnswer(m, 'en', { now, io: null, live: null }); return r && r.turn ? r.turn.reply : ''; };
+  assert.match(await ask('Can I bring a friend for the day? Do they need to pay?'), /own booking[\s\S]*R287\.50/);
+  assert.match(await ask('Do you have a printer I can use?'), /isn't available over the holidays[\s\S]*A4 black and white: R2/);
+  assert.match(await ask('Is there backup power during loadshedding?'), /for the essentials/);
+  assert.match(await ask('Are dogs allowed?'), /pets are not allowed/);
+  assert.match(await ask('Is there a minimum contract on the virtual office?'), /3-month minimum/);
+  assert.match(await ask('What is your cancellation policy?'), /need no notice/);
+  assert.match(await ask('Can I rent a desk for 3 months?'), /desk plans/i);
+  assert.equal(require('../netlify/functions/_astrid_intent.js').memberSelf('Can I rent a desk for 3 months?'), false);
+  assert.doesNotMatch(core.stripIntro('Hi there, I\u2019m Astrid, the Village Hub\u2019s virtual AI assistant.\n\nOk.'), /Astrid/);
+  const a = await Book.bookingTurn('I need a desk tomorrow morning', null, { now });
+  assert.match(a.reply, /For the morning: a half day \(08:00-12:00/);
+  const b = await Book.bookingTurn('actually make it the afternoon', a.draft, { now });
+  assert.match(b.reply, /For the afternoon/);
+  const c = await Book.bookingTurn('half day', b.draft, { now });
+  assert.equal(c.draft.half, 'afternoon');
+});

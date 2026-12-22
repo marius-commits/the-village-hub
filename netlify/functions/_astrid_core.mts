@@ -400,7 +400,7 @@ function stripHandoverHours(body: string): string {
 const INTRO_RE = /[,.!]?[ \t]*(?:I'm|I am|it's|it is|this is|here's|ek is|dis|hier is)[ \t]+Astrid\b(?:,?[ \t]*(?:the|die|your|jou)?[ \t]*(?:Village Hub(?:'s| se)?)?[ \t]*(?:virtual[ \t]+|virtuele[ \t]+)?(?:AI|KI)[- ]?(?:assistant|assistent))?[ \t]*[.!]?/gi;
 export function stripIntro(reply: string): string {
   let text = String(reply || "").replace(
-    /(?:[ \t]*,?[ \t]*)?(?:\b(?:but|maar)\s+)?(?:I'm|I am|it's|it is|this is|here's|ek is|dis|hier is)\s+Astrid\b(?:,[ \t]*[^.!\n]{0,90}?(?:assistant|assistent))?\.?/gi,
+    /(?:[ \t]*,?[ \t]*)?(?:\b(?:but|maar)\s+)?(?:I['’]m|I am|it['’]s|it is|this is|here['’]s|ek is|dis|hier is)\s+Astrid\b(?:,[ \t]*[^.!\n]{0,90}?(?:assistant|assistent))?\.?/gi,
     " "
   );
   text = text.replace(/[ \t]{2,}/g, " ").replace(/\s+([,.;!?])/g, "$1").replace(/,(\s*,)+/g, ",");
@@ -698,23 +698,51 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     turn.language = "en";
     return { turn, live: null };
   }
-  const sig = Live.signals(message);
-  if (sig.frustrated || sig.negotiating || sig.wants_person || sig.admin) return null;
   const t = String(message || "").toLowerCase().replace(/[’]/g, "'");
   const words = t.split(/\s+/).filter(Boolean).length;
   const today = Live.sastToday(o.now);
-  const p = Live.productOf(message);
-  const date = Live.parseDate(message, o.now);
   const mk = (reply: string, product: string, actions: Action[] = [], live: any = null): TopicResult => {
     const turn = normalize({ reply, confidence: 0.95, escalate: false, reason: "", model: "topic", lead: { ...emptyLead(), product } }, reply);
     turn.language = "en";
     turn.actions = actions;
     return { turn, live };
   };
+  // Plain policy questions sound like admin to the signal check, but the website answers them.
+  const sig0 = Live.signals(message);
+  if (!sig0.frustrated && !sig0.wants_person) {
+    if (/\b(?:minimum|min\.?|contract|lock-?in|notice period|kontrak|opsegtermyn)\b/.test(t) && /\b(?:virtual|virtuele|address|adres)\b/.test(t) && words <= 30) {
+      return mk("Yes, the virtual office plans have a 3-month minimum, then they run month to month. If you want the full terms of a plan before you sign up, tell me which one and I will ask the team.\n\n" + LINKS.virtual, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
+    }
+    if (/\b(?:cancel\w*|cancellation|notice period|kanselle\w*|opsegtermyn)\b/.test(t) && /\b(?:policy|terms|notice|how|what|beleid|hoe|wat)\b/.test(t) && !/\b(?:my|mine|our|my booking|ons)\b/.test(t) && words <= 24) {
+      return mk("It depends on the product:\n\n- Hourly and day desk bookings need no notice.\n- Monthly desk plans run month to month and can be cancelled with notice.\n- Private offices and the virtual office have a 3-month minimum, then run month to month.\n\nIf you want to cancel or move a booking you already have, tell me your name, the email it is under and the date, and I'll pass it to the team.", "", []);
+    }
+    if (/\b(?:desk|lessenaar)\b/.test(t) && /\b(?:\d+|a few|three|six|twelve|drie|ses)\s+(?:months?|maande)\b/.test(t) && !/\b(?:book|bespreek)\b.*\b(?:today|tomorrow|vandag|môre)\b/.test(t) && words <= 30) {
+      return mk(deskPlans(lang, today), "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
+    }
+  }
+  const sig = Live.signals(message);
+  if (sig.frustrated || sig.negotiating || sig.wants_person || sig.admin) return null;
+  const p = Live.productOf(message);
+  const date = Live.parseDate(message, o.now);
   // Facts the model kept missing in the 22 Dec 2026 stress test, answered from the website's own wording.
   if (/\b(?:become a member|join (?:the hub|you|as a member)|membership options|how do i join|sign ?up as a member|lid word|aansluit)\b/.test(t) && !p) {
     return mk(overview(lang, today), "", [
       { label: "Hot desk", url: LINKS.hotDesk }, { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
+  }
+  // Round 2 (22 Dec 2026): facts from the website FAQ and Marius's printing notes.
+  if (/\b(?:bring|brings|bringing|saam ?bring)\b/.test(t) && /\b(?:friend|colleague|guest|partner|someone|vriend|kollega|gas)\b/.test(t) && !/\b(?:meeting|boardroom|raadsaal|client meeting)\b/.test(t) && words <= 30) {
+    return mk("Your friend is welcome. Everyone working at a hot desk needs their own booking, so they pay for their own seat:\n\n- Day pass: R250 excl VAT (R287.50 incl VAT)\n- Half day (4 hours): " + Live.withVat(150) + "\n- By the hour: " + Live.withVat(60) + "\n\nTell me the date and I can book both of you, or book here:\n" + LINKS.hotDesk, "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
+  if (/\b(?:print|printer|printing|druk|drukker)\b/.test(t) && !/\b(?:finger ?print|blueprint)\b/.test(t) && words <= 30) {
+    const holiday = today >= HOLIDAY_SERVICE.from && today <= HOLIDAY_SERVICE.to;
+    return mk((holiday ? "Printing isn't available over the holidays, while the Hub runs on self-service. It is back from Monday, 4 January.\n\n" : "Yes, there is a printer at the Hub.\n\n")
+      + "Printing costs, per page incl VAT:\n- A4 black and white: R2\n- A4 colour: R6\n- A3 black and white: R6\n- A3 colour: R12\n\nPrivate office tenants and monthly members get 50% off printing throughout 2027.", "", []);
+  }
+  if (/\b(?:load-?shedding|loadshed\w*|power cuts?|power outages?|backup power|generator|inverter|kragonderbreking\w*|beurtkrag)\b/.test(t) && words <= 30) {
+    return mk("Yes, for the essentials. Backup power keeps the internet and minimal services running during load-shedding, so you can stay online and keep working. Not every appliance runs on backup power.", "", []);
+  }
+  if (/\b(?:pets?|dogs?|cats?|honde?|katte?|troeteldiere?)\b/.test(t) && !/\b(?:stay|suite|accommodation|overnight|slaap|verblyf)\b/.test(t) && words <= 24) {
+    return mk("No, pets are not allowed at The Village Hub.", "", []);
   }
   if (/\b(?:mail|post|parcels?|pakkies?|scan(?:ning)?)\b/.test(t) && /\b(?:handl\w*|forward\w*|receiv\w*|collect\w*|scan\w*|stuur|ontvang|do you|can you|julle)\b/.test(t) && words <= 30) {
     return mk("Yes, mail is part of the virtual office:\n\n"

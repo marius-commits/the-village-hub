@@ -83,7 +83,8 @@ function memberSelf(text) {
   const rents = /\b(?:rent|rents|renting|huur)\b/.test(t) && /\b(?:office|kantoor|desk|space|here|hier)\b/.test(t);
   // "I want to become a member" / "how do I join" is a new client, not someone who already has a plan.
   const prospective = /\b(?:become|becoming|join|joining|sign(?:ing)? up|want to be|wants to be|would like to be|interested in|how do i|how can i|options|aansluit|word '?n lid|lid word)\b/.test(t)
-    || /\b(?:want|like|wil|graag)\b[^.?!]{0,20}\b(?:rent|huur)\b/.test(t) || /\b(?:looking to|want to|like to|wil)\s+rent\b/.test(t);
+    || /\b(?:want|like|wil|graag)\b[^.?!]{0,20}\b(?:rent|huur)\b/.test(t) || /\b(?:looking to|want to|like to|wil)\s+rent\b/.test(t)
+    || /^(?:can|could|may|kan)\s+(?:i|we|ek|ons)\b/.test(t) || /\bfor (?:\d+|a few|three|six|twelve) months?\b/.test(t);
   if (prospective) return false;
   return (self && role) || rents;
 }

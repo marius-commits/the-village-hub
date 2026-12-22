@@ -267,7 +267,14 @@ function grab(draft, text, now) {
   }
   if (draft.kind === 'desk' && !draft.product) {
     draft.product = fuzzyDesk(t) || '';
+    // "tomorrow morning" / "make it the afternoon": remember the part of day for the half-day question.
+    if (!draft.product && !clockIn(t)) {
+      if (/afternoo?n|afernoon|middag/i.test(t)) draft.partOfDay = 'afternoon';
+      else if (/mornin|morning|oggend/i.test(t)) draft.partOfDay = 'morning';
+      if (draft.partOfDay) draft.half = draft.partOfDay;
+    }
   }
+  if (draft.kind === 'desk' && draft.product === 'half' && !draft.half && draft.partOfDay) draft.half = draft.partOfDay;
   if (draft.kind === 'desk' && draft.product === 'half' && !draft.half) {
     if (/afternoo?n|afernoon|middag/i.test(t)) draft.half = 'afternoon';
     else if (/mornin|morning|oggend/i.test(t)) draft.half = 'morning';
@@ -406,6 +413,9 @@ function ask(draft, _lang, examples) {
     : 'A virtual office is an application the team approves. Which plan: Village Address, Village Virtual, or Village Virtual Pro?';
   if (draft.kind === 'virtual' && (!draft.files || draft.files.length < 1)) return 'Please upload your CIPC certificate, director ID and proof of address with the paperclip.';
   if (draft.kind === 'virtual') return '';
+  if (draft.kind === 'desk' && !draft.product && draft.partOfDay) return draft.partOfDay === 'afternoon'
+    ? 'For the afternoon: a half day (13:00-17:00, ' + Live.withVat(150) + '), or by the hour? Reply "half day", or tell me how many hours.'
+    : 'For the morning: a half day (08:00-12:00, ' + Live.withVat(150) + '), or by the hour? Reply "half day", or tell me how many hours.';
   if (draft.kind === 'desk' && !draft.product) return examples
     ? 'Say which one: "half day", "full day", or "by the hour". A half day is 4 hours.'
     : 'A hot desk can be by the hour, a half day (4 hours, morning or afternoon) or a full day. Which one?';
@@ -567,7 +577,7 @@ function quoteReply(draft, lang) {
   const fullName = [draft.first_name, draft.last_name].filter(Boolean).join(' ');
   const named = fullName ? fullName + ', ' : '';
   const when = [draft.date, draft.start].filter(Boolean).join(' at ');
-  const reply = `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}). The boardroom holds 12.${when ? ' I have ' + when + '.' : ''}${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
+  const reply = `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}). The boardroom holds 12.${when ? ' The date I have is ' + (/^\d{4}-\d{2}-\d{2}$/.test(when) ? Live.dayTextIn(when) : when) + '.' : ''}${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
   return { reply, draft, escalate: true, quote: true };
 }
 
