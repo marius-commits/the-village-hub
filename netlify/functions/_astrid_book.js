@@ -19,7 +19,7 @@ function blank() {
   return { kind: '', product: '', date: '', start: '', duration_minutes: '', half: '', guests: '', room: '',
     meeting_type: '', catering: '', needs: [], billing: '', company_name: '', first_name: '', last_name: '',
     email: '', phone: '', notes: '', gate_codes: '', terms_accepted: false, popia_consent: false, confirmed: false,
-    plan: '', files: [], lang: '', summaryShown: false, pending: '', misses: 0, quoted: false, desk_count: '', member: false, dateRefused: false };
+    plan: '', files: [], lang: '', summaryShown: false, pending: '', misses: 0, quoted: false, desk_count: '', member: false, dateRefused: false, pivoted: false };
 }
 
 function saidYes(text) {
@@ -640,6 +640,16 @@ function closedReply(draft) {
 
 // Returns a reply when this message is part of a booking, otherwise null.
 async function bookingTurn(message, draftIn, opts = {}) {
+  const out = await bookingTurnInner(message, draftIn, opts);
+  if (out && out.draft && out.draft.pivotNote) {
+    const note = out.draft.pivotNote;
+    delete out.draft.pivotNote;
+    if (out.reply) out.reply = note + '\n\n' + out.reply;
+  }
+  return out;
+}
+
+async function bookingTurnInner(message, draftIn, opts = {}) {
   const person = opts.person;
   if (person && (person.kind === 'staff' || person.kind === 'member' || person.kind === 'customer')) {
     if (/book|bespreek/i.test(message)) {
@@ -781,6 +791,24 @@ async function bookingTurn(message, draftIn, opts = {}) {
     return { reply: lang === 'af' ? `${passed} is verby. Kies 'n datum van vandag af.` : `${passed} has already passed. Pick a date from today onwards.`, draft };
   }
   if (needsQuote(draft) || draft.quoted) return quoteReply(draft, lang);
+  // Rooms closed (holiday closure) but desks open that day: offer a hot desk in the quiet zone and carry
+  // the date, time and length over, instead of asking for another date (first WhatsApp client, 21 Dec 2026).
+  if (draft.kind === 'boardroom' && draft.date && !Live.publicHoliday(draft.date) && B.isClosedDate(draft.date) && !isWeekend(draft.date)
+    && Live.deskOpen(draft.date) && !draft.pivoted) {
+    const nextRoom = Live.nextOpen(draft.date, Live.roomOpen);
+    draft.kind = 'desk';
+    draft.room = '';
+    draft.pivoted = true;
+    draft.meeting_type = '';
+    const mins = Number(draft.duration_minutes || 0);
+    if (!draft.product && mins) draft.product = mins >= 300 ? 'day' : 'hour';
+    if (draft.product === 'day') { draft.start = ''; draft.duration_minutes = ''; }
+    draft.pivotNote = Live.whyClosed(draft.date, 'rooms')
+      + ' Hot desks are open, with fast fibre Wi-Fi and a quiet zone that suits a call or an online meeting, so I can book you a hot desk instead.'
+      + (draft.product === 'hour' && mins ? ' ' + (draft.start ? 'From ' + draft.start + ' for ' : 'For ') + (mins === 60 ? '1 hour' : mins / 60 + ' hours') + ', that is ' + priceLine(draft, 'en') + '.'
+        : draft.product === 'day' ? ' A full day is ' + priceLine(draft, 'en') + '.' : '')
+      + (nextRoom ? ' If you need a private room, the next day one can be booked is ' + Live.dayTextIn(nextRoom) + '.' : '');
+  }
   if (draft.date && ((Live.publicHoliday(draft.date)) || (draft.kind === 'boardroom' && B.isClosedDate(draft.date) && !isWeekend(draft.date)))) {
     return closedReply(draft);
   }

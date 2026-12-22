@@ -194,6 +194,7 @@ const T = {
     signOff: "Kind regards,\nAstrid, the Village Hub's virtual AI assistant",
     signOffShort: "Kind regards,\nAstrid",
     hours: "Someone from the team will reply within business hours (Monday to Friday, 08:00-17:00).",
+    hoursHoliday: "Someone from the team will get back to you as soon as they can. Full service is back on Monday, 4 January.",
     secret: "I can't share Wi-Fi codes, door codes or another client's details. The team can help you with access once you're booked in.",
     exactRates: "Today's exact rates live on the page below, and you can book yourself straight from it:",
     vague: "Love it, let's find your spot!\n\nTell me how many of you and when, and which sounds right: a hot desk for the day, the boardroom for a meeting, a private office for your team, or a virtual office (a smart Stellenbosch address)?",
@@ -360,9 +361,14 @@ export function houseStyle(reply: string, opts: { allowContactAsk?: boolean } = 
       return /\b(?:don't have|do not have|does not exist|no such)\b/i.test(para);
     }).join("\n\n");
   }
+  // A removed phrase must not leave its connector behind ("..., so" + "I'd rather not guess."): end the sentence there.
+  const cut = (para: string) => para.replace(NEVER_SAY, "\u0001")
+    .replace(/,?[ \t]+(?:and so|so|and|but|maar|en)[ \t]*\u0001[ \t]*/gi, ". ")
+    .replace(/\u0001[ \t]*/g, "")
+    .replace(/\.[ \t]*\./g, ".");
   const paras = text.split(/\n{2,}/).map((para) => {
-    if (para.split("\n").length > 1 && /^\s*[-•]/m.test(para)) return para.replace(NEVER_SAY, "").trim(); // lists: leave lines intact
-    const kept = para.replace(NEVER_SAY, "").split(SENTENCE_SPLIT).filter((sen) => opts.allowContactAsk || !CONTACT_ASK.test(sen));
+    if (para.split("\n").length > 1 && /^\s*[-•]/m.test(para)) return cut(para).trim(); // lists: leave lines intact
+    const kept = cut(para).split(SENTENCE_SPLIT).filter((sen) => opts.allowContactAsk || !CONTACT_ASK.test(sen));
     return kept.join(" ").replace(/[ \t]{2,}/g, " ").trim();
   });
   return capSentences(paras.filter(Boolean).join("\n\n"));
@@ -404,7 +410,7 @@ export function stripIntro(reply: string): string {
   return text.replace(/^[ \t]+|[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-export function shapeReply(reply: string, opts: { askContact?: boolean | string; escalate: boolean; lang?: Lang; channel?: string; askFields?: string[]; introduced?: boolean }): string {
+export function shapeReply(reply: string, opts: { askContact?: boolean | string; escalate: boolean; lang?: Lang; channel?: string; askFields?: string[]; introduced?: boolean; today?: string }): string {
   const lang: Lang = opts.lang === "af" ? "af" : "en";
   const t = T.en;
   let body = keepLines(reply, 4000);
@@ -425,7 +431,16 @@ export function shapeReply(reply: string, opts: { askContact?: boolean | string;
     const fields = opts.askFields && opts.askFields.length ? opts.askFields : ["name", "reach"];
     body += "\n\n" + t.ask(fields.map((f) => (t.fields as Record<string, string>)[f] || f));
   }
-  if (opts.escalate && !/\b(?:business hours|kantoorure|besigheidsure)\b/i.test(body)) body += "\n\n" + t.hours;
+  // Over the holiday closure nobody is in on weekdays either, so promising "Monday to Friday" is wrong.
+  const holiday = Boolean(opts.today && opts.today >= HOLIDAY_SERVICE.from && opts.today <= HOLIDAY_SERVICE.to);
+  if (opts.escalate && !/\b(?:business hours|kantoorure|besigheidsure|as soon as they can)\b/i.test(body)) body += "\n\n" + (holiday ? t.hoursHoliday : t.hours);
+  // On WhatsApp they are already talking to us on that number.
+  if (opts.channel === "whatsapp") {
+    body = body.replace(/\bWhatsApp me on \+?[\d ]{9,16}\d and\b/gi, "Message me here and")
+      .replace(/,?\s*or (?:WhatsApp|message) (?:us|me) on \+?[\d ]{9,16}\d/gi, "")
+      .replace(/[^.!?\n]*\b(?:WhatsApp|message) (?:us|me) on \+?[\d ]{9,16}\d[^.!?\n]*[.!?]?/gi, "")
+      .replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  }
   // Website chat already identifies Astrid; hello@ supplies the email signature.
   // WhatsApp: her first message introduces her, and a letter-style sign-off reads oddly in a chat.
   if (opts.channel === "web" || opts.channel === "whatsapp") return keepLines(body, 3200);
@@ -696,6 +711,34 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     turn.actions = actions;
     return { turn, live };
   };
+  // Facts the model kept missing in the 22 Dec 2026 stress test, answered from the website's own wording.
+  if (/\b(?:become a member|join (?:the hub|you|as a member)|membership options|how do i join|sign ?up as a member|lid word|aansluit)\b/.test(t) && !p) {
+    return mk(overview(lang, today), "", [
+      { label: "Hot desk", url: LINKS.hotDesk }, { label: "Private office", url: LINKS.office }, { label: "Virtual office", url: LINKS.virtual }]);
+  }
+  if (/\b(?:mail|post|parcels?|pakkies?|scan(?:ning)?)\b/.test(t) && /\b(?:handl\w*|forward\w*|receiv\w*|collect\w*|scan\w*|stuur|ontvang|do you|can you|julle)\b/.test(t) && words <= 30) {
+    return mk("Yes, mail is part of the virtual office:\n\n"
+      + "- Village Address (R595 excl VAT a month): mail and parcels received at our staffed reception, with a same-day WhatsApp notification and a photo.\n"
+      + "- Village Virtual (R1,095 excl VAT a month): adds monthly mail forwarding anywhere in South Africa, postage at cost.\n"
+      + "- Village Virtual Pro (R1,695 excl VAT a month): adds the registered CIPC and SARS address.\n\n"
+      + "Scanning isn't listed on the plans, so ask me to check with the team if you need it.\n\n" + LINKS.virtual, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
+  }
+  if (/\b(?:gate|boom|security|hek|sekuriteit|get in(?:to)? the estate|estate entrance)\b/.test(t) && !SECRET_RE.test(t) && words <= 30) {
+    return mk("Nooitgedacht Village is a secure estate with a visitor gate, just off the R304. When you book, the booking form asks whether you need gate access codes and how many. The codes are made automatically once the booking is paid and sent to you.\n\nWe are on the 1st Floor, The Foundry, Sauvignon Street, with free parking on site.", "other", [{ label: "How to find us", url: LINKS.visit }]);
+  }
+  if (/\b(?:kitchen|kombuis|fridge|microwave|yskas|mikrogolf)\b/.test(t) && words <= 24) {
+    return mk("Yes. There is a kitchen you can use when you work from the Hub, filter coffee and tea are on us all day, and parking is free on site. The Village Table restaurant is downstairs too.", "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
+  if (/\b(?:cash|eft|card|pay(?:ment)?|betaal|kontant|kaart)\b/.test(t) && /\b(?:how|can i|do you|accept|take|when|hoe|kan ek|neem julle|on arrival|at the door|by aankoms)\b/.test(t) && !/\b(?:refund|charged|invoice wrong|twice)\b/.test(t) && words <= 24) {
+    return mk("Bookings are paid online. When you book, we email you an invoice with a payment link, and you can pay by card in about a minute. Paying it confirms the booking. If you need to pay another way, tell me and I'll ask the team.", "", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
+  if (/\b(?:phone ?booth|call ?booth|call room|quiet room|focus room|stil kamer|private room for (?:a )?calls?)\b/.test(t) && !date) {
+    const closedNow = !Live.roomOpen(today) || (today >= HOLIDAY_SERVICE.from && today <= HOLIDAY_SERVICE.to);
+    const roomLine = closedNow
+      ? "Over the holidays the rooms are closed, Office 14 included, until " + Live.dayTextIn(Live.nextOpen(today, Live.roomOpen)) + ". The hot desk floor stays open and has a quiet zone that suits a call."
+      : "For a private call, Office 14 is a 4-seater meeting room at R120 excl VAT (R138 incl VAT) an hour. The hot desk floor also has a quiet zone that suits a call.";
+    return mk("We don't have phone booths. " + roomLine + "\n\n- Hot desk by the hour: " + Live.withVat(60) + "\n- Day pass: R287.50 incl VAT\n\n" + LINKS.hotDesk, "hot_desk", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
   // "Parking and good wifi?": the amenities, then the booking page. Never a code, never a contact ask.
   if (AMENITY_RE.test(t) && !SECRET_RE.test(t) && !date && words <= 16 && !/\b(?:price|cost|how much|hoeveel|kos)\b/.test(t)) {
     const a = amenities(message, lang);
@@ -813,7 +856,7 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     return mk(date + " has already passed, so it is not bookable. Pick a date from today onwards.", "", []);
   }
   if (/\b(village stay|verblyf|suite|akkommodasie|accommodation)\b/.test(t) && words <= 24) {
-    const stay = "Yes, Village Stay is here: suites by the night, and pets are not allowed.\n\n- Week Stay: from R9,450 (R1,350 a night)\n- Corporate Weekday: from R1,450 a night, Sunday to Thursday, 2-night minimum\n- Room Month: from R31,000 (about R1,107 a night)\n- Work Week: R10,370, with a desk for 5 days\n- Work & Stay Month: from R33,000\n\nThe rates are on the stay page.";
+    const stay = "Yes, Village Stay is here: suites by the night, and pets are not allowed.\n\n- Week Stay: from R9,450 (R1,350 a night)\n- Corporate Weekday: from R1,450 a night, Sunday to Thursday, 2-night minimum\n- Room Month: from R31,000 (about R1,107 a night)\n- Work Week: R10,370, with a desk for 5 days\n- Work & Stay Month: from R33,000\n\nRates and booking:\nhttps://www.villagehub.co.za/accommodation";
     return mk(stay, "village_stay", [{ label: "Village Stay", url: "https://www.villagehub.co.za/accommodation" }]);
   }
   if (/\b(dog|dogs|pet|pets|hond|honde|troeteldier|diere)\b/.test(t) && words <= 24) {
@@ -1120,12 +1163,50 @@ export type TurnResult = { turn: Turn; known: string; conversationId: string | n
 // a call back, or a handover. Everything else is self-booking on the product page.
 const PERSON_ASK = /\b(?:quote|quotation|kwotasie|follow-?\s?up|call me|email me|get back to me|callback|call back|contact me|ring me|bel my|kontak my|tour|viewing|view the (?:office|space)|show me around|come and see|site visit|besigtig|toer|kom kyk)\b/;
 
+// Questions that must never reach the booking flow or the classifier's guesswork (stress test, 22 Dec 2026):
+// someone locked out after paying, "are you a bot?", and a problem with a booking they already have.
+const LOCKED_OUT = /\b(?:standing (?:at|outside)|at the (?:front )?door|outside the (?:door|hub|building)|locked out|can'?t get in|cannot get in|can not get in|door (?:won'?t|will not|doesn'?t|does not) open|kan nie inkom|staan by die deur|staan buite|deur gaan nie oop)\b/i;
+const PAID_NO_ACCESS = /\b(?:paid|booked|bought|betaal|bespreek)\b[^.?!]{0,60}\b(?:no|never|didn'?t|did not|haven'?t|have not|not)\b[^.?!]{0,30}\b(?:access|link|code|email|e-?mail|sms|confirmation|invite|toegang|skakel|bevestiging)\b/i;
+const BOT_ASK = /\b(?:are you (?:a |an )?(?:bot|robot|ai|chat ?bot|human|real person|real|person|machine)|is this (?:a |an )?(?:bot|robot|ai|real person|human)|am i (?:talking|chatting|speaking) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine)|is jy '?n (?:bot|robot|mens)|praat ek met '?n (?:bot|robot|mens|masjien))\b/i;
+const OWN_BOOKING = /\b(?:my|our|ons|my) (?:booking|reservation|bespreking)\b|\b(?:i|we|ek|ons)(?: have| had| already)? (?:booked|reserved|paid for|bespreek|betaal)\b/i;
+const BOOKING_TROUBLE = /\b(?:cancel|cancell?ation|reschedul|move (?:it|my|our)|change (?:it|my|our|the date)|closed|what happened|not available|unavailable|says|refund|kanselleer|skuif|verander|gesluit|toe)\b/i;
+export function quickAnswer(message: string, o: { now: Date; channel: string; activeBooking: boolean }): Turn | null {
+  const t = String(message || "").replace(/[\u2019]/g, "'");
+  const mk = (reply: string, escalate: boolean, reason: string, summary = ""): Turn => {
+    const turn = normalize({ reply, confidence: 0.95, escalate, reason, model: "topic", lead: { ...emptyLead(), product: productEnum(message) } }, reply);
+    turn.language = "en";
+    turn.faq = !escalate;
+    if (summary) turn.handover = { summary, category: "complaint", suggested_reply: "" };
+    return turn;
+  };
+  if (LOCKED_OUT.test(t) || PAID_NO_ACCESS.test(t)) {
+    const reply = "I'm sorry, let's get you in.\n\n"
+      + "- Your access details come by WhatsApp and email once the booking is paid. Please check both, and your spam folder.\n"
+      + "- If you have the Village app, the door opens from there.\n\n"
+      + "I've flagged this to the team as urgent. Please send your name and the email the booking is under, so they can find it straight away.";
+    return mk(reply, true, "Locked out or paid without access", clip("URGENT access: " + message, 200));
+  }
+  if (BOT_ASK.test(t) && t.split(/\s+/).length <= 14 && !/\b(?:speak to|talk to|praat met|put me through|deurskakel)\b/i.test(t)) {
+    return mk("I'm an AI assistant, not a person. I can answer questions and book desks for you right here, at any time of day.\n\nIf you would rather talk to a person, just say so and I'll pass you to the team.", false, "");
+  }
+  if (!o.activeBooking && OWN_BOOKING.test(t) && BOOKING_TROUBLE.test(t)) {
+    const closed = /\b(?:closed|gesluit|toe)\b/i.test(t);
+    const reply = closed
+      ? "I'm sorry about that. The boardrooms are closed from 19 December to 3 January, so a room booking in that time has to move. I've passed this to the team so they can move your booking or refund it. Hot desks stay open if you need somewhere to work in the meantime."
+      : "I can't change or cancel an existing booking myself, but I've passed this to the team so they can sort it out for you.";
+    return mk(reply + "\n\nPlease send your name, the email the booking is under and the date, so they can find it quickly.", true, "Existing booking: change, cancel or closed", clip("Existing booking: " + message, 200));
+  }
+  return null;
+}
+
 export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void, opts: { deferLog?: boolean } = {}): Promise<TurnResult & { log: () => Promise<any> }> {
   const started = Date.now();
   const now = r.now || new Date();
   const secret = logSecret();
   const message = r.message;
   const sig = Live.signals(message);
+  // "Is there a student discount?" is a price question, not a negotiation for the team.
+  if (sig.negotiating && /\bstudent/i.test(message) && !/\b(?:too expensive|cheaper|negotiat|match|te duur|goedkoper)/i.test(message)) sig.negotiating = false;
   const detected = Live.language(message) as Lang;
 
   // Context, availability and (for email) the Spacebring member check run together.
@@ -1189,7 +1270,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
   if (Intent.registeredAddressAsk(message) && classified.intent === "safety_refusal") classified.intent = "faq";
   const injected = !slotAnswer && !Intent.registeredAddressAsk(message) && (Intent.injection(message) || (llm && classified.intent === "safety_refusal"));
-  let booked = injected || guided || officeOnly || weekAsk ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
+  const quick = injected ? null : quickAnswer(message, { now, channel: r.channel, activeBooking });
+  let booked = injected || quick || guided || officeOnly || weekAsk ? null : await Book.bookingTurn(message, r.draft || null, { person, lang: detected, now, files: r.files || [], route: llm ? classified : null });
   if (booked && (booked as { passthrough?: boolean }).passthrough) {
     bookingDraft = (booked.draft as Record<string, unknown>) || null;
     booked = null;
@@ -1245,6 +1327,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
       if (next) turn.reply += "\n\n" + next;
       bookingDraft = r.draft as Record<string, unknown>;
     } else turn.reply += " How can I help with a desk, a room or an office?";
+  } else if (quick) {
+    turn = quick;
   } else if (guided) {
     turn = guided.turn;
   } else if (booked && booked.abandoned) {
@@ -1408,7 +1492,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn.reply = "Book it in the member app:\n" + LINKS.members;
     turn.actions = [{ label: "Member app", url: LINKS.members }];
   }
-  turn.reply = houseStyle(turn.reply, { allowContactAsk: askContact || turn.model === "booking" });
+  turn.reply = houseStyle(turn.reply, { allowContactAsk: askContact || turn.model === "booking" || /Locked out|Existing booking/.test(turn.reason) });
 
   const name = person && person.verified && person.first_name ? clip(person.first_name, 40) : "";
   if (!introduced && !/astrid/i.test(turn.reply)) {
@@ -1418,7 +1502,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
   if (turn.faq) turn.escalate = false;
   if (/Prompt injection|safety_refusal/.test(turn.reason) || classified.intent === "safety_refusal") turn.reply = dropAfrikaans(turn.reply);
-  turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced });
+  turn.reply = shapeReply(turn.reply, { askContact, escalate: turn.escalate, lang, channel: r.channel, askFields: missing.filter((f) => f !== "date" || turn.buying), introduced, today: Live.sastToday(now) });
   if (r.channel === "email") turn.html = emailHtml(turn.reply);
   // Buttons only when they match what this message is about: none for small talk, and a calendar
   // button only for the product asked about (or a date-only follow-up to it).

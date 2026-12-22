@@ -902,3 +902,59 @@ test('first WhatsApp client (21 Dec 2026): hour range, quieter space mid-booking
   assert.doesNotMatch(seeded.reply, /quiet zone/, 'a seeded rebuild does not answer old side remarks');
   assert.equal(seeded.draft.start, '11:00');
 });
+
+test('stress test (22 Dec 2026): locked out, bot question, existing booking, closed room becomes a desk, facts', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const Intent = require('../netlify/functions/_astrid_intent.js');
+  const now = new Date('2026-12-22T07:10:00Z');
+  core.setLiveIo(false);
+  core.setModelForTests(async () => ({ text: 'MODEL', model: 'claude-haiku-5-5', stop: 'end_turn' }));
+  core.setClassifierForTests(async () => ({ intent: 'greeting_or_offtopic', slots: {}, faq_topic: '', calls: 1 }));
+  const turn = (message, channel = 'whatsapp') => core.runTurn({ channel, externalRef: 'st-' + Math.random(), message, contact: {}, isTest: true, introShown: true, now });
+  try {
+    const door = await turn("I paid for a day pass but never got the access link and I'm standing at the door");
+    assert.equal(door.turn.escalate, true);
+    assert.match(door.turn.reply, /let's get you in/);
+    assert.match(door.turn.reply, /urgent/);
+    assert.match(door.turn.reply, /as soon as they can/, 'no Monday-to-Friday promise over the holidays');
+    const bot = await turn('Are you a bot or a real person?');
+    assert.equal(bot.turn.escalate, false);
+    assert.match(bot.turn.reply, /AI assistant, not a person/);
+    const moved = await turn('I booked the boardroom for 22 Dec and now it says closed, what happened?');
+    assert.equal(moved.turn.escalate, true);
+    assert.match(moved.turn.reply, /sorry/i);
+    assert.doesNotMatch(moved.turn.reply, /Which date|What should I book/);
+    const cancel = await turn('I want to cancel my booking for tomorrow');
+    assert.equal(cancel.turn.escalate, true);
+    assert.doesNotMatch(cancel.turn.reply, /What should I book/);
+    const join = await turn('I want to become a member, what are my options?');
+    assert.doesNotMatch(join.turn.reply, /member app/);
+    assert.match(join.turn.reply, /Private offices/);
+    assert.equal(Intent.memberSelf('I want to become a member'), false);
+    assert.equal(Intent.memberSelf("I'm a member here"), true);
+    const mail = await turn('Do you do mail handling and scanning?');
+    assert.match(mail.turn.reply, /mail forwarding/);
+    const pay = await turn('Can I pay cash when I arrive?');
+    assert.match(pay.turn.reply, /paid online/);
+    const booth = await turn('Do you have a phone booth or quiet room for calls?');
+    assert.match(booth.turn.reply, /Office 14 included/);
+    const stay = await turn('Do you have accommodation? Need 2 nights');
+    assert.match(stay.turn.reply, /villagehub\.co\.za\/accommodation/);
+  } finally {
+    core.setModelForTests(null);
+    core.setClassifierForTests(null);
+  }
+  // A phrase that houseStyle removes must not leave "..., so" behind.
+  assert.equal(core.houseStyle("Cash isn't something I can confirm, so I'd rather not guess.\n\nWhich space is it for?"), "Cash isn't something I can confirm.\n\nWhich space is it for?");
+  // On WhatsApp she does not tell people to WhatsApp the number they are already on.
+  const wa = core.shapeReply('Boardrooms are closed. Please choose another date, or WhatsApp us on 063 260 3513.', { escalate: false, channel: 'whatsapp', introduced: true });
+  assert.doesNotMatch(wa, /063 260 3513/);
+  // A room on a day the rooms are closed but desks are open becomes a hot desk, with the time carried over.
+  const room = await Book.bookingTurn('Boardroom on 23 December 10:00 for 2 hours', null, { now, route: { source: 'llm', intent: 'book_new', slots: {} } });
+  assert.equal(room.draft.kind, 'desk');
+  assert.equal(room.draft.start, '10:00');
+  assert.equal(room.draft.duration_minutes, '120');
+  assert.match(room.reply, /hot desk instead/);
+  assert.match(room.reply, /Monday, 4 January 2027/);
+  assert.doesNotMatch(room.reply, /Which date/);
+});
