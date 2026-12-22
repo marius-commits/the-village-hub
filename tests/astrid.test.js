@@ -84,9 +84,9 @@ test('astrid answers from the fallback knowledge base and refuses unsafe request
     channel: 'web', external_ref: 't-quote', message: 'Please send a custom quote for 12 people',
   }, { 'x-astrid-secret': 'test-secret-not-real' }, '203.0.113.29')).json();
   assert.equal(quote.escalate, true);
-  assert.match(quote.reply, /business hours/);
+  assert.match(quote.reply, /business hours|as soon as they can/);
   const quoteMobile = quote.reply.toLowerCase().indexOf('mobile number');
-  const quoteHours = quote.reply.toLowerCase().indexOf('business hours');
+  const quoteHours = Math.max(quote.reply.toLowerCase().indexOf('business hours'), quote.reply.toLowerCase().indexOf('as soon as they can'));
   assert.doesNotMatch(quote.reply, /Kind regards/i);
   assert.ok(quoteMobile >= 0 && quoteMobile < quoteHours);
   assert.equal(mod.productEnum('Private office 2-seater'), 'private_office');

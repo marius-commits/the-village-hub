@@ -733,8 +733,9 @@ test('round 21: offices, handover, christmas, hourly, slots', async () => {
     assert.match(reg.turn.reply, /Village Virtual Pro|CIPC/);
     assert.doesNotMatch(reg.turn.reply, /which of these is it about/i);
     const stu = await core.runTurn({ channel: 'web', externalRef: 'r21-stu', message: 'Do you have student packages?', contact: {}, isTest: true, introShown: true, now });
-    assert.match(stu.turn.reply, /don't have a student package/i);
-    assert.match(stu.turn.reply, /R287\.50/);
+    assert.match(stu.turn.reply, /student plans/i);
+    assert.match(stu.turn.reply, /R350/);
+    assert.match(stu.turn.reply, /R895/);
     const xmas = await core.runTurn({ channel: 'web', externalRef: 'r21-x', message: 'wat kos n dagpas op kersdag?', contact: {}, isTest: true, introShown: true, now });
     assert.match(xmas.turn.reply, /25 December/);
     assert.match(xmas.turn.reply, /R287\.50/);
@@ -901,4 +902,88 @@ test('first WhatsApp client (21 Dec 2026): hour range, quieter space mid-booking
   const seeded = await Book.bookingTurn('hot desk: I need a space for a call at 11am tomorrow. Ill need a quieter space. Can you book it for me? 1 hour', null, { now, seeded: true });
   assert.doesNotMatch(seeded.reply, /quiet zone/, 'a seeded rebuild does not answer old side remarks');
   assert.equal(seeded.draft.start, '11:00');
+});
+
+test('stress test (22 Dec 2026): locked out, bot question, existing booking, closed room becomes a desk, facts', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const Intent = require('../netlify/functions/_astrid_intent.js');
+  const now = new Date('2026-12-22T07:10:00Z');
+  core.setLiveIo(false);
+  core.setModelForTests(async () => ({ text: 'MODEL', model: 'claude-haiku-5-5', stop: 'end_turn' }));
+  core.setClassifierForTests(async () => ({ intent: 'greeting_or_offtopic', slots: {}, faq_topic: '', calls: 1 }));
+  const turn = (message, channel = 'whatsapp') => core.runTurn({ channel, externalRef: 'st-' + Math.random(), message, contact: {}, isTest: true, introShown: true, now });
+  try {
+    const door = await turn("I paid for a day pass but never got the access link and I'm standing at the door");
+    assert.equal(door.turn.escalate, true);
+    assert.match(door.turn.reply, /let's get you in/);
+    assert.match(door.turn.reply, /urgent/);
+    assert.match(door.turn.reply, /as soon as they can/, 'no Monday-to-Friday promise over the holidays');
+    const bot = await turn('Are you a bot or a real person?');
+    assert.equal(bot.turn.escalate, false);
+    assert.match(bot.turn.reply, /AI assistant, not a person/);
+    const moved = await turn('I booked the boardroom for 22 Dec and now it says closed, what happened?');
+    assert.equal(moved.turn.escalate, true);
+    assert.match(moved.turn.reply, /sorry/i);
+    assert.doesNotMatch(moved.turn.reply, /Which date|What should I book/);
+    const cancel = await turn('I want to cancel my booking for tomorrow');
+    assert.equal(cancel.turn.escalate, true);
+    assert.doesNotMatch(cancel.turn.reply, /What should I book/);
+    const join = await turn('I want to become a member, what are my options?');
+    assert.doesNotMatch(join.turn.reply, /member app/);
+    assert.match(join.turn.reply, /Private offices/);
+    assert.equal(Intent.memberSelf('I want to become a member'), false);
+    assert.equal(Intent.memberSelf("I'm a member here"), true);
+    const mail = await turn('Do you do mail handling and scanning?');
+    assert.match(mail.turn.reply, /mail forwarding/);
+    const pay = await turn('Can I pay cash when I arrive?');
+    assert.match(pay.turn.reply, /paid online/);
+    const booth = await turn('Do you have a phone booth or quiet room for calls?');
+    assert.match(booth.turn.reply, /Office 14 included/);
+    const stay = await turn('Do you have accommodation? Need 2 nights');
+    assert.match(stay.turn.reply, /villagehub\.co\.za\/accommodation/);
+  } finally {
+    core.setModelForTests(null);
+    core.setClassifierForTests(null);
+  }
+  // A phrase that houseStyle removes must not leave "..., so" behind.
+  assert.equal(core.houseStyle("Cash isn't something I can confirm, so I'd rather not guess.\n\nWhich space is it for?"), "Cash isn't something I can confirm.\n\nWhich space is it for?");
+  // On WhatsApp she does not tell people to WhatsApp the number they are already on.
+  const wa = core.shapeReply('Boardrooms are closed. Please choose another date, or WhatsApp us on 063 260 3513.', { escalate: false, channel: 'whatsapp', introduced: true });
+  assert.doesNotMatch(wa, /063 260 3513/);
+  // A room on a day the rooms are closed but desks are open becomes a hot desk, with the time carried over.
+  const room = await Book.bookingTurn('Boardroom on 23 December 10:00 for 2 hours', null, { now, route: { source: 'llm', intent: 'book_new', slots: {} } });
+  assert.equal(room.draft.kind, 'desk');
+  assert.equal(room.draft.start, '10:00');
+  assert.equal(room.draft.duration_minutes, '120');
+  assert.match(room.reply, /hot desk instead/);
+  assert.match(room.reply, /Monday, 4 January 2027/);
+  assert.doesNotMatch(room.reply, /Which date/);
+});
+
+test('stress test round 2 (22 Dec 2026): friend, printing, backup power, pets, policies, months, part of day', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const now = new Date('2026-12-22T07:00:00Z');
+  const ask = async (m) => { const r = await core.topicAnswer(m, 'en', { now, io: null, live: null }); return r && r.turn ? r.turn.reply : ''; };
+  assert.match(await ask('Can I bring a friend for the day? Do they need to pay?'), /own booking[\s\S]*R287\.50/);
+  assert.match(await ask('Do you have a printer I can use?'), /isn't available over the holidays[\s\S]*A4 black and white: R2/);
+  assert.match(await ask('Is there backup power during loadshedding?'), /for the essentials/);
+  assert.match(await ask('Are dogs allowed?'), /pets are not allowed/);
+  assert.match(await ask('Is there a minimum contract on the virtual office?'), /3-month minimum/);
+  assert.match(await ask('What is your cancellation policy?'), /need no notice/);
+  assert.match(await ask('Can I rent a desk for 3 months?'), /desk plans/i);
+  assert.equal(require('../netlify/functions/_astrid_intent.js').memberSelf('Can I rent a desk for 3 months?'), false);
+  assert.doesNotMatch(core.stripIntro('Hi there, I\u2019m Astrid, the Village Hub\u2019s virtual AI assistant.\n\nOk.'), /Astrid/);
+  const a = await Book.bookingTurn('I need a desk tomorrow morning', null, { now });
+  assert.match(a.reply, /For the morning: a half day \(08:00-12:00/);
+  const b = await Book.bookingTurn('actually make it the afternoon', a.draft, { now });
+  assert.match(b.reply, /For the afternoon/);
+  const c = await Book.bookingTurn('half day', b.draft, { now });
+  assert.equal(c.draft.half, 'afternoon');
+});
+
+test('hours today is a short answer, not the calendar (22 Dec 2026)', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const r = await core.topicAnswer('What are your hours today?', 'en', { now: new Date('2026-12-22T07:00:00Z'), io: {}, live: null });
+  assert.match(r.turn.reply, /self-service/);
+  assert.doesNotMatch(r.turn.reply, /at a glance/);
 });

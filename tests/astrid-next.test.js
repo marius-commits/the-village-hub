@@ -333,7 +333,7 @@ test('handover is a last resort: clarify first, hand over when asked for a perso
   const person = await webTurn(core, 'Can I speak to a real person please?', { introShown: true });
   assert.equal(person.escalate, true);
   assert.match(person.reply, /passed your message on to the team/);
-  assert.match(person.reply, /business hours/);
+  assert.match(person.reply, /business hours|as soon as they can/);
   // A reply without the structured marker is no longer a handover.
   assert.equal(core.parseModelText('Hi!\n\nThe boardroom is free.').escalate, false);
   assert.equal(core.parseModelText('Hi!\n\n---ASTRID---\n{"confidence":0.3}').escalate, false, 'low confidence alone is not a handover');

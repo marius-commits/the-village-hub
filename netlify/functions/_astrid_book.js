@@ -19,7 +19,7 @@ function blank() {
   return { kind: '', product: '', date: '', start: '', duration_minutes: '', half: '', guests: '', room: '',
     meeting_type: '', catering: '', needs: [], billing: '', company_name: '', first_name: '', last_name: '',
     email: '', phone: '', notes: '', gate_codes: '', terms_accepted: false, popia_consent: false, confirmed: false,
-    plan: '', files: [], lang: '', summaryShown: false, pending: '', misses: 0, quoted: false, desk_count: '', member: false, dateRefused: false };
+    plan: '', files: [], lang: '', summaryShown: false, pending: '', misses: 0, quoted: false, desk_count: '', member: false, dateRefused: false, pivoted: false };
 }
 
 function saidYes(text) {
@@ -267,7 +267,14 @@ function grab(draft, text, now) {
   }
   if (draft.kind === 'desk' && !draft.product) {
     draft.product = fuzzyDesk(t) || '';
+    // "tomorrow morning" / "make it the afternoon": remember the part of day for the half-day question.
+    if (!draft.product && !clockIn(t)) {
+      if (/afternoo?n|afernoon|middag/i.test(t)) draft.partOfDay = 'afternoon';
+      else if (/mornin|morning|oggend/i.test(t)) draft.partOfDay = 'morning';
+      if (draft.partOfDay) draft.half = draft.partOfDay;
+    }
   }
+  if (draft.kind === 'desk' && draft.product === 'half' && !draft.half && draft.partOfDay) draft.half = draft.partOfDay;
   if (draft.kind === 'desk' && draft.product === 'half' && !draft.half) {
     if (/afternoo?n|afernoon|middag/i.test(t)) draft.half = 'afternoon';
     else if (/mornin|morning|oggend/i.test(t)) draft.half = 'morning';
@@ -406,6 +413,9 @@ function ask(draft, _lang, examples) {
     : 'A virtual office is an application the team approves. Which plan: Village Address, Village Virtual, or Village Virtual Pro?';
   if (draft.kind === 'virtual' && (!draft.files || draft.files.length < 1)) return 'Please upload your CIPC certificate, director ID and proof of address with the paperclip.';
   if (draft.kind === 'virtual') return '';
+  if (draft.kind === 'desk' && !draft.product && draft.partOfDay) return draft.partOfDay === 'afternoon'
+    ? 'For the afternoon: a half day (13:00-17:00, ' + Live.withVat(150) + '), or by the hour? Reply "half day", or tell me how many hours.'
+    : 'For the morning: a half day (08:00-12:00, ' + Live.withVat(150) + '), or by the hour? Reply "half day", or tell me how many hours.';
   if (draft.kind === 'desk' && !draft.product) return examples
     ? 'Say which one: "half day", "full day", or "by the hour". A half day is 4 hours.'
     : 'A hot desk can be by the hour, a half day (4 hours, morning or afternoon) or a full day. Which one?';
@@ -567,7 +577,7 @@ function quoteReply(draft, lang) {
   const fullName = [draft.first_name, draft.last_name].filter(Boolean).join(' ');
   const named = fullName ? fullName + ', ' : '';
   const when = [draft.date, draft.start].filter(Boolean).join(' at ');
-  const reply = `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}). The boardroom holds 12.${when ? ' I have ' + when + '.' : ''}${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
+  const reply = `${named}${named ? 'this' : 'This'} one needs a quote from the team (${why}). The boardroom holds 12.${when ? ' The date I have is ' + (/^\d{4}-\d{2}-\d{2}$/.test(when) ? Live.dayTextIn(when) : when) + '.' : ''}${reach ? ' I will pass on ' + reach + '.' : ' I will hand it to the team.'}`;
   return { reply, draft, escalate: true, quote: true };
 }
 
@@ -640,6 +650,16 @@ function closedReply(draft) {
 
 // Returns a reply when this message is part of a booking, otherwise null.
 async function bookingTurn(message, draftIn, opts = {}) {
+  const out = await bookingTurnInner(message, draftIn, opts);
+  if (out && out.draft && out.draft.pivotNote) {
+    const note = out.draft.pivotNote;
+    delete out.draft.pivotNote;
+    if (out.reply && !/boardrooms are closed/i.test(out.reply)) out.reply = note + '\n\n' + out.reply;
+  }
+  return out;
+}
+
+async function bookingTurnInner(message, draftIn, opts = {}) {
   const person = opts.person;
   if (person && (person.kind === 'staff' || person.kind === 'member' || person.kind === 'customer')) {
     if (/book|bespreek/i.test(message)) {
@@ -684,6 +704,10 @@ async function bookingTurn(message, draftIn, opts = {}) {
   }
   if (route && route.intent === 'member_self_id') {
     return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
+  }
+  // "Can I rent a desk for 3 months?" is a monthly-plan question, not a day booking.
+  if (!draft && /\b(?:\d+|a few|three|six|twelve|drie|ses)\s+(?:months?|maande)\b/i.test(trimmed) && /\b(?:desk|lessenaar)\b/i.test(trimmed) && !Live.parseDate(trimmed, now)) {
+    return { draft: null, passthrough: true };
   }
   const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk || Intent.bookingRequest(trimmed) || (route && (route.intent === 'book_new' || route.intent === 'group_quote' || route.intent === 'closed_day' || route.intent === 'modify_booking'));
   if (Live.isComplaint(trimmed)) {
@@ -781,6 +805,24 @@ async function bookingTurn(message, draftIn, opts = {}) {
     return { reply: lang === 'af' ? `${passed} is verby. Kies 'n datum van vandag af.` : `${passed} has already passed. Pick a date from today onwards.`, draft };
   }
   if (needsQuote(draft) || draft.quoted) return quoteReply(draft, lang);
+  // Rooms closed (holiday closure) but desks open that day: offer a hot desk in the quiet zone and carry
+  // the date, time and length over, instead of asking for another date (first WhatsApp client, 21 Dec 2026).
+  if (draft.kind === 'boardroom' && draft.date && !Live.publicHoliday(draft.date) && B.isClosedDate(draft.date) && !isWeekend(draft.date)
+    && Live.deskOpen(draft.date) && !draft.pivoted) {
+    const nextRoom = Live.nextOpen(draft.date, Live.roomOpen);
+    draft.kind = 'desk';
+    draft.room = '';
+    draft.pivoted = true;
+    draft.meeting_type = '';
+    const mins = Number(draft.duration_minutes || 0);
+    if (!draft.product && mins) draft.product = mins >= 300 ? 'day' : 'hour';
+    if (draft.product === 'day') { draft.start = ''; draft.duration_minutes = ''; }
+    draft.pivotNote = Live.whyClosed(draft.date, 'rooms')
+      + ' Hot desks are open, with fast fibre Wi-Fi and a quiet zone that suits a call or an online meeting, so I can book you a hot desk instead.'
+      + (draft.product === 'hour' && mins ? ' ' + (draft.start ? 'From ' + draft.start + ' for ' : 'For ') + (mins === 60 ? '1 hour' : mins / 60 + ' hours') + ', that is ' + priceLine(draft, 'en') + '.'
+        : draft.product === 'day' ? ' A full day is ' + priceLine(draft, 'en') + '.' : '')
+      + (nextRoom ? ' If you need a private room, the next day one can be booked is ' + Live.dayTextIn(nextRoom) + '.' : '');
+  }
   if (draft.date && ((Live.publicHoliday(draft.date)) || (draft.kind === 'boardroom' && B.isClosedDate(draft.date) && !isWeekend(draft.date)))) {
     return closedReply(draft);
   }

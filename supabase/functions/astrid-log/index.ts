@@ -234,7 +234,7 @@ async function buildLive() {
     }
   }
   const text = "LIVE PRICES FROM SPACEBRING (read " + new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC). These are the current booking-system prices; prefer them over older numbers. Hub prices exclude 15% VAT unless stated.\n" + lines.join("\n") +
-    "\nPrivate office rates and availability are not in the booking system: use the knowledge-base office prices and offer a tour. Member offer prices (50% off desks, 30% off 5-day and 10-day passes, for new members until 31 December 2026) are in the knowledge base.";
+    "\nPrivate office rates and availability are not in the booking system: use the knowledge-base office prices and offer a tour. Member offer prices (50% off desks, 30% off 5-day and 10-day passes, for new members who sign up by 31 December 2027) are in the knowledge base.";
   return { at: Date.now(), text, items };
 }
 async function liveSpacebring(): Promise<{ text: string; items: any[]; cached: boolean; fallback: boolean } | null> {
