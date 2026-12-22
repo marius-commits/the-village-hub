@@ -980,3 +980,10 @@ test('stress test round 2 (22 Dec 2026): friend, printing, backup power, pets, p
   const c = await Book.bookingTurn('half day', b.draft, { now });
   assert.equal(c.draft.half, 'afternoon');
 });
+
+test('hours today is a short answer, not the calendar (22 Dec 2026)', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const r = await core.topicAnswer('What are your hours today?', 'en', { now: new Date('2026-12-22T07:00:00Z'), io: {}, live: null });
+  assert.match(r.turn.reply, /self-service/);
+  assert.doesNotMatch(r.turn.reply, /at a glance/);
+});

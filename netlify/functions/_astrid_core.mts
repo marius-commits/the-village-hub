@@ -906,6 +906,15 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     const next = Live.nextOpenDay(date);
     return mk(Live.whyClosed(date, "desks") + " The next open day is " + Live.dayTextIn(next) + ".", "");
   }
+  // "What are your hours today?" wants the hours for that day, not the whole calendar.
+  if (date && !p && /\b(?:hours|close|closing|opening hours|what time|hoe laat)\b/.test(t) && !/\b(?:book|bespreek|free|available|beskikbaar|seats?|desks?)\b/.test(t) && words <= 14) {
+    const holiday = date >= HOLIDAY_SERVICE.from && date <= HOLIDAY_SERVICE.to;
+    const wkend = [0, 6].includes(new Date(date + "T12:00:00Z").getUTCDay());
+    const line = Live.publicHoliday(date) ? Live.whyClosed(date, "desks") + " The next open day is " + Live.dayTextIn(Live.nextOpenDay(date)) + "."
+      : holiday || wkend ? Live.dayTextIn(date) + ": hot desks are open and self-service. There is no front desk, and the door opens with the Village app once your booking is paid." + (holiday ? " Full service is back on Monday, 4 January." : "")
+      : Live.dayTextIn(date) + ": the front desk is open 08:00-17:00, and boardrooms can be booked from 07:00 to 20:00.";
+    return mk(line + "\n\nBook a desk:\n" + LINKS.hotDesk, "", [{ label: "Book a desk", url: LINKS.hotDesk }]);
+  }
   // A date with no product on an ordinary day: desks, boardrooms and the hours for that day.
   // "Any private room tomorrow?" on a day the rooms are closed needs a plain answer, not the calendar dump.
   const roomAsk = /\b(?:room|private|quiet(?:er)?|kamer|privaat)\b/.test(t);
