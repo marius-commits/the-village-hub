@@ -813,9 +813,15 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
     const live = o.live && o.live.product === "boardroom" ? o.live : null;
     return mk(roomForGroup(n, lang, live), n <= 4 ? "meeting_room" : "boardroom", (live && live.actions) || [{ label: "Book a boardroom", url: LINKS.bookBoardroom }], live);
   }
-  if (/\bstudent\b/.test(t) && /\b(?:package|packages|plan|plans|deal|pakket)\b/.test(t)) {
-    return mk("We don't have a student package. A day pass is " + Live.withVat(250) + ", and the monthly desk plans (Village Wanderer, Visitor, Local and Resident) are the other way to use a desk.\n\n" + LINKS.hotDesk, "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
+  // Student plans are on the site and in Spacebring (Marius, 22 Dec 2026: "she should definitely mention the student packages").
+  if (/\bstud(?:ent|ente|ents)\b/.test(t) && !/\b(?:book|bespreek)\b/.test(t)) {
+    return mk("Yes, we have student plans. Student prices include VAT:\n\n"
+      + "- Student 5-Day: R350 a month, 5 study days a month\n"
+      + "- Night Owl: R495 a month, weekdays 17:00-08:00 and weekends all day\n"
+      + "- Student All-Access: R895 a month, 24/7\n\n"
+      + "You need a valid student card and proof of registration. Apply here:\nhttps://www.villagehub.co.za/apply-student", "student", [{ label: "Student plans", url: "https://www.villagehub.co.za/apply-student" }]);
   }
+
   if (/\b(?:company registration|register(?:ing)? (?:a |my |our )?company|compan(?:y|ies) regist|registration at (?:your|our|the) address|cipc|sars|registered address|geregistreerde adres|registered office)\b/.test(t)) {
     const reg = "Yes. A registered CIPC and SARS address is included with Village Virtual Pro. On Village Address and Village Virtual it is an add-on at R250 a month excl VAT (R287.50 incl VAT), with a 12-month minimum. We need a signed mandate before we accept legal documents for you.\n\n" + LINKS.virtual;
     return mk(reg, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);

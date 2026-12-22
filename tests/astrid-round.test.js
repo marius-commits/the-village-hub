@@ -733,8 +733,9 @@ test('round 21: offices, handover, christmas, hourly, slots', async () => {
     assert.match(reg.turn.reply, /Village Virtual Pro|CIPC/);
     assert.doesNotMatch(reg.turn.reply, /which of these is it about/i);
     const stu = await core.runTurn({ channel: 'web', externalRef: 'r21-stu', message: 'Do you have student packages?', contact: {}, isTest: true, introShown: true, now });
-    assert.match(stu.turn.reply, /don't have a student package/i);
-    assert.match(stu.turn.reply, /R287\.50/);
+    assert.match(stu.turn.reply, /student plans/i);
+    assert.match(stu.turn.reply, /R350/);
+    assert.match(stu.turn.reply, /R895/);
     const xmas = await core.runTurn({ channel: 'web', externalRef: 'r21-x', message: 'wat kos n dagpas op kersdag?', contact: {}, isTest: true, introShown: true, now });
     assert.match(xmas.turn.reply, /25 December/);
     assert.match(xmas.turn.reply, /R287\.50/);
