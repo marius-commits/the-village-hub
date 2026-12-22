@@ -710,14 +710,16 @@ export async function topicAnswer(message: string, lang: Lang, o: { now: Date; i
   // Plain policy questions sound like admin to the signal check, but the website answers them.
   const sig0 = Live.signals(message);
   if (!sig0.frustrated && !sig0.wants_person) {
+    // Answered from the site, so not a handover even though it sounds like admin.
+    const mkf = (reply: string, product: string, actions: Action[] = []): TopicResult => { const r = mk(reply, product, actions); r.turn.faq = true; return r; };
     if (/\b(?:minimum|min\.?|contract|lock-?in|notice period|kontrak|opsegtermyn)\b/.test(t) && /\b(?:virtual|virtuele|address|adres)\b/.test(t) && words <= 30) {
-      return mk("Yes, the virtual office plans have a 3-month minimum, then they run month to month. If you want the full terms of a plan before you sign up, tell me which one and I will ask the team.\n\n" + LINKS.virtual, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
+      return mkf("Yes, the virtual office plans have a 3-month minimum, then they run month to month. If you want the full terms of a plan before you sign up, tell me which one and I will ask the team.\n\n" + LINKS.virtual, "virtual_office", [{ label: "Virtual office plans", url: LINKS.virtual }]);
     }
     if (/\b(?:cancel\w*|cancellation|notice period|kanselle\w*|opsegtermyn)\b/.test(t) && /\b(?:policy|terms|notice|how|what|beleid|hoe|wat)\b/.test(t) && !/\b(?:my|mine|our|my booking|ons)\b/.test(t) && words <= 24) {
-      return mk("It depends on the product:\n\n- Hourly and day desk bookings need no notice.\n- Monthly desk plans run month to month and can be cancelled with notice.\n- Private offices and the virtual office have a 3-month minimum, then run month to month.\n\nIf you want to cancel or move a booking you already have, tell me your name, the email it is under and the date, and I'll pass it to the team.", "", []);
+      return mkf("It depends on the product:\n\n- Hourly and day desk bookings need no notice.\n- Monthly desk plans run month to month and can be cancelled with notice.\n- Private offices and the virtual office have a 3-month minimum, then run month to month.\n\nIf you want to cancel or move a booking you already have, tell me your name, the email it is under and the date, and I'll pass it to the team.", "", []);
     }
     if (/\b(?:desk|lessenaar)\b/.test(t) && /\b(?:\d+|a few|three|six|twelve|drie|ses)\s+(?:months?|maande)\b/.test(t) && !/\b(?:book|bespreek)\b.*\b(?:today|tomorrow|vandag|môre)\b/.test(t) && words <= 30) {
-      return mk(deskPlans(lang, today), "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
+      return mkf(deskPlans(lang, today), "hot_desk", [{ label: "Desk plans", url: LINKS.hotDesk }]);
     }
   }
   const sig = Live.signals(message);
