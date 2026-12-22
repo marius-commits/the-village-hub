@@ -987,3 +987,19 @@ test('hours today is a short answer, not the calendar (22 Dec 2026)', async () =
   assert.match(r.turn.reply, /self-service/);
   assert.doesNotMatch(r.turn.reply, /at a glance/);
 });
+
+test('holiday: no viewings or tours, booked clients still get in (Marius, 22 Dec 2026)', async () => {
+  const core = await import('../netlify/functions/_astrid_core.mts');
+  const now = new Date('2026-12-22T12:20:00Z');
+  const q = (m) => core.quickAnswer(m, { now, channel: 'whatsapp', activeBooking: false });
+  for (const m of ['I want to view the facilities', "Hi Astrid. I wanted to have a look at the offices. Im at the gate. Is it possible to get a code to pop in quick?", "Hi Village Hub, I'd like to book a tour of the coworking space", 'Kan ek kom kyk na die kantore?']) {
+    const turn = q(m);
+    assert.ok(turn, m);
+    assert.equal(turn.escalate, false, m);
+    assert.match(turn.reply, /not doing viewings/);
+    assert.match(turn.reply, /hot-desk-stellenbosch/);
+    assert.doesNotMatch(turn.reply, /let you in\.|someone can come|send you a code/);
+  }
+  assert.equal(q('I booked a desk and I am at the door, it won\'t open').reason, 'Locked out or paid without access');
+  assert.equal(core.quickAnswer('I want to view the facilities', { now: new Date('2027-01-05T08:00:00Z'), channel: 'whatsapp', activeBooking: false }), null);
+});
