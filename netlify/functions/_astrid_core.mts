@@ -1306,7 +1306,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   if (booked && !r.draft && booked.reply && (booked.draft as { kind?: string } | null)?.kind === "desk"
     && /\b(?:meeting ?room|boardroom|raadsaal|vergaderkamer)\b/i.test(message) && /What should I book|hot desk can be/i.test(String(booked.reply))) {
     const d = String((booked.draft as { date?: string }).date || "") || (Live.parseDate(message, now) || "");
-    if (d && !Live.roomOpen(d)) booked = { ...booked, reply: Live.whyClosed(d, "rooms") + " A hot desk is the best fit for your meeting: fast fibre Wi-Fi and a quiet zone.\n\n" + booked.reply };
+    if (d && !Live.roomOpen(d) && !/boardrooms are closed/i.test(String(booked.reply))) booked = { ...booked, reply: Live.whyClosed(d, "rooms") + " A hot desk is the best fit for your meeting: fast fibre Wi-Fi and a quiet zone.\n\n" + booked.reply };
   }
   if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
