@@ -705,6 +705,10 @@ async function bookingTurnInner(message, draftIn, opts = {}) {
   if (route && route.intent === 'member_self_id') {
     return { reply: 'Book it in the member app:\nhttps://members.villagehub.co.za/', draft: { member: true }, member: true };
   }
+  // "Can I rent a desk for 3 months?" is a monthly-plan question, not a day booking.
+  if (!draft && /\b(?:\d+|a few|three|six|twelve|drie|ses)\s+(?:months?|maande)\b/i.test(trimmed) && /\b(?:desk|lessenaar)\b/i.test(trimmed) && !Live.parseDate(trimmed, now)) {
+    return { draft: null, passthrough: true };
+  }
   const wants = explicit || apply || afBook || mixed || raad || priceAsk || bigWorkshop || start || bookProduct || hourlyDesk || Intent.bookingRequest(trimmed) || (route && (route.intent === 'book_new' || route.intent === 'group_quote' || route.intent === 'closed_day' || route.intent === 'modify_booking'));
   if (Live.isComplaint(trimmed)) {
     if (draft) return { draft: null, handoff: true, complaint: true };
