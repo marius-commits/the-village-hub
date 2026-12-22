@@ -644,7 +644,7 @@ async function bookingTurn(message, draftIn, opts = {}) {
   if (out && out.draft && out.draft.pivotNote) {
     const note = out.draft.pivotNote;
     delete out.draft.pivotNote;
-    if (out.reply) out.reply = note + '\n\n' + out.reply;
+    if (out.reply && !/boardrooms are closed/i.test(out.reply)) out.reply = note + '\n\n' + out.reply;
   }
   return out;
 }
