@@ -250,6 +250,31 @@ function findMembershipByEmail(email) {
     .then(d => ((d && d.memberships) || [])[0] || null);
 }
 
+// True when the customer (a person's membership, or a company) has an active
+// subscription at this location. A "member" in Spacebring is not enough: guests
+// the team adds by hand are often members with no plan, and they must pay
+// before they get a desk, Wi-Fi, door or gate access (Marius, 22 Dec 2026).
+function hasActiveSubscription(customerRef) {
+  if (!customerRef) return Promise.resolve(false);
+  const q = `customerRef=${encodeURIComponent(customerRef)}&status=active&limit=5`;
+  return call('GET', `/subscriptions/v1?${q}`)
+    .then(d => ((d && d.subscriptions) || []).some(s => s && s.status === 'active'));
+}
+
+// A membership is on a plan when it, or its company, has an active subscription.
+// Any error counts as not on a plan, so the person is invoiced, never let in free.
+async function onActivePlan(membership) {
+  if (!membership || membership.type !== 'member' || !membership.id) return false;
+  try {
+    if (await hasActiveSubscription(membership.id)) return true;
+    const companyRef = membership.companyRef || (membership.company && membership.company.id);
+    return companyRef ? await hasActiveSubscription(companyRef) : false;
+  } catch (err) {
+    console.error('plan check failed, treating as not on a plan:', err.message);
+    return false;
+  }
+}
+
 // Exact title match only. A near match is a different company.
 function findCompanyByTitle(title) {
   const q = `locationRef=${encodeURIComponent(LOCATION_REF)}&title=${encodeURIComponent(title)}&limit=10`;
@@ -366,7 +391,7 @@ module.exports = {
   createCompany, createMembership, createContract, issueContract, getContract,
   createSubscription, getSubscription, createSubscriptionItem, updateSubscriptionItem,
   listInvoices,
-  iso, findMembershipByEmail, findCompanyByTitle, listBookings, checkAvailability,
+  iso, findMembershipByEmail, hasActiveSubscription, onActivePlan, findCompanyByTitle, listBookings, checkAvailability,
   getResource, getBooking, createBooking, updateBooking, cancelBooking,
   createInvoice, issueInvoice, getInvoice, voidInvoice, deleteInvoice,
 };

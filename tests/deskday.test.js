@@ -343,6 +343,7 @@ function deps(opts) {
   const calls = [], mails = [], logs = [];
   const sb = {
     findMembershipByEmail: async () => o.member || null,
+    onActivePlan: async (m) => Boolean(m && m.type === 'member' && o.onPlan !== false),
     findCompanyByTitle: async () => null,
     createCompany: async (x) => { calls.push(['createCompany', x]); return { id: 'co-1' }; },
     createMembership: async (x) => { calls.push(['createMembership', x]); return { id: 'mem-1' }; },
@@ -404,6 +405,17 @@ test('provision: an existing member is booked on their plan, with no website inv
   assert.doesNotMatch(calls[1][1].title, /HOLD unpaid/);
   assert.equal(calls[1][1].sendUpdates, 'all');
   assert.equal(calls[1][1].metadata.vh_member, 'true');
+});
+
+test('provision: a member with no active plan is held and invoiced, not booked free', async () => {
+  const b = booking();
+  const { d, calls } = deps({ member: { id: 'mem-old', type: 'member' }, onPlan: false });
+  const r = await F.provision(b, d);
+  assert.equal(r.state, 'held');
+  assert.deepEqual(calls.map(c => c[0]), ['checkAvailability', 'createBooking', 'createInvoice', 'issueInvoice']);
+  assert.equal(b.spacebring.existing_member, false);
+  assert.match(calls[1][1].title, /^HOLD unpaid/);
+  assert.equal(calls[1][1].metadata.vh_hold, 'true');
 });
 
 test('provision: no seat left means a clash and nothing booked', async () => {
@@ -561,4 +573,31 @@ test('the Spacebring client only adds seat fields when asked, so boardroom calls
   const src = fs.readFileSync(path.join(root, 'netlify/functions/_spacebring.js'), 'utf8');
   assert.match(src, /\.\.\.\(quantity \? \{ quantity \} : \{\}\)/);
   assert.match(src, /\.\.\.\(seats \? \{ seats \} : \{\}\)/);
+});
+
+// ---------- plan check (Spacebring) ---------------------------------------
+
+test('onActivePlan: member status alone is not a plan; errors count as no plan', async () => {
+  const realFetch = global.fetch;
+  const env = { ...process.env };
+  process.env.SPACEBRING_CLIENT_ID = 'id';
+  process.env.SPACEBRING_CLIENT_SECRET = 'secret';
+  const path = require.resolve('../netlify/functions/_spacebring');
+  const cached = require.cache[path];
+  delete require.cache[path];
+  const SBmod = require(path);
+  try {
+    assert.ok(SBmod.credentialsSet());
+    const answers = { 'mem-1': [], 'co-1': [{ status: 'active' }], 'mem-2': [{ status: 'active' }] };
+    global.fetch = async (url) => {
+      const ref = new URL(url).searchParams.get('customerRef');
+      if (ref === 'boom') return { ok: false, status: 500, text: async () => '{}' };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ subscriptions: answers[ref] || [] }) };
+    };
+    assert.equal(await SBmod.onActivePlan({ id: 'mem-1', type: 'member' }), false);
+    assert.equal(await SBmod.onActivePlan({ id: 'mem-1', type: 'member', company: { id: 'co-1' } }), true);
+    assert.equal(await SBmod.onActivePlan({ id: 'mem-2', type: 'member' }), true);
+    assert.equal(await SBmod.onActivePlan({ id: 'mem-2', type: 'nonmember' }), false);
+    assert.equal(await SBmod.onActivePlan({ id: 'boom', type: 'member' }), false);
+  } finally { global.fetch = realFetch; process.env = env; if (cached) require.cache[path] = cached; else delete require.cache[path]; }
 });

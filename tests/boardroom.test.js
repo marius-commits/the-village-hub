@@ -423,6 +423,7 @@ function deps(opts) {
   const calls = [], mails = [], saved = [], logs = [];
   const sb = {
     async findMembershipByEmail() { calls.push('findMembership'); return o.membership || null; },
+    async onActivePlan(m) { return Boolean(m && m.type === 'member' && o.onPlan !== false); },
     async findCompanyByTitle() { calls.push('findCompany'); return o.company || null; },
     async createCompany(a) { calls.push('createCompany'); return { id: 'co1', ...a }; },
     async createMembership(a) { calls.push(['createMembership', a]); return { id: 'm1' }; },
@@ -491,6 +492,17 @@ test('provision: an existing member is booked on their plan, with no website inv
   assert.equal(bk.sendUpdates, 'all');
   assert.equal(bk.metadata.vh_member, 'true');
   assert.equal(bk.metadata.vh_hold, 'false');
+});
+
+test('provision: a member with no active plan is held and invoiced, not booked free', async () => {
+  const d = deps({ membership: { id: 'old', type: 'member' }, onPlan: false });
+  const b = booking();
+  const r = await F.provision(b, d);
+  assert.equal(r.state, 'held');
+  assert.equal(b.spacebring.existing_member, false);
+  assert.ok(names(d).includes('issueInvoice'));
+  const bk = d.calls.find(c => c[0] === 'createBooking')[1];
+  assert.match(bk.title, /HOLD unpaid/);
 });
 
 test('provision: Spacebring says 0 on create, the re-read total is what is checked', async () => {
