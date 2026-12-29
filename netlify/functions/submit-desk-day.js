@@ -14,6 +14,7 @@ const A  = require('./_deskday_availability');
 const F  = require('./_deskday_flow');
 const E  = require('./_deskday_emails');
 const Gate = require('./_gate');
+const Pref = require('./_gate_pref');
 const Live = require('./_deskday_live');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -70,6 +71,13 @@ async function run(payload, io) {
     return { status: 500, body: { error: `We could not save your booking. Please try again, or WhatsApp us on ${WA}.` } };
   }
   await io.log(b.id, 'submitted', 'person', { product: b.product, mode });
+  try {
+    const applied = await Pref.applyWebsitePreference(io.prefStore || livePrefStore(), b, 'website_desk');
+    if (applied.applied) {
+      b.gate_codes = applied.booking.gate_codes;
+      await io.update(b.id, { gate_codes: b.gate_codes });
+    }
+  } catch (err) { console.error('submit-desk-day gate preference failed (booking kept):', err.message); }
 
   let state = 'received', attention = null;
   if (mode !== 'off' && (mode === 'dry' || io.spacebringReady())) {
@@ -127,6 +135,25 @@ async function run(payload, io) {
       price_ex_vat: pr.exVat, price_incl_vat: pr.inclVat,
       hold_expires_at: state === 'held' ? b.hold_expires_at : null,
       email_sent: person.ok,
+    },
+  };
+}
+
+function livePrefStore() {
+  return {
+    selectPref: () => L.selectRows('member_gate_preferences', 'select=*'),
+    savePref: async (p) => {
+      const rows = await L.selectRows('member_gate_preferences', 'select=*');
+      const hit = (rows || []).find((r) => Pref.rowMatches(r, Pref.identityOf(p)));
+      const patch = {
+        needs_gate_access: p.needs === true, source: p.source, answered_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        spacebring_customer_id: p.customerId || (hit && hit.spacebring_customer_id) || null,
+        phone_e164: p.phone || (hit && hit.phone_e164) || null,
+        email: p.email || (hit && hit.email) || null,
+      };
+      if (hit) { await L.updateRows('member_gate_preferences', `id=eq.${hit.id}`, patch); return { ...hit, ...patch }; }
+      const created = await L.insertRow('member_gate_preferences', patch);
+      return Array.isArray(created) ? created[0] : created;
     },
   };
 }

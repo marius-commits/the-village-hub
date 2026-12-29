@@ -6,10 +6,12 @@
 //   describeBooking(booking, site)   what was booked, from Spacebring and,
 //                                    when it came through the website, from
 //                                    desk_day_bookings / boardroom_bookings
-//   confirmationEmail(details, wifi, gate, door)
+//   confirmationEmail(details, wifi, gate, door, ask)
 //                                    the combined email. gate is left out when
 //                                    the booking did not ask for estate gate
 //                                    codes, and the email is then unchanged.
+//                                    ask: { gate: true } adds the first-booking
+//                                    estate-access question. Signature unchanged.
 //                                    { jobs } prints each pass. { follow: true }
 //                                    says the code will follow. { silent: true }
 //                                    leaves it out because every pass failed.
@@ -23,6 +25,7 @@
 
 import { VH_SIGNATURE_HTML } from "./_signature.js";
 import { LIGHTS } from "./_kisi.js";
+import { GATE_ASK } from "./_gate_pref.js";
 
 export const MENU_URL = "https://village-stay-welcome-preview.netlify.app/menu/";
 export const MAPS_URL = "https://maps.app.goo.gl/im2Y2uyJzdBsV9gh7";
@@ -337,11 +340,12 @@ function gatePlain(jobs) {
 }
 
 /** The combined email. wifi: { network, code, validity }. gate: optional, see the file header. */
-export function confirmationEmail(d, wifi, gate, door) {
+export function confirmationEmail(d, wifi, gate, door, ask) {
   const ref = d.reference ? ` (${d.reference})` : "";
   const subject = `Booking confirmed: ${d.space} on ${d.date}${ref}`;
   const intro = `${d.paidOnline ? "Payment received, thank you. " : ""}Your booking at The Village Hub is confirmed. We can't wait to have you! 🌿`;
   const more = extras(d, gate);
+  if (ask?.gate) more.unshift(GATE_ASK);
   const passes = gate?.jobs?.length ? gate.jobs : [];
   const help = `Plans changed, or need anything? Just reply to this email or WhatsApp us on ${HUB_PHONE}`;
   const coffee = perk(d);

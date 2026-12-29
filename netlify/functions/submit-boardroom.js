@@ -16,6 +16,7 @@ const A  = require('./_boardroom_availability');
 const F  = require('./_boardroom_flow');
 const E  = require('./_boardroom_emails');
 const Gate = require('./_gate');
+const Pref = require('./_gate_pref');
 const Live = require('./_boardroom_live');
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -139,6 +140,13 @@ async function run(payload, io) {
   let person = { ok: false };
   try {
     await safeLog(io, b.id, 'submitted', 'person', { route: b.route, room: b.room_key, mode });
+    try {
+      const applied = await Pref.applyWebsitePreference(io.prefStore || livePrefStore(), b, 'website_boardroom');
+      if (applied.applied) {
+        b.gate_codes = applied.booking.gate_codes;
+        await io.update(b.id, { gate_codes: b.gate_codes });
+      }
+    } catch (err) { console.error('submit-boardroom gate preference failed (booking kept):', err.message); }
 
     // 2. Hold the room and issue the invoice, when the automation is on.
     if (b.route === 'instant' && mode !== 'off' && (mode === 'dry' || io.spacebringReady())) {
@@ -218,6 +226,25 @@ async function run(payload, io) {
       price_incl_vat: pr ? pr.inclVat : null,
       hold_expires_at: state === 'held' ? b.hold_expires_at : null,
       email_sent: person.ok,
+    },
+  };
+}
+
+function livePrefStore() {
+  return {
+    selectPref: () => L.selectRows('member_gate_preferences', 'select=*'),
+    savePref: async (p) => {
+      const rows = await L.selectRows('member_gate_preferences', 'select=*');
+      const hit = (rows || []).find((r) => Pref.rowMatches(r, Pref.identityOf(p)));
+      const patch = {
+        needs_gate_access: p.needs === true, source: p.source, answered_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        spacebring_customer_id: p.customerId || (hit && hit.spacebring_customer_id) || null,
+        phone_e164: p.phone || (hit && hit.phone_e164) || null,
+        email: p.email || (hit && hit.email) || null,
+      };
+      if (hit) { await L.updateRows('member_gate_preferences', `id=eq.${hit.id}`, patch); return { ...hit, ...patch }; }
+      const created = await L.insertRow('member_gate_preferences', patch);
+      return Array.isArray(created) ? created[0] : created;
     },
   };
 }

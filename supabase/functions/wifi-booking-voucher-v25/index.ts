@@ -53,8 +53,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { alreadyConfirmed, confirmationEmail, describeBooking, gateEnqueueBody, validityText, websiteReference, wifiOnlyEmail, withGateCode } from "./_confirmation_email.js";
 import { accessWindow, createLink, deleteLink, kisiApplies, kisiSettings, linkName, probe as kisiProbe, windowText, withDoorLink } from "./_kisi.js";
+import { bookingDates, isFirstBooking, isStaffEmail, lookupPreference, parseGateReply, preferenceEnqueueBody, savePreference, shouldAskGate, shouldAutoGate, upcomingPaidBookings, websiteAsked, websiteWantsGate, withGateAsk } from "./_gate_pref.js";
 
-const VERSION = "v25";
+const VERSION = "v26";
 const GATE_FN_URL = "https://lcrjcdlydlfrohtppmky.supabase.co/functions/v1/gate-code";
 const GATE_WAIT_MS = 16 * 60 * 1000;
 const GATE_BAD = new Set(["failed", "cancelled", "manual"]);
@@ -416,12 +417,12 @@ async function resendSend(c: any, msg: { to: string[]; bcc?: string[]; subject: 
 
 /** v23: the email for one booking. Full confirmation, or the code alone when a confirmation has already gone out.
  *  v24: gate is set only for the combined email, and only when this booking asked for estate gate codes. */
-function composeEmail(b: Booking, site: Site, v: { code: string; minutes: unknown; net: string; door?: { url: string; window: string } | null }, codeOnly = false, gate?: { jobs?: any[]; follow?: boolean; silent?: boolean }) {
+function composeEmail(b: Booking, site: Site, v: { code: string; minutes: unknown; net: string; door?: { url: string; window: string } | null }, codeOnly = false, gate?: { jobs?: any[]; follow?: boolean; silent?: boolean }, askGate = false) {
   const d = describeBooking(b, site);
   const wifi = { network: v.net, code: String(v.code), validity: validityText(v.minutes) };
   const only = codeOnly || alreadyConfirmed(site);
   const door = v.door ?? null;
-  return { ...(only ? wifiOnlyEmail(d, wifi, door) : confirmationEmail(d, wifi, gate, door)), codeOnly: only };
+  return { ...(only ? wifiOnlyEmail(d, wifi, door) : confirmationEmail(d, wifi, gate, door, askGate ? { gate: true } : undefined)), codeOnly: only };
 }
 
 // ---------- Kisi door access (v25) ----------
@@ -575,8 +576,9 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
       }
       const site = testRow ? null : await websiteBooking(c, b);
       const v = { code: r.voucher_code, minutes: r.validity_minutes, net, door: doorOf(r) };
-      let mail = composeEmail(b, site, v);
-      const asked = Number(site?.row?.gate_codes) > 0;
+      const askGate = r.gate_ask === true;
+      let mail = composeEmail(b, site, v, false, undefined, askGate);
+      const asked = r.gate_needed === true || Number(site?.row?.gate_codes) > 0;
       const toEmail = testRow ? clean(cfg.test_email) : r.contact_email;
       const waTo = testRow ? clean(cfg.test_whatsapp) : r.send_to;
       let gateAction: "mark" | "release" | null = null;
@@ -605,7 +607,7 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
           res.push({ booking: r.booking_ref, status: "waiting_for_gate" });
           continue;
         }
-        if (!mail.codeOnly && plan.gate) mail = composeEmail(b, site, v, false, plan.gate);
+        if (!mail.codeOnly && plan.gate) mail = composeEmail(b, site, v, false, plan.gate, askGate);
         if (mail.codeOnly) gateAction = "release"; // the website fallback already confirmed
         else if (plan.action === "mark" || plan.action === "release") gateAction = plan.action;
       }
@@ -816,7 +818,22 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   if (door) msg.vars = withDoorLink(msg.vars, door.url, door.window);
   // Stored for the record; the email is composed again from the live booking when it is sent.
   const site = await websiteBooking(c, b).catch(() => null);
-  const mail = composeEmail(b, site, { code, minutes: row.validity_minutes, net, door });
+  const ident = { customerId: b.customer?.id ?? site?.row?.spacebring?.membership_ref ?? null, phone: phone || site?.row?.phone, email: email || site?.row?.email };
+  const staff = isStaffEmail(email) || isStaffEmail(site?.row?.email);
+  let pref = null;
+  try { pref = await lookupPreference(c, ident); } catch (e) { await logEvent(c, "warn", "gate_pref_lookup_failed", b.id, { error: String(e).slice(0, 300) }); }
+  if (!opts.test && !staff && websiteAsked(site)) {
+    try { pref = await savePreference(c, ident, websiteWantsGate(site), site?.kind === "boardroom" ? "website_boardroom" : "website_desk"); }
+    catch (e) { await logEvent(c, "warn", "gate_pref_save_failed", b.id, { error: String(e).slice(0, 300) }); }
+  }
+  let firstBooking = false;
+  try { firstBooking = await isFirstBooking(c, ident, b.id, site?.row?.reference ?? websiteReference(b)); } catch (_e) { firstBooking = false; }
+  const askGate = shouldAskGate({ pref, site, firstBooking, staff, test: opts.test });
+  const autoGate = shouldAutoGate({ pref, site, staff, test: opts.test });
+  if (askGate && channel === "whatsapp") msg.vars = withGateAsk(msg.vars);
+  row.gate_ask = askGate;
+  row.gate_needed = autoGate;
+  const mail = composeEmail(b, site, { code, minutes: row.validity_minutes, net, door }, false, undefined, askGate);
   row.message_text = channel === "whatsapp" ? msg.wa : mail.text; row.wa_vars = channel === "whatsapp" ? msg.vars : null; row.email_text = mail.text; row.email_html = mail.html; row.email_subject = mail.subject;
 
   const liveOk = cfg.live_send === true && !opts.test;
@@ -825,7 +842,7 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
   // The gate code is not ready yet (about 10 minutes). Hold this WhatsApp until the confirmation
   // email decides, then append the code to the existing Wi-Fi variable. No code: send the usual text.
   const testBooking = opts.test || String(b.id).startsWith("TEST-");
-  const holdWaForGate = (liveOk || opts.test) && due && channel === "whatsapp" && Number(site?.row?.gate_codes) > 0;
+  const holdWaForGate = (liveOk || opts.test) && due && channel === "whatsapp" && autoGate;
   // A test send is finished by sendPendingEmails, which can add the gate code and uses the test number only.
   const holdWaForTest = (liveOk || opts.test) && due && channel === "whatsapp" && testBooking;
   if (holdWaForGate || holdWaForTest) {
@@ -848,7 +865,7 @@ async function processBooking(c: any, cfg: any, b: Booking, opts: { dryRun: bool
       if (opts.test) row.contact_email = cfg.test_email;
       else {
         // First time this confirmation is queued. Idempotent on the gate-code side; a failure must not stop the Wi-Fi code.
-        const gateBody = gateEnqueueBody(b, site);
+        const gateBody = gateEnqueueBody(b, site) || (autoGate ? preferenceEnqueueBody(b, { first_name: first, last_name: clean(u.surname) || clean(site?.row?.last_name) || "Guest", phone: phone || site?.row?.phone, email: email || site?.row?.email }, { ...bookingDates(b), source: websiteWantsGate(site) ? (site?.kind === "boardroom" ? "website_boardroom" : "website_desk") : "preference", hold: true }) : null);
         if (gateBody) {
           try { await gateCall(c, gateBody); }
           catch (e) { await logEvent(c, "error", "gate_enqueue_failed", b.id, { error: String(e).slice(0, 300) }); }
@@ -1091,6 +1108,43 @@ async function sendMissingOttavioWhatsApp(c: any, cfg: any, body: any, dryRun: b
   }
 }
 
+async function handleGateReply(c: any, body: any, now: Date, dryRun: boolean) {
+  const text = String(body.text ?? body.message ?? "");
+  const parsed = parseGateReply(text);
+  const phone = await normaliseWifiPhone(c, body.phone);
+  const email = clean(body.email).toLowerCase() || null;
+  const customerId = clean(body.customer_id) || null;
+  if (parsed === "ambiguous") return { ok: true, handled: false, ambiguous: true, reply: parsed };
+  if (!phone && !email && !customerId) return { ok: false, error: "phone, email or customer_id required" };
+  const ident = { customerId, phone, email };
+  if (dryRun) return { ok: true, dry_run: true, reply: parsed, ident };
+  const pref = await savePreference(c, ident, parsed === "yes", body.source || "whatsapp");
+  const jobs: any[] = [];
+  if (parsed === "yes") {
+    const upcoming = await upcomingPaidBookings(c, ident, now);
+    for (const r of upcoming) {
+      const hold = r.email_status !== "sent";
+      const start = r.booking_start ? new Date(new Date(r.booking_start).getTime() + 2 * 3600000).toISOString().slice(0, 10) : null;
+      const end = r.booking_end ? new Date(new Date(r.booking_end).getTime() + 2 * 3600000).toISOString().slice(0, 10) : start;
+      if (!start) continue;
+      const name = clean(r.member_name).split(" ");
+      try {
+        const d = await gateCall(c, preferenceEnqueueBody({ id: r.booking_ref }, {
+          first_name: name[0] || "Guest", last_name: name.slice(1).join(" ") || "Guest",
+          phone: r.contact_phone, email: r.contact_email,
+        }, { start_date: start, end_date: end || start, source: "whatsapp_yes", hold }));
+        jobs.push({ booking: r.booking_ref, result: d });
+        await c.from("wa_wifi_vouchers").update({ gate_needed: true, gate_ask: false, updated_at: now.toISOString() }).eq("booking_ref", r.booking_ref);
+      } catch (e) {
+        await logEvent(c, "error", "gate_reply_enqueue_failed", r.booking_ref, { error: String(e).slice(0, 300) });
+        jobs.push({ booking: r.booking_ref, error: String(e).slice(0, 200) });
+      }
+    }
+  }
+  await logEvent(c, "info", "gate_reply", null, { reply: parsed, jobs: jobs.length, phone: phone ? "set" : null });
+  return { ok: true, handled: true, reply: parsed, preference: { needs_gate_access: pref.needs_gate_access, source: pref.source }, jobs };
+}
+
 Deno.serve(async (req) => {
   try {
     if (req.method !== "POST") return j({ ok: false, error: "POST only" }, 405);
@@ -1109,6 +1163,10 @@ Deno.serve(async (req) => {
     if (mode === "send_missing_ottavio_whatsapp") {
       if (isSvix) return j({ ok: false, error: "internal request required" }, 403);
       return await sendMissingOttavioWhatsApp(c, cfg, body, dryRun);
+    }
+    if (mode === "gate_reply") {
+      if (isSvix) return j({ ok: false, error: "internal request required" }, 403);
+      return j(await handleGateReply(c, body, now, dryRun));
     }
     if (mode === "sweep") return j(await sweep(c, cfg, now, dryRun));
     if (mode === "send_emails") return j(await sendPendingEmails(c, cfg, now, dryRun));

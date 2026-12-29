@@ -1044,6 +1044,14 @@ export async function processInboundMessage(
     }
   }
 
+  // First-booking gate question: a clear YES/NO is stored and, on YES, a pass is queued.
+  // Ambiguous replies are left for staff. A failure here never breaks inbound storage.
+  let gate: unknown = null;
+  if ((type === "text" || type === "button") && consent !== "opt_out" && body) {
+    try { gate = await maybeHandleGateReply(sb, contact, body); }
+    catch (e) { gate = { handled: false, error: String(e) }; }
+  }
+
   let alert: unknown = null;
   if (opts.ratingFirst) {
     // Rating replies routed here first never fire lead/staff alerts (the hello@ email is the alert).
@@ -1066,7 +1074,44 @@ export async function processInboundMessage(
   } catch (e) {
     alert = { ok: false, error: String(e) };
   }
-  return { ok: true, message_id: row.id, conversation_id: conv.id, consent, rating, alert };
+  return { ok: true, message_id: row.id, conversation_id: conv.id, consent, rating, gate, alert };
+}
+
+async function maybeHandleGateReply(sb: SB, contact: Record<string, any>, body: string) {
+  const { parseGateReply } = await import("../../_shared/gate_pref.js");
+  const parsed = parseGateReply(body);
+  if (parsed === "ambiguous") return { handled: false, ambiguous: true };
+  const phone = contact.phone_e164 || null;
+  if (!phone) return { handled: false, reason: "no_phone" };
+  const { data: asked } = await sb.from("wa_wifi_vouchers").select("booking_ref,gate_ask,contact_phone,created_at")
+    .eq("contact_phone", phone).eq("gate_ask", true).order("created_at", { ascending: false }).limit(1);
+  if (!asked?.length) return { handled: false, reason: "no_open_ask" };
+  const key = await wifiFnKey(sb);
+  if (!key) return { handled: false, reason: "no_wifi_key" };
+  const { data: tgt } = await sb.from("wa_settings").select("value").eq("key", "wifi_webhook_target").maybeSingle();
+  const slug = String(tgt?.value?.function || "wifi-booking-voucher-v25");
+  const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/${slug}`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-vh-key": key },
+    body: JSON.stringify({
+      mode: "gate_reply",
+      text: body,
+      phone,
+      email: contact.email || null,
+      customer_id: contact.spacebring_customer_id || null,
+      source: "whatsapp",
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  return { handled: d?.handled === true, reply: parsed, status: r.status, result: d };
+}
+
+async function wifiFnKey(sb: SB): Promise<string | null> {
+  const env = Deno.env.get("WIFI_FN_KEY");
+  if (env && env.trim()) return env.trim();
+  const { data } = await sb.rpc("wifi_get_secret", { p_name: "wifi_fn_key" });
+  return typeof data === "string" && data.trim() ? data.trim() : null;
 }
 
 export async function processStatus(sb: SB, st: Record<string, any>) {

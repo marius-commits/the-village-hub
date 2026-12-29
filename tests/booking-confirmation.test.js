@@ -1,5 +1,5 @@
 // One "Booking confirmed" email per booking, with the Wi-Fi code in it.
-// Runs the real edge function (supabase/functions/wifi-booking-voucher-next)
+// Runs the real edge function (supabase/functions/wifi-booking-voucher-v25)
 // against an in-memory database and fake Spacebring, Ruijie, WhatsApp and Resend.
 
 const { test, before, beforeEach } = require('node:test');
@@ -17,7 +17,7 @@ const DeskFlow = require('../netlify/functions/_deskday_flow');
 const DeskMail = require('../netlify/functions/_deskday_emails');
 const BoardMail = require('../netlify/functions/_boardroom_emails');
 
-const FN = path.join(__dirname, '../supabase/functions/wifi-booking-voucher-next');
+const FN = path.join(__dirname, '../supabase/functions/wifi-booking-voucher-v25');
 const NOW = '2026-12-10T01:30:00.000Z'; // 03:30 SAST: codes go out at any hour
 let M, handler, db, net;
 
@@ -69,7 +69,14 @@ const client = {
   rpc: async (fn, a) => {
     if (fn === 'wifi_get_secret') return { data: { wifi_fn_key: 'k', resend_api_key: 're', ruijie_appid: 'a', ruijie_secret: 's', ruijie_group_id: 'g', spacebring_client_id: 'i', spacebring_client_secret: 's' }[a.p_name] || null };
     if (fn === 'wa_get_secret') return { data: 'wa' };
-    if (fn === 'wa_hd_norm_phone_za') return { data: a.p ? '+27' + a.p.replace(/\D/g, '').slice(-9) : null };
+    if (fn === 'wa_hd_norm_phone_za') {
+      const p = String(a.p || '').replace(/[\p{Cf}\p{White_Space}\s]/gu, '');
+      const n = p.replace(/\D/g, '');
+      if (/^27[1-9][0-9]{8}$/.test(n)) return { data: '+' + n };
+      if (/^0[1-9][0-9]{8}$/.test(n)) return { data: '+27' + n.slice(1) };
+      if (/^[6-8][0-9]{8}$/.test(n)) return { data: '+27' + n };
+      return { data: null };
+    }
     if (fn === 'wa_hd_wifi_package_for') return { data: { package_name: '1Day', validity_minutes: 1440 } };
     return { data: null };
   },
@@ -124,14 +131,14 @@ function deskRow(n, over) {
   return {
     id: `d${n}`, reference: `HD-2026-010${n}`, status: 'confirmed', mode: 'live', product: 'day', seats: 1, starts_at: '2026-12-10T04:30:00Z', ends_at: '2026-12-10T19:00:00Z',
     billing: 'company', company_name: 'Mokoena Design', first_name: 'Thandi', last_name: 'Mokoena', email: `p${n}@example.co.za`, phone: '0821234567',
-    amount_incl_vat: 287.5, paid_at: '2026-12-10T01:05:00.000Z', spacebring: { booking_id: `bk-${n}`, invoice_id: 'inv-1' }, steps: { confirmed_mail: { via: 'wifi' } }, ...over,
+    amount_incl_vat: 287.5, paid_at: '2026-12-10T01:05:00.000Z', spacebring: { booking_id: `bk-${n}`, invoice_id: 'inv-1' }, steps: { confirmed_mail: { via: 'wifi' } }, gate_codes: 0, ...over,
   };
 }
 
 before(async () => {
   M = await import(pathToFileURL(path.join(FN, '_confirmation_email.js')));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wifi-fn-'));
-  for (const f of ['_confirmation_email.js', '_signature.js']) fs.copyFileSync(path.join(FN, f), path.join(dir, f));
+  for (const f of ['_confirmation_email.js', '_signature.js', '_kisi.js', '_gate_pref.js']) fs.copyFileSync(path.join(FN, f), path.join(dir, f));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   const src = stripTypeScriptTypes(fs.readFileSync(path.join(FN, 'index.ts'), 'utf8'))
     .replace(/import \{ createClient \} from "npm:[^"]+";/, 'const createClient = () => globalThis.__client;');
@@ -211,9 +218,10 @@ test('a booking made in Spacebring gets the same combined email, from what Space
   assert.equal(m.subject, 'Booking confirmed: Village Chamber on Friday 11 December 2026');
   for (const x of ['Time: 09:30 to 10:30', 'Company: Nel Accounting (Pty) Ltd', 'Amount: R402.50 incl. VAT', 'Your code: code1']) assert.ok(m.text.includes(x), x);
   assert.doesNotMatch(m.text, /Payment received|People:|Reference:/);
+  assert.match(m.text, /Reply YES and we'll send you an estate gate pass/);
   assert.equal(net.wa.length, 0); // no number
   assert.equal(db.wa_wifi_vouchers[0].status, 'sent');
-  assert.equal(net.gate.calls.length, 0); // made in Spacebring: no website row, no gate jobs
+  assert.equal(net.gate.calls.length, 0); // first booking asks; no pass until they say yes
 });
 
 test('when the website has already confirmed, only the code is sent and it is not called a confirmation', async () => {
@@ -255,7 +263,7 @@ test('an email queued by the old poller goes out as the combined email; a cancel
 test('a dry run writes and sends nothing', async () => {
   net.bookings = [webBooking(1)]; db.desk_day_bookings = [deskRow(1)];
   const r = await call({ mode: 'sweep', dry_run: true });
-  assert.equal(r.version, 'v24');
+  assert.equal(r.version, 'v26');
   assert.equal(net.mail.length + net.wa.length + net.minted + (db.wa_wifi_vouchers || []).length, 0);
   assert.equal(net.gate.calls.length, 0);
 });
@@ -503,29 +511,30 @@ test('a TEST booking with no test recipient is not sent to the guest', async () 
   assert.equal(db.wa_wifi_vouchers[0].email_error, 'test recipient not configured');
 });
 
-test('no gate section, and the same email as a booking that did not ask, when gate_codes is null or 0', async () => {
+test('no gate section when the website form was answered no', async () => {
   const wifi = { network: 'The Village Hub Guest', code: 'code1', validity: '1 day' };
   const plain = M.confirmationEmail(M.describeBooking(webBooking(1), { kind: 'desk', row: deskRow(1) }), wifi);
-  for (const g of [0, null]) {
-    const row = deskRow(1, { gate_codes: g });
-    const built = M.confirmationEmail(M.describeBooking(webBooking(1), { kind: 'desk', row }), wifi);
-    assert.equal(built.html, plain.html);
-    assert.equal(built.text, plain.text);
-    assert.equal(built.subject, plain.subject);
-    net.bookings = [webBooking(1)];
-    net.mail = []; net.wa = []; net.minted = 0; net.keys = {}; net.gate = { jobs: [], calls: [], failEnqueue: false, failStatus: false };
-    db.wa_wifi_vouchers = [];
-    db.desk_day_bookings = [row];
-    db.wifi_events_log = [];
-    await call({ mode: 'sweep' });
-    assert.equal(net.gate.calls.length, 0);
-    const m = toClients()[0];
-    assert.equal(m.html, plain.html);
-    assert.equal(m.text, plain.text);
-    assert.doesNotMatch(m.html + m.text, /ESTATE GATE|will follow|security gate/i);
-    assert.equal(waCode(), WIFI_ONLY);
-    assert.doesNotMatch(JSON.stringify(net.wa[0]), /Estate gate/);
-  }
+  const row = deskRow(1, { gate_codes: 0 });
+  const built = M.confirmationEmail(M.describeBooking(webBooking(1), { kind: 'desk', row }), wifi);
+  assert.equal(built.html, plain.html);
+  net.bookings = [webBooking(1)];
+  db.desk_day_bookings = [row];
+  await call({ mode: 'sweep' });
+  assert.equal(net.gate.calls.length, 0);
+  const m = toClients()[0];
+  assert.equal(m.html, plain.html);
+  assert.doesNotMatch(m.html + m.text, /ESTATE GATE|will follow|Reply YES/i);
+  assert.equal(waCode(), WIFI_ONLY);
+});
+
+test('a first website booking that never answered the gate question is asked on email and WhatsApp', async () => {
+  net.bookings = [webBooking(1)];
+  db.desk_day_bookings = [deskRow(1, { gate_codes: null })];
+  await call({ mode: 'sweep' });
+  assert.equal(net.gate.calls.length, 0);
+  assert.match(toClients()[0].text, /Reply YES and we'll send you an estate gate pass/);
+  assert.match(waCode(), /Reply YES/);
+  assert.equal(db.wa_wifi_vouchers[0].gate_ask, true);
 });
 
 // ---------- the email ----------
@@ -649,6 +658,67 @@ test('the booking pages no longer say the code waits for the morning', () => {
     assert.match(html, /comes by email and WhatsApp within minutes of paying/);
   }
 });
+test('a first Spacebring booking asks on WhatsApp, and a stored yes on the next booking queues one gate job', async () => {
+  net.bookings = [{
+    id: 'sb-ask', createDate: '2026-12-09T10:00:00Z', startDate: '2026-12-11T07:30:00Z', endDate: '2026-12-11T08:30:00Z', status: 'confirmed',
+    resource: { title: 'Village Chamber', type: 'room' }, paymentCategory: 'free',
+    customer: { id: 'cust-1' }, userOwner: { name: 'Sam', surname: 'Nel', email: 'sam@example.co.za', phoneNumber: '0825550101' },
+  }];
+  await call({ mode: 'sweep' });
+  assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue').length, 0);
+  assert.match(waCode(), /Reply YES/);
+  assert.equal(db.wa_wifi_vouchers[0].gate_ask, true);
+
+  db.member_gate_preferences = [{ id: 'p1', spacebring_customer_id: 'cust-1', phone_e164: '+27825550101', email: 'sam@example.co.za', needs_gate_access: true, updated_at: NOW }];
+  net.bookings = [{
+    id: 'sb-again', createDate: '2026-12-10T10:00:00Z', startDate: '2026-12-12T07:30:00Z', endDate: '2026-12-12T08:30:00Z', status: 'confirmed',
+    resource: { title: 'Village Chamber', type: 'room' }, paymentCategory: 'free',
+    customer: { id: 'cust-1' }, userOwner: { name: 'Sam', surname: 'Nel', email: 'sam@example.co.za', phoneNumber: '0825550101' },
+  }];
+  net.gate.jobs = [readyJob(1, '55555')];
+  await call({ mode: 'sweep' });
+  const enq = net.gate.calls.filter(c => c.body.mode === 'enqueue' && c.body.booking_ref === 'sb-again');
+  assert.equal(enq.length, 1);
+  await call({ mode: 'sweep' });
+  assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue' && c.body.booking_ref === 'sb-again').length, 1);
+});
+
+test('website and Spacebring seeing the same booking do not ask twice or enqueue twice', async () => {
+  net.bookings = [webBooking(1)];
+  db.desk_day_bookings = [deskRow(1, { gate_codes: 1 })];
+  net.gate.jobs = [readyJob(1, '48291')];
+  await call({ type: 'booking.paid', booking: { id: 'bk-1' } });
+  await call({ mode: 'sweep' });
+  await call({ mode: 'sweep' });
+  assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue').length, 1);
+  assert.doesNotMatch(JSON.stringify(net.wa), /Reply YES/);
+  assert.equal((db.member_gate_preferences || []).some(p => p.needs_gate_access === true), true);
+});
+
+test('a yes reply stores the preference and queues a gate job for the upcoming paid booking', async () => {
+  db.wa_wifi_vouchers = [{
+    id: 'v1', booking_ref: 'sb-ask', is_test: false, status: 'sent', payment_state: 'paid',
+    spacebring_customer_id: 'cust-1', contact_phone: '+27825550101', contact_email: 'sam@example.co.za',
+    member_name: 'Sam Nel', booking_start: '2026-12-11T07:30:00Z', booking_end: '2026-12-12T08:30:00Z',
+    email_status: 'sent', gate_ask: true,
+  }];
+  const r = await call({ mode: 'gate_reply', text: 'YES', phone: '0825550101', email: 'sam@example.co.za', customer_id: 'cust-1' });
+  assert.equal(r.handled, true);
+  assert.equal(r.reply, 'yes');
+  assert.equal(db.member_gate_preferences[0].needs_gate_access, true);
+  assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue').length, 1);
+  const again = await call({ mode: 'gate_reply', text: 'yes please', phone: '0825550101' });
+  assert.equal(again.handled, true);
+  assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue').length, 2); // enqueue is idempotent on the gate-code side
+});
+
+test('an ambiguous reply does not store a preference', async () => {
+  const r = await call({ mode: 'gate_reply', text: 'maybe later', phone: '0825550101' });
+  assert.equal(r.handled, false);
+  assert.equal(r.ambiguous, true);
+  assert.equal((db.member_gate_preferences || []).length, 0);
+});
+
 test('no website email promises the code by WhatsApp any more', () => {
   const b = { ...deskRow(1), hold_expires_at: NOW, spacebring: {} };
   const pr = DeskFlow.priceOf(b);
