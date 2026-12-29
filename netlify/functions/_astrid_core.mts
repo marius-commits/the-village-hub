@@ -1444,7 +1444,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     turn = smallTalkTurn(talk.kind, "en");
   } else if (topic) {
     turn = topic.turn;
-  } else if (llm && classified.intent === "faq" && answerForTopic(classified.faq_topic + " " + message, now)) {
+  } else if (llm && !longAsk && classified.intent === "faq" && answerForTopic(classified.faq_topic + " " + message, now)) {
     turn = fb("");
     turn.reply = answerForTopic(classified.faq_topic + " " + message, now);
     turn.model = "topic";
