@@ -37,7 +37,7 @@ A yes also queues gate jobs for that member's upcoming paid bookings.
 
 Deploy in this order:
 
-1. `gate-code` from `supabase/functions/gate-code/` (live v9 source, including the phone-character fix). Behaviour is unchanged unless a new job is queued.
+1. `gate-code` from `supabase/functions/gate-code/` (v3). WhatsApp uses the approved `vh_gate_code` template when it is available. A free-form image or text is sent only inside the 24-hour window, for example just after a YES reply. A Meta accept is not treated as delivered: a later 131047 marks WhatsApp failed and alerts staff. Email stays the fallback.
 2. `wifi-booking-voucher-v26` from `supabase/functions/wifi-booking-voucher-v25/` (v26 code). Keep `wifi-booking-voucher-v25` running as the rollback.
 3. `wa-webhook` from `supabase/functions/wa-webhook/`. Keep `astrid-test.ts` as in this repo: the live pack copy was older than the repo and would turn client drafts off.
 
@@ -82,3 +82,6 @@ Kisi, pricing, review asks, and the approved template `vh_booking_welcome_menu` 
 3. Reply YES on the Hub line: preference stored, one gate job created.
 4. A website booking with gate yes still creates the pass after payment, once.
 5. Staff can set a preference with `staff_set_gate_preference`.
+6. A remembered member's next paid booking holds the confirmation until the pass is ready, then puts the code in `vh_booking_welcome_menu`. It does not send a free-form gate image.
+7. A YES reply after the confirmation has already gone may send the pass free-form, because the member just messaged the Hub line.
+8. If WhatsApp later fails with 131047, `gate_code_jobs.delivery.wa_failed` is true and Christel gets an alert. The email is still the fallback.

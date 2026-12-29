@@ -679,8 +679,33 @@ test('a first Spacebring booking asks on WhatsApp, and a stored yes on the next 
   await call({ mode: 'sweep' });
   const enq = net.gate.calls.filter(c => c.body.mode === 'enqueue' && c.body.booking_ref === 'sb-again');
   assert.equal(enq.length, 1);
+  assert.equal(enq[0].body.hold_for_confirmation, true);
+  assert.equal(net.wa[net.wa.length - 1].template.name, 'vh_booking_welcome_menu');
+  assert.match(net.wa[net.wa.length - 1].template.components[0].parameters[4].text, /Estate gate code: 55555/);
+  assert.equal(net.wa[net.wa.length - 1].type, 'template');
   await call({ mode: 'sweep' });
   assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue' && c.body.booking_ref === 'sb-again').length, 1);
+});
+
+test('a remembered Spacebring booking waits for the gate pass so the welcome template can carry it', async () => {
+  db.member_gate_preferences = [{ id: 'p1', spacebring_customer_id: 'cust-2', phone_e164: '+27825550102', email: 'lee@example.co.za', needs_gate_access: true, updated_at: NOW }];
+  db.wa_wifi_vouchers = [{ booking_ref: 'sb-old', is_test: false, status: 'sent', spacebring_customer_id: 'cust-2', contact_phone: '+27825550102', contact_email: 'lee@example.co.za' }];
+  net.bookings = [{
+    id: 'sb-wait', createDate: '2026-12-10T01:20:00Z', startDate: '2026-12-12T07:30:00Z', endDate: '2026-12-12T08:30:00Z', status: 'confirmed',
+    resource: { title: 'Village Chamber', type: 'room' }, paymentCategory: 'free',
+    customer: { id: 'cust-2' }, userOwner: { name: 'Lee', surname: 'Naidoo', email: 'lee@example.co.za', phoneNumber: '0825550102' },
+  }];
+  net.gate.jobs = [{ person_index: 1, first_name: 'Lee', last_name: 'Naidoo', status: 'running', code: null }];
+  await call({ mode: 'sweep' });
+  assert.equal(toClients().length, 0);
+  assert.equal(net.wa.length, 0);
+  assert.equal(db.wa_wifi_vouchers.find(v => v.booking_ref === 'sb-wait').email_status, 'pending');
+  net.gate.jobs = [readyJob(1, '77777')];
+  await call({ mode: 'sweep' });
+  assert.equal(toClients().length, 1);
+  assert.equal(net.wa.length, 1);
+  assert.equal(net.wa[0].template.name, 'vh_booking_welcome_menu');
+  assert.match(net.wa[0].template.components[0].parameters[4].text, /Estate gate code: 77777/);
 });
 
 test('website and Spacebring seeing the same booking do not ask twice or enqueue twice', async () => {
@@ -707,6 +732,7 @@ test('a yes reply stores the preference and queues a gate job for the upcoming p
   assert.equal(r.reply, 'yes');
   assert.equal(db.member_gate_preferences[0].needs_gate_access, true);
   assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue').length, 1);
+  assert.equal(net.gate.calls.find(c => c.body.mode === 'enqueue').body.hold_for_confirmation, false);
   const again = await call({ mode: 'gate_reply', text: 'yes please', phone: '0825550101' });
   assert.equal(again.handled, true);
   assert.equal(net.gate.calls.filter(c => c.body.mode === 'enqueue').length, 2); // enqueue is idempotent on the gate-code side

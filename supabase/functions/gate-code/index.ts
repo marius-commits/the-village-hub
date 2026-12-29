@@ -27,7 +27,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { VH_SIGNATURE_HTML } from "./_signature.js";
 import { heldForConfirmation } from "./_hold.js";
 
-const VERSION = "gate-code v2";
+const VERSION = "gate-code v3";
 const REVYL = "https://backend.revyl.ai";
 const TZ = "Africa/Johannesburg";
 const HELLO = "hello@villagehub.co.za";
@@ -249,11 +249,35 @@ async function templateInfo(tk: string, name: string) {
   const r = await fetch(`${GRAPH}/${WABA_ID}/message_templates?name=${encodeURIComponent(name)}&fields=id,name,status,language,category,parameter_format,components,rejected_reason`, { headers: { authorization: `Bearer ${tk}` } });
   const d = await r.json().catch(() => ({})); return (d?.data ?? []).filter((t: any) => t.name === name);
 }
+async function sessionOpen(c: any, phone: unknown, now = new Date()) {
+  const dest = waDest(storePhone(phone) ?? phone);
+  if (!dest) return false;
+  const e164 = `+${dest}`;
+  const { data: ct } = await c.from("wa_contacts").select("id,last_inbound_at").eq("phone_e164", e164).maybeSingle();
+  if (ct?.last_inbound_at && (now.getTime() - new Date(ct.last_inbound_at).getTime()) < 24 * 3600000) return true;
+  if (ct?.id) {
+    const { data: conv } = await c.from("wa_conversations").select("window_expires_at,last_inbound_at").eq("contact_id", ct.id).maybeSingle();
+    if (conv?.window_expires_at && new Date(conv.window_expires_at) > now) return true;
+    if (conv?.last_inbound_at && (now.getTime() - new Date(conv.last_inbound_at).getTime()) < 24 * 3600000) return true;
+  }
+  return false;
+}
+
+async function waFailure(c: any, wamid: string | null) {
+  if (!wamid) return null;
+  const { data } = await c.from("wa_message_statuses").select("status,error").eq("wa_message_id", wamid);
+  const failed = (data ?? []).find((r: any) => String(r.status).toLowerCase() === "failed");
+  if (!failed) return null;
+  const err = Array.isArray(failed.error) ? failed.error[0] : failed.error;
+  return { code: String(err?.code ?? "failed"), detail: String(err?.message ?? err?.title ?? "whatsapp delivery failed").slice(0, 180) };
+}
+
 async function sendWa(c: any, job: any, imgUrl: string | null) {
   const tk = await waToken(c); if (!tk) throw new Error("wa token missing");
   const to = waDest(job.phone); if (!to) return { skipped: "no valid mobile number" };
   const caption = `Hi ${clean(job.first_name)}, here is your Nooitgedacht Village gate access code for The Village Hub: *${job.code}*\n\nValid ${windowText(job.start_date, job.days)}. Give the code or show the QR code to security at the main gate.\n\nThe Village Hub`;
   const tpl = (await templateInfo(tk, WA_TEMPLATE)).find((t: any) => t.status === "APPROVED");
+  const open = await sessionOpen(c, job.phone);
   let payload: any;
   if (tpl) {
     const named = String(tpl.parameter_format ?? "").toUpperCase() === "NAMED";
@@ -262,8 +286,11 @@ async function sendWa(c: any, job: any, imgUrl: string | null) {
     if (imgUrl && (tpl.components ?? []).some((x: any) => x.type === "HEADER" && x.format === "IMAGE")) comps.push({ type: "header", parameters: [{ type: "image", image: { link: imgUrl } }] });
     comps.push({ type: "body", parameters: vals.map(([k, v]) => named ? { type: "text", parameter_name: k, text: v } : { type: "text", text: v }) });
     payload = { messaging_product: "whatsapp", to, type: "template", template: { name: WA_TEMPLATE, language: { code: tpl.language ?? "en" }, components: comps } };
+  } else if (!open) {
+    // Free-form image/text only works inside the 24-hour window. Outside it Meta accepts, then fails with 131047.
+    return { skipped: "whatsapp window closed and vh_gate_code is not approved", window_closed: true };
   } else if (imgUrl) {
-    payload = { messaging_product: "whatsapp", to, type: "image", image: { link: imgUrl, caption } };  // only inside the 24h service window
+    payload = { messaging_product: "whatsapp", to, type: "image", image: { link: imgUrl, caption } };
   } else {
     payload = { messaging_product: "whatsapp", to, type: "text", text: { body: caption } };
   }
@@ -272,7 +299,7 @@ async function sendWa(c: any, job: any, imgUrl: string | null) {
   const wamid = d?.messages?.[0]?.id ?? null;
   try { await c.from("wa_message_log").insert({ direction: "out", channel: "whatsapp", category: "gate_code", template_name: tpl ? WA_TEMPLATE : null, body: caption, wa_message_id: wamid, status: wamid ? "accepted" : "failed", counts_toward_cap: false }); } catch (_e) { /* best effort */ }
   if (!wamid) throw new Error(`whatsapp ${d?.error?.code ?? r.status}: ${String(d?.error?.message ?? "send failed").slice(0, 160)}`);
-  return { wamid, via: tpl ? "template" : payload.type };
+  return { wamid, via: tpl ? "template" : payload.type, accepted: true };
 }
 
 // ---------- alerts ----------
@@ -366,6 +393,46 @@ async function startNext(c: any, cfg: any) {
   }
 }
 
+async function alertWaFailed(c: any, cfg: any, job: any, reason: string) {
+  if (job.delivery?.wa_alerted) return;
+  const to = job.is_test ? [cfg.test_email] : (cfg.alert_to ?? ["christel@villagehub.co.za"]);
+  const cc = job.is_test ? [] : (cfg.alert_cc ?? [HELLO]);
+  const html = `<div style="font:400 15px/1.6 Arial,Helvetica,sans-serif;color:#2A2118">${P("Hi Christel,")}${BR}${P("The estate gate pass email went out, but WhatsApp did not deliver the code. Please send the code on WhatsApp by hand if the guest still needs it.")}${BR}${P(`<strong>Name</strong> ${esc(job.first_name)} ${esc(job.last_name)}<br><strong>Mobile</strong> ${esc(job.phone ?? "-")}<br><strong>Booking</strong> ${esc(job.booking_ref)}<br><strong>Code</strong> ${esc(job.code ?? "-")}<br><strong>Why</strong> ${esc(reason.slice(0, 200))}`)}${BR}${VH_SIGNATURE_HTML}</div>`;
+  const text = `Hi Christel,\n\nThe estate gate pass email went out, but WhatsApp did not deliver the code.\n\nName: ${clean(job.first_name)} ${clean(job.last_name)}\nMobile: ${job.phone ?? "-"}\nBooking: ${job.booking_ref}\nCode: ${job.code ?? "-"}\nWhy: ${reason.slice(0, 200)}`;
+  try { await resend(c, { to, cc, subject: `${job.is_test ? "[TEST] " : ""}Gate WhatsApp not delivered: ${clean(job.first_name)} ${clean(job.last_name)}`, html, text }, `vh-gate-wa-${job.id}`); }
+  catch (e) { await log(c, "error", "wa_alert_failed", job.booking_ref, { job: job.id, error: String(e).slice(0, 200) }); }
+}
+
+async function reconcileWa(c: any, cfg: any) {
+  const { data: rows } = await c.from("gate_code_jobs").select("*").eq("status", "ready").not("delivery->>wamid", "is", null).limit(30);
+  const out: any[] = [];
+  for (const job of rows ?? []) {
+    const d: any = { ...(job.delivery ?? {}) };
+    if (!d.wamid || d.wa_failed || d.wa_status === "delivered" || d.wa_status === "read") continue;
+    const fail = await waFailure(c, d.wamid);
+    if (!fail) {
+      const { data: ok } = await c.from("wa_message_statuses").select("status").eq("wa_message_id", d.wamid);
+      const delivered = (ok ?? []).some((r: any) => ["delivered", "read"].includes(String(r.status).toLowerCase()));
+      if (delivered) {
+        d.wa_status = "delivered";
+        await c.from("gate_code_jobs").update({ delivery: d, updated_at: new Date().toISOString() }).eq("id", job.id);
+      }
+      continue;
+    }
+    d.wa_status = "failed";
+    d.wa_failed = true;
+    d.wa_error = `${fail.code}: ${fail.detail}`;
+    delete d.wamid;
+    await c.from("gate_code_jobs").update({ delivery: d, updated_at: new Date().toISOString() }).eq("id", job.id);
+    await log(c, "error", "whatsapp_delivery_failed", job.booking_ref, { job: job.id, code: fail.code, detail: fail.detail });
+    await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_error);
+    d.wa_alerted = true;
+    await c.from("gate_code_jobs").update({ delivery: d, updated_at: new Date().toISOString() }).eq("id", job.id);
+    out.push({ job: job.id, wa_failed: true, code: fail.code });
+  }
+  return out;
+}
+
 async function deliverReady(c: any, cfg: any) {
   const { data: ready } = await c.from("gate_code_jobs").select("*").eq("status", "ready").is("notified_at", null).limit(10);
   const out: any[] = [];
@@ -407,12 +474,30 @@ async function deliverReady(c: any, cfg: any) {
       try {
         const phone = job.is_test ? cfg.test_phone : job.phone;
         const r = await sendWa(c, { ...job, phone }, img);
-        if ((r as any).wamid) { d.wamid = (r as any).wamid; d.wa_via = (r as any).via; d.wa_at = new Date().toISOString(); delete d.wa_error; } else d.wa_skipped = (r as any).skipped;
+        if ((r as any).wamid) {
+          d.wamid = (r as any).wamid; d.wa_via = (r as any).via; d.wa_at = new Date().toISOString(); d.wa_status = "accepted"; delete d.wa_error;
+          const fail = await waFailure(c, d.wamid);
+          if (fail) {
+            d.wa_status = "failed"; d.wa_failed = true; d.wa_error = `${fail.code}: ${fail.detail}`; delete d.wamid;
+            await log(c, "error", "whatsapp_delivery_failed", job.booking_ref, { job: job.id, code: fail.code });
+            await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_error);
+            d.wa_alerted = true;
+          }
+        } else {
+          d.wa_skipped = (r as any).skipped;
+          if ((r as any).window_closed) {
+            d.wa_error = d.wa_skipped;
+            await log(c, "warn", "whatsapp_window_closed", job.booking_ref, { job: job.id });
+            await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_skipped);
+            d.wa_alerted = true;
+          }
+        }
       } catch (e) { d.wa_error = String(e).slice(0, 200); }
     }
-    const done = !!d.email_id || !!d.wamid;
+    const waOk = !!d.wamid && d.wa_status !== "failed";
+    const done = !!d.email_id || waOk;
     await c.from("gate_code_jobs").update({ delivery: d, notified_at: done ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", job.id);
-    out.push({ job: job.id, email: !!d.email_id, whatsapp: !!d.wamid, wa_via: d.wa_via ?? null, wa_error: d.wa_error ?? null, email_error: d.email_error ?? null });
+    out.push({ job: job.id, email: !!d.email_id, whatsapp: waOk, wa_via: d.wa_via ?? null, wa_error: d.wa_error ?? null, email_error: d.email_error ?? null });
   }
   return out;
 }
@@ -473,7 +558,8 @@ Deno.serve(async (req) => {
       const polled = await pollRunning(c, cfg, now);
       const started = await startNext(c, await config(c));
       const delivered = await deliverReady(c, cfg);
-      return j({ ok: true, mode, polled, started, delivered });
+      const wa_reconcile = await reconcileWa(c, await config(c));
+      return j({ ok: true, mode, polled, started, delivered, wa_reconcile });
     }
     if (mode === "status") {
       const { data: all } = await c.from("gate_code_jobs").select("id,person_index,first_name,last_name,status,code,start_date,days,validity,pass_image_path,notified_at,booking_ref,created_at").in("booking_ref", await bookingAliases(c, clean(body.booking_ref))).order("created_at");

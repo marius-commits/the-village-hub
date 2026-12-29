@@ -502,8 +502,8 @@ function bookingFromStored(r: any): Booking {
   };
 }
 
-function paidAgeMs(site: Site, now: Date) {
-  const t = site?.row?.paid_at;
+function paidAgeMs(site: Site, now: Date, fallback?: string | null) {
+  const t = site?.row?.paid_at || fallback;
   if (!t) return Number.POSITIVE_INFINITY;
   const ms = now.getTime() - new Date(t).getTime();
   return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
@@ -511,11 +511,11 @@ function paidAgeMs(site: Site, now: Date) {
 
 type GatePlan = { action: "none" | "wait" | "mark" | "release"; gate?: { jobs?: any[]; follow?: boolean; silent?: boolean } };
 
-function decideGate(jobs: any[], site: Site, now: Date): GatePlan {
+function decideGate(jobs: any[], site: Site, now: Date, paidAt?: string | null): GatePlan {
   const st = (job: any) => String(job?.status ?? "").toLowerCase();
   if (!jobs.length) return { action: "none" };
   if (jobs.every((job) => st(job) === "ready" && clean(job.code))) return { action: "mark", gate: { jobs } };
-  const giveUp = jobs.some((job) => GATE_BAD.has(st(job))) || paidAgeMs(site, now) >= GATE_WAIT_MS;
+  const giveUp = jobs.some((job) => GATE_BAD.has(st(job))) || paidAgeMs(site, now, paidAt) >= GATE_WAIT_MS;
   if (!giveUp) return { action: "wait" };
   // Every pass failed, was cancelled, or needs a hand-made code: Christel is already on it, so do not promise a follow-up.
   if (jobs.every((job) => GATE_BAD.has(st(job)))) return { action: "release", gate: { silent: true } };
@@ -523,10 +523,10 @@ function decideGate(jobs: any[], site: Site, now: Date): GatePlan {
 }
 
 /** What to do with estate gate codes on the combined email. Never throws. */
-async function gatePlan(c: any, b: Booking, site: Site, now: Date): Promise<GatePlan> {
+async function gatePlan(c: any, b: Booking, site: Site, now: Date, paidAt?: string | null): Promise<GatePlan> {
   try {
     const d = await gateCall(c, { mode: "status", booking_ref: b.id });
-    return decideGate(Array.isArray(d?.jobs) ? d.jobs : [], site, now);
+    return decideGate(Array.isArray(d?.jobs) ? d.jobs : [], site, now, paidAt);
   } catch (e) {
     await logEvent(c, "warn", "gate_status_failed", b.id, { error: String(e).slice(0, 300) });
     // Cannot see the jobs: do not hold the confirmation. Ask gate-code to send the code on its own.
@@ -590,20 +590,20 @@ async function sendPendingEmails(c: any, cfg: any, now: Date, dryRun: boolean) {
         // A failed lookup must not invent a gate section or email the guest. No jobs: an ordinary confirmation.
         try {
           const d = await gateCall(c, { mode: "status", booking_ref: b.id });
-          plan = decideGate(Array.isArray(d?.jobs) ? d.jobs : [], gateSite, now);
+          plan = decideGate(Array.isArray(d?.jobs) ? d.jobs : [], gateSite, now, r.minted_at || r.created_at);
         } catch (e) {
           await logEvent(c, "warn", "gate_status_failed", b.id, { error: String(e).slice(0, 300) });
           plan = { action: "none" };
         }
       } else if (asked) {
-        plan = await gatePlan(c, b, site, now);
+        plan = await gatePlan(c, b, site, now, r.minted_at || r.created_at || site?.row?.paid_at);
       }
       if (plan && plan.action !== "none") {
         if (!mail.codeOnly && plan.action === "wait") {
           // Put the claim back. The 5-minute sweep tries again. This is not a failed attempt.
           // The Wi-Fi WhatsApp waits with the email, so the gate code can go in the same template.
           await c.from("wa_wifi_vouchers").update({ email_status: "pending", updated_at: now.toISOString() }).eq("id", r.id).eq("email_status", "sending");
-          await logEvent(c, "info", "gate_wait", r.booking_ref, { age_min: Math.round(paidAgeMs(gateSite, now) / 60000) });
+          await logEvent(c, "info", "gate_wait", r.booking_ref, { age_min: Math.round(paidAgeMs(gateSite, now, r.minted_at || r.created_at) / 60000) });
           res.push({ booking: r.booking_ref, status: "waiting_for_gate" });
           continue;
         }
