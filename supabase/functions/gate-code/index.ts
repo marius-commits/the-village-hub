@@ -21,7 +21,7 @@
 //   {"mode":"mark_notified","booking_ref":"...","via":"confirmation"}
 //   {"mode":"test","start_date":"2026-12-15","days":1}   one pass for the TEST number/email in config, is_test=true
 //   {"mode":"resume"}               clear a pause after a person has checked the MEL account
-//   {"mode":"templates"}            WhatsApp template status for vh_gate_code
+//   {"mode":"templates"}            WhatsApp template status for vh_booking_visitor_pass
 // Never returns or logs a secret.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { VH_SIGNATURE_HTML } from "./_signature.js";
@@ -35,7 +35,8 @@ const PHONE_ID = "1433234323205615";
 const WABA_ID = "967974709349129";
 const GRAPH = "https://graph.facebook.com/v21.0";
 const BUCKET = "gate-passes";
-const WA_TEMPLATE = "vh_gate_code";
+const WA_TEMPLATE = "vh_booking_visitor_pass";
+const LEGACY_WA_TEMPLATE = "vh_gate_code";
 
 const j = (d: unknown, s = 200) => new Response(JSON.stringify(d, null, 2), { status: s, headers: { "content-type": "application/json" } });
 const sb = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -279,16 +280,25 @@ async function sendWa(c: any, job: any, imgUrl: string | null) {
   const tpl = (await templateInfo(tk, WA_TEMPLATE)).find((t: any) => t.status === "APPROVED");
   const open = await sessionOpen(c, job.phone);
   let payload: any;
-  if (tpl) {
-    const named = String(tpl.parameter_format ?? "").toUpperCase() === "NAMED";
-    const vals: [string, string][] = [["first_name", clean(job.first_name)], ["gate_code", String(job.code)], ["valid_text", windowText(job.start_date, job.days)]];
-    const comps: any[] = [];
-    if (imgUrl && (tpl.components ?? []).some((x: any) => x.type === "HEADER" && x.format === "IMAGE")) comps.push({ type: "header", parameters: [{ type: "image", image: { link: imgUrl } }] });
-    comps.push({ type: "body", parameters: vals.map(([k, v]) => named ? { type: "text", parameter_name: k, text: v } : { type: "text", text: v }) });
+  let loggedBody = caption;
+  if (tpl && !imgUrl && !open) {
+    return { skipped: "gate pass image unavailable; WhatsApp not sent", needs_alert: true };
+  } else if (tpl && imgUrl) {
+    if (!(tpl.components ?? []).some((x: any) => x.type === "HEADER" && x.format === "IMAGE")) throw new Error("gate template has no image header");
+    const aliases = await bookingAliases(c, clean(job.booking_ref));
+    const ref = aliases.find((r) => SITE_REF.test(r)) ?? clean(job.booking_ref);
+    const vals = [clean(job.first_name) || "Guest", longDate(job.start_date), ref || "existing booking", windowText(job.start_date, job.days)];
+    const templateBody = (tpl.components ?? []).find((x: any) => x.type === "BODY")?.text;
+    if (typeof templateBody !== "string") throw new Error("gate template body missing");
+    loggedBody = templateBody.replace(/\{\{([1-4])\}\}/g, (_m: string, n: string) => vals[Number(n) - 1]);
+    const comps: any[] = [
+      { type: "header", parameters: [{ type: "image", image: { link: imgUrl } }] },
+      { type: "body", parameters: vals.map((v) => ({ type: "text", text: v })) },
+    ];
     payload = { messaging_product: "whatsapp", to, type: "template", template: { name: WA_TEMPLATE, language: { code: tpl.language ?? "en" }, components: comps } };
   } else if (!open) {
     // Free-form image/text only works inside the 24-hour window. Outside it Meta accepts, then fails with 131047.
-    return { skipped: "whatsapp window closed and vh_gate_code is not approved", window_closed: true };
+    return { skipped: "whatsapp window closed and vh_booking_visitor_pass is not approved", window_closed: true };
   } else if (imgUrl) {
     payload = { messaging_product: "whatsapp", to, type: "image", image: { link: imgUrl, caption } };
   } else {
@@ -297,7 +307,7 @@ async function sendWa(c: any, job: any, imgUrl: string | null) {
   const r = await fetch(`${GRAPH}/${PHONE_ID}/messages`, { method: "POST", headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" }, body: JSON.stringify(payload) });
   const d = await r.json().catch(() => ({}));
   const wamid = d?.messages?.[0]?.id ?? null;
-  try { await c.from("wa_message_log").insert({ direction: "out", channel: "whatsapp", category: "gate_code", template_name: tpl ? WA_TEMPLATE : null, body: caption, wa_message_id: wamid, status: wamid ? "accepted" : "failed", counts_toward_cap: false }); } catch (_e) { /* best effort */ }
+  try { await c.from("wa_message_log").insert({ direction: "out", channel: "whatsapp", category: "gate_code", template_name: tpl ? WA_TEMPLATE : null, body: loggedBody, wa_message_id: wamid, status: wamid ? "accepted" : "failed", counts_toward_cap: false }); } catch (_e) { /* best effort */ }
   if (!wamid) throw new Error(`whatsapp ${d?.error?.code ?? r.status}: ${String(d?.error?.message ?? "send failed").slice(0, 160)}`);
   return { wamid, via: tpl ? "template" : payload.type, accepted: true };
 }
@@ -485,7 +495,7 @@ async function deliverReady(c: any, cfg: any) {
           }
         } else {
           d.wa_skipped = (r as any).skipped;
-          if ((r as any).window_closed) {
+          if ((r as any).window_closed || (r as any).needs_alert) {
             d.wa_error = d.wa_skipped;
             await log(c, "warn", "whatsapp_window_closed", job.booking_ref, { job: job.id });
             await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_skipped);
@@ -591,13 +601,13 @@ Deno.serve(async (req) => {
     if (mode === "resume") { await setConfig(c, { paused: false, pause_reason: null }); return j({ ok: true, mode }); }
     if (mode === "template_submit") {
       const tk = await waToken(c); if (!tk) return j({ ok: false, error: "no token" }, 500);
-      const existing = await templateInfo(tk, WA_TEMPLATE);
+      const existing = await templateInfo(tk, LEGACY_WA_TEMPLATE);
       const rejected = existing.find((t: any) => t.status === "REJECTED");
       if (existing.length && !rejected) return j({ ok: true, already: existing.map((t: any) => ({ language: t.language, status: t.status })) });
       const components = [
         { type: "BODY", text: "Hi {{first_name}}, your visitor pass for your Village Hub booking at Nooitgedacht Village is ready.\n\nPass number: {{gate_code}}\nValid {{valid_text}}.\n\nPlease show this pass number to security at the main gate when you arrive. Your booking email has the pass with its QR code.\n\nThe Village Hub",
           example: { body_text_named_params: [ { param_name: "first_name", example: "Marius" }, { param_name: "gate_code", example: "51434" }, { param_name: "valid_text", example: "from 00:00 on 15 December 2026 until 00:00 on 16 December 2026" } ] } } ];
-      const payload: any = rejected ? { category: "UTILITY", components } : { name: WA_TEMPLATE, language: "en", category: "UTILITY", parameter_format: "NAMED", components };
+      const payload: any = rejected ? { category: "UTILITY", components } : { name: LEGACY_WA_TEMPLATE, language: "en", category: "UTILITY", parameter_format: "NAMED", components };
       const r = await fetch(rejected ? `${GRAPH}/${rejected.id}` : `${GRAPH}/${WABA_ID}/message_templates`, { method: "POST", headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" }, body: JSON.stringify(payload) });
       const d = await r.json().catch(() => ({}));
       return j({ ok: r.ok, id: d?.id ?? null, success: d?.success ?? null, status: d?.status ?? null, error: d?.error?.message ?? null });

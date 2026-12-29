@@ -37,7 +37,7 @@ A yes also queues gate jobs for that member's upcoming paid bookings.
 
 Deploy in this order:
 
-1. `gate-code` from `supabase/functions/gate-code/` (v3). WhatsApp uses the approved `vh_gate_code` template when it is available. A free-form image or text is sent only inside the 24-hour window, for example just after a YES reply. A Meta accept is not treated as delivered: a later 131047 marks WhatsApp failed and alerts staff. Email stays the fallback.
+1. `gate-code` from `supabase/functions/gate-code/` (v3). WhatsApp uses the approved image template `vh_booking_visitor_pass` when it is available (approved 29 Dec 2026). Its text contains only the guest's first name, booking date, booking reference and validity; the gate code appears only in the attached pass image. A free-form image or text is sent only inside the 24-hour window, for example just after a YES reply. A Meta accept is not treated as delivered: a later 131047 marks WhatsApp failed and alerts staff. Email stays the fallback.
 2. `wifi-booking-voucher-v26` from `supabase/functions/wifi-booking-voucher-v25/` (v26 code). Keep `wifi-booking-voucher-v25` running as the rollback.
 3. `wa-webhook` from `supabase/functions/wa-webhook/`. Keep `astrid-test.ts` as in this repo: the live pack copy was older than the repo and would turn client drafts off.
 

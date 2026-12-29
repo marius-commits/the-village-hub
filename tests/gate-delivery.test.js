@@ -1,5 +1,5 @@
 // Gate WhatsApp must not treat a Meta accept as delivered, and must not send
-// a free-form image when the 24-hour window is closed and vh_gate_code is missing.
+// a free-form image when the 24-hour window is closed and vh_booking_visitor_pass is missing.
 const { test, before, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -48,7 +48,7 @@ const res = (d, status = 200) => new Response(JSON.stringify(d), { status });
 async function fakeFetch(url, o = {}) {
   url = String(url);
   net.fetches.push(url);
-  if (url.includes('message_templates')) return res({ data: net.template ? [{ name: 'vh_gate_code', status: 'APPROVED', language: 'en', parameter_format: 'NAMED', components: [] }] : [] });
+  if (url.includes('message_templates')) return res({ data: net.template ? [{ name: 'vh_booking_visitor_pass', status: 'APPROVED', language: 'en', parameter_format: 'POSITIONAL', components: [{ type: 'HEADER', format: 'IMAGE' }, { type: 'BODY', text: "Hello {{1}}, your visitor pass is ready for your existing booking with The Village Hub.\n\nBooking date: {{2}}\nBooking reference: {{3}}\nPass validity: {{4}}\n\nPlease bring the attached pass with you and show it to security at Nooitgedacht Village when you arrive. If you have any questions about your booking, you can reply to this message." }, { type: 'BUTTONS', buttons: [{"type":"URL","text":"Village Hub website","url":"https://villagehub.co.za/"}] }] }] : [] });
   if (url.includes('graph.facebook.com')) {
     net.wa.push(JSON.parse(o.body));
     return res({ messages: [{ id: 'wamid-gate-1' }] });
@@ -76,7 +76,7 @@ before(async () => {
   globalThis.__gateClient = {
     from: table,
     rpc: async (_fn, a) => ({ data: a?.p_name === 'revyl_api_key' ? null : 'token' }),
-    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: null } }), download: async () => ({ data: null }) }) },
+    storage: { from: () => ({ createSignedUrl: async (p) => ({ data: { signedUrl: net?.signedImage && p ? net.signedImage : null } }), download: async () => ({ data: null }) }) },
   };
   globalThis.Deno = { env: { get: (k) => (k === 'WIFI_FN_KEY' || k === 'WA_ACCESS_TOKEN' || k === 'RESEND_API_KEY' ? 'k' : undefined) }, serve: (h) => { handler = h; } };
   globalThis.fetch = fakeFetch;
@@ -131,10 +131,43 @@ test('a 131047 status is not treated as sent, and staff are alerted', async () =
 
 test('an approved gate template is used even when the window is closed', async () => {
   net.template = true;
-  db.gate_code_jobs = [readyJob()];
+  net.signedImage = 'https://example.test/actual-pass.png';
+  db.gate_code_jobs = [readyJob({ pass_image_path: 'MANUAL-1/pass.png', booking_ref: '11111111-2222-3333-4444-555555555555' })];
+  db.desk_day_bookings = [{ reference: 'HD-2026-0040', spacebring: { booking_id: '11111111-2222-3333-4444-555555555555' } }];
   db.wa_contacts = [];
   await tick();
   assert.equal(net.wa.length, 1);
   assert.equal(net.wa[0].type, 'template');
-  assert.equal(net.wa[0].template.name, 'vh_gate_code');
+  assert.equal(net.wa[0].template.name, 'vh_booking_visitor_pass');
+  assert.deepEqual(net.wa[0].template.components, [
+    { type: 'header', parameters: [{ type: 'image', image: { link: 'https://example.test/actual-pass.png' } }] },
+    { type: 'body', parameters: [
+      { type: 'text', text: 'Ottavio' },
+      { type: 'text', text: '29 December 2026' },
+      { type: 'text', text: 'HD-2026-0040' },
+      { type: 'text', text: 'from 00:00 on 29 December 2026 until 00:00 on 30 December 2026' },
+    ] },
+  ]);
+  assert.equal(JSON.stringify(net.wa[0]).includes('48291'), false);
+  assert.equal(db.wa_message_log[0].body.includes('48291'), false);
+  assert.equal(db.wa_message_log[0].template_name, 'vh_booking_visitor_pass');
+});
+
+test('an approved image template without a pass image alerts staff outside the window', async () => {
+  net.template = true;
+  db.gate_code_jobs = [readyJob()];
+  db.wa_contacts = [];
+  await tick();
+  assert.equal(net.wa.length, 0);
+  assert.equal(net.mail.length, 2);
+  assert.match(db.gate_code_jobs[0].delivery.wa_error, /image unavailable/);
+});
+
+test('without a pass image, an open window still allows the free-form message', async () => {
+  net.template = true;
+  db.gate_code_jobs = [readyJob()];
+  db.wa_contacts = [{ id: 'c1', phone_e164: '+393923625681', last_inbound_at: new Date().toISOString() }];
+  await tick();
+  assert.equal(net.wa.length, 1);
+  assert.equal(net.wa[0].type, 'text');
 });
