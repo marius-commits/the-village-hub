@@ -28,6 +28,7 @@ function io(o = {}) {
     provision: async (b) => { b.status = 'held'; b.spacebring = { invoice_title: 'INV-1' }; return { state: 'held' }; },
     send: async (a) => { if (o.gateFails && a.to === Gate.GATE_EMAILS) return { error: 'down' }; sent.push(a); return { id: 'm' }; },
     insertLead: async () => {}, findLead: async () => null, updateLead: async () => {},
+    prefStore: { prefs: [], selectPref: async function () { return this.prefs; }, savePref: async function (p) { this.prefs.push({ ...p, needs_gate_access: p.needs, phone_e164: p.phone, email: p.email, spacebring_customer_id: p.customerId }); return p; } },
     staffEmails: ['hello@villagehub.co.za', 'schalk@villagehub.co.za'], notifyEmail: 'hello@villagehub.co.za', villageTableEmails: [],
   };
 }

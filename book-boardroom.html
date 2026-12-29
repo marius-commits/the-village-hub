@@ -515,7 +515,21 @@
   // Access codes for the estate security gate. Must match netlify/functions/_gate.js.
   var MAX_GATE = 60;
   function gate(){ var el = form.querySelector('input[name="gate"]:checked'); return el ? el.value : null; }
-  function gateCodes(){ if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
+  function gateCodes(){ if(gate() === null) return null; if(gate() !== 'yes') return 0; var v = $('#gate_codes').value.trim(), n = Number(v); return v && Number.isInteger(n) && n >= 1 && n <= MAX_GATE ? n : null; }
+  async function prefillGate(){
+    var email = $('#email').value.trim(), phone = $('#phone').value.trim();
+    if(!email || !phone) return;
+    try{
+      var res = await fetch('/.netlify/functions/gate-preference?email=' + encodeURIComponent(email) + '&phone=' + encodeURIComponent(phone));
+      var data = await res.json();
+      if(!data || !data.known) return;
+      var want = data.needs_gate_access ? 'yes' : 'no';
+      var el = form.querySelector('input[name="gate"][value="' + want + '"]');
+      if(el){ el.checked = true; $('#gateCount').hidden = want !== 'yes'; if(want === 'yes' && !$('#gate_codes').value) $('#gate_codes').value = '1'; }
+    }catch(e){}
+  }
+  $('#email').addEventListener('blur', prefillGate);
+  $('#phone').addEventListener('blur', prefillGate);
   function gateText(){ var n = gateCodes(); return n ? ' You asked for ' + n + ' security gate access ' + (n === 1 ? 'code' : 'codes') + '. Your gate access ' + (n === 1 ? 'code comes' : 'codes come') + ' with your booking confirmation by email and WhatsApp.' : ''; }
   $$('input[name="gate"]').forEach(function(r){ r.addEventListener('change', function(){ $('#err-gate').style.display = 'none'; $('#gateCount').hidden = gate() !== 'yes'; }); });
   $('#gate_codes').addEventListener('input', function(){ clearErr($('#gate_codes')); });

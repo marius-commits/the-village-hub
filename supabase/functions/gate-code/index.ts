@@ -27,7 +27,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { VH_SIGNATURE_HTML } from "./_signature.js";
 import { heldForConfirmation } from "./_hold.js";
 
-const VERSION = "gate-code v1";
+const VERSION = "gate-code v3";
 const REVYL = "https://backend.revyl.ai";
 const TZ = "Africa/Johannesburg";
 const HELLO = "hello@villagehub.co.za";
@@ -82,12 +82,67 @@ function windowText(start: string, days: number) {
   const end = addDays(start, days);
   return `from 00:00 on ${longDate(start)} until 00:00 on ${longDate(end)}`;
 }
+function cleanPhone(p: unknown): string {
+  return String(p ?? "").replace(/[\p{Cf}\p{White_Space}\s]/gu, "");
+}
 function localPhone(p: unknown): string | null {
-  let d = String(p ?? "").replace(/[^\d+]/g, "");
+  let d = cleanPhone(p).replace(/[^\d+]/g, "");
   if (d.startsWith("+27")) d = "0" + d.slice(3); else if (d.startsWith("27") && d.length === 11) d = "0" + d.slice(2);
   return /^0\d{9}$/.test(d) ? d : null;
 }
 const waNumber = (local: string) => "27" + local.slice(1);
+// v2 (16 Dec 2026): valid international E.164 numbers, the same rule as the Wi-Fi WhatsApp
+// (wa_hd_norm_phone_za, else /^\+\d{10,15}$/ on the number without spaces).
+function intlPhone(p: unknown): string | null {
+  const d = cleanPhone(p);
+  return /^\+[1-9]\d{9,14}$/.test(d) ? d : null;
+}
+/** Stored form: SA local 0XXXXXXXXX (as before), else international E.164, else null (invalid). */
+function storePhone(p: unknown): string | null {
+  return localPhone(p) ?? intlPhone(p);
+}
+/** WhatsApp destination digits (no +), or null when the stored number is not usable. */
+function waDest(p: unknown): string | null {
+  const local = localPhone(p);
+  if (local) return waNumber(local);
+  const i = intlPhone(p);
+  return i ? i.slice(1) : null;
+}
+
+// ---------- booking references ----------
+// v2 (16 Dec 2026): a manual gate job may be filed under the website reference (HD-2026-0040, BR-2026-0016)
+// while the automatic job is filed under the Spacebring booking ID. Both mean the same booking.
+const SITE_REF = /^(HD|BR)-\d{4}-\d{4,}(-[A-Z0-9]+)?$/;
+const UUID_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function bookingAliases(c: any, ref: string): Promise<string[]> {
+  const out = new Set<string>([ref]);
+  try {
+    for (const table of ["desk_day_bookings", "boardroom_bookings"]) {
+      if (SITE_REF.test(ref)) {
+        const { data } = await c.from(table).select("reference,spacebring").eq("reference", ref);
+        for (const r of data ?? []) { const id = clean(r?.spacebring?.booking_id); if (id) out.add(id); }
+      } else if (UUID_REF.test(ref)) {
+        const { data } = await c.from(table).select("reference,spacebring").eq("spacebring->>booking_id", ref);
+        for (const r of data ?? []) { const x = clean(r?.reference); if (x) out.add(x); }
+      }
+    }
+  } catch (_e) { /* alias lookup is best effort */ }
+  return [...out];
+}
+const ACTIVE = ["queued", "running", "ready"];
+/** Jobs (any status) under any alias of ref, newest first. */
+async function jobsForAliases(c: any, refs: string[]) {
+  const { data, error } = await c.from("gate_code_jobs").select("*").in("booking_ref", refs).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+/** Other aliases of job.booking_ref that already hold an active job for the same person. */
+async function activeTwin(c: any, job: any) {
+  const refs = (await bookingAliases(c, String(job.booking_ref))).filter((r) => r !== job.booking_ref);
+  if (!refs.length) return null;
+  const { data } = await c.from("gate_code_jobs").select("id,booking_ref,status,person_index").in("booking_ref", refs).eq("person_index", job.person_index).in("status", ACTIVE).limit(1);
+  return (data ?? [])[0] ?? null;
+}
 
 // ---------- Revyl ----------
 async function revyl(c: any, path: string, init: RequestInit = {}) {
@@ -104,7 +159,7 @@ async function startRun(c: any, cfg: any, job: any) {
     test_id: cfg.revyl_test_id, source: "api", retries: 1,
     variable_overrides: {
       "mel-email": cfg.mel_email, "first-name": clean(job.first_name), "last-name": clean(job.last_name),
-      "phone": job.phone ?? cfg.test_phone, "start-date": longDate(job.start_date), "validity": job.validity,
+      "phone": localPhone(job.phone) ?? cfg.test_phone, "start-date": longDate(job.start_date), "validity": job.validity,
     },
     run_config: { fail_fast: true },
   };
@@ -194,12 +249,35 @@ async function templateInfo(tk: string, name: string) {
   const r = await fetch(`${GRAPH}/${WABA_ID}/message_templates?name=${encodeURIComponent(name)}&fields=id,name,status,language,category,parameter_format,components,rejected_reason`, { headers: { authorization: `Bearer ${tk}` } });
   const d = await r.json().catch(() => ({})); return (d?.data ?? []).filter((t: any) => t.name === name);
 }
+async function sessionOpen(c: any, phone: unknown, now = new Date()) {
+  const dest = waDest(storePhone(phone) ?? phone);
+  if (!dest) return false;
+  const e164 = `+${dest}`;
+  const { data: ct } = await c.from("wa_contacts").select("id,last_inbound_at").eq("phone_e164", e164).maybeSingle();
+  if (ct?.last_inbound_at && (now.getTime() - new Date(ct.last_inbound_at).getTime()) < 24 * 3600000) return true;
+  if (ct?.id) {
+    const { data: conv } = await c.from("wa_conversations").select("window_expires_at,last_inbound_at").eq("contact_id", ct.id).maybeSingle();
+    if (conv?.window_expires_at && new Date(conv.window_expires_at) > now) return true;
+    if (conv?.last_inbound_at && (now.getTime() - new Date(conv.last_inbound_at).getTime()) < 24 * 3600000) return true;
+  }
+  return false;
+}
+
+async function waFailure(c: any, wamid: string | null) {
+  if (!wamid) return null;
+  const { data } = await c.from("wa_message_statuses").select("status,error").eq("wa_message_id", wamid);
+  const failed = (data ?? []).find((r: any) => String(r.status).toLowerCase() === "failed");
+  if (!failed) return null;
+  const err = Array.isArray(failed.error) ? failed.error[0] : failed.error;
+  return { code: String(err?.code ?? "failed"), detail: String(err?.message ?? err?.title ?? "whatsapp delivery failed").slice(0, 180) };
+}
+
 async function sendWa(c: any, job: any, imgUrl: string | null) {
   const tk = await waToken(c); if (!tk) throw new Error("wa token missing");
-  const local = localPhone(job.phone); if (!local) return { skipped: "no valid mobile number" };
-  const to = waNumber(local);
+  const to = waDest(job.phone); if (!to) return { skipped: "no valid mobile number" };
   const caption = `Hi ${clean(job.first_name)}, here is your Nooitgedacht Village gate access code for The Village Hub: *${job.code}*\n\nValid ${windowText(job.start_date, job.days)}. Give the code or show the QR code to security at the main gate.\n\nThe Village Hub`;
   const tpl = (await templateInfo(tk, WA_TEMPLATE)).find((t: any) => t.status === "APPROVED");
+  const open = await sessionOpen(c, job.phone);
   let payload: any;
   if (tpl) {
     const named = String(tpl.parameter_format ?? "").toUpperCase() === "NAMED";
@@ -208,8 +286,11 @@ async function sendWa(c: any, job: any, imgUrl: string | null) {
     if (imgUrl && (tpl.components ?? []).some((x: any) => x.type === "HEADER" && x.format === "IMAGE")) comps.push({ type: "header", parameters: [{ type: "image", image: { link: imgUrl } }] });
     comps.push({ type: "body", parameters: vals.map(([k, v]) => named ? { type: "text", parameter_name: k, text: v } : { type: "text", text: v }) });
     payload = { messaging_product: "whatsapp", to, type: "template", template: { name: WA_TEMPLATE, language: { code: tpl.language ?? "en" }, components: comps } };
+  } else if (!open) {
+    // Free-form image/text only works inside the 24-hour window. Outside it Meta accepts, then fails with 131047.
+    return { skipped: "whatsapp window closed and vh_gate_code is not approved", window_closed: true };
   } else if (imgUrl) {
-    payload = { messaging_product: "whatsapp", to, type: "image", image: { link: imgUrl, caption } };  // only inside the 24h service window
+    payload = { messaging_product: "whatsapp", to, type: "image", image: { link: imgUrl, caption } };
   } else {
     payload = { messaging_product: "whatsapp", to, type: "text", text: { body: caption } };
   }
@@ -218,7 +299,7 @@ async function sendWa(c: any, job: any, imgUrl: string | null) {
   const wamid = d?.messages?.[0]?.id ?? null;
   try { await c.from("wa_message_log").insert({ direction: "out", channel: "whatsapp", category: "gate_code", template_name: tpl ? WA_TEMPLATE : null, body: caption, wa_message_id: wamid, status: wamid ? "accepted" : "failed", counts_toward_cap: false }); } catch (_e) { /* best effort */ }
   if (!wamid) throw new Error(`whatsapp ${d?.error?.code ?? r.status}: ${String(d?.error?.message ?? "send failed").slice(0, 160)}`);
-  return { wamid, via: tpl ? "template" : payload.type };
+  return { wamid, via: tpl ? "template" : payload.type, accepted: true };
 }
 
 // ---------- alerts ----------
@@ -285,6 +366,16 @@ async function startNext(c: any, cfg: any) {
   if (cfg.paused === true) return { started: null, note: `paused: ${cfg.pause_reason ?? ""}` };
   const { count } = await c.from("gate_code_jobs").select("id", { count: "exact", head: true }).eq("status", "running");
   if ((count ?? 0) > 0) return { started: null, note: "a run is in progress" };
+  // v2: a queued job whose booking (under its other reference) already has a pass or a job in progress is
+  // cancelled instead of run, so one booking never gets a second pass.
+  for (let guard = 0; guard < 10; guard++) {
+    const { data: cand } = await c.from("gate_code_jobs").select("*").eq("status", "queued").order("created_at").limit(1).maybeSingle();
+    if (!cand) break;
+    const twin = await activeTwin(c, cand);
+    if (!twin) break;
+    await c.from("gate_code_jobs").update({ status: "cancelled", error: `duplicate: booking already has gate job ${twin.id} (${twin.status}) under ${twin.booking_ref}`, finished_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", cand.id).eq("status", "queued");
+    await log(c, "warn", "duplicate_cancelled", cand.booking_ref, { job: cand.id, twin: twin.id, twin_ref: twin.booking_ref, twin_status: twin.status });
+  }
   const { data: next } = await c.from("gate_code_jobs").select("*").eq("status", "queued").order("created_at").limit(1).maybeSingle();
   if (!next) return { started: null };
   // claim
@@ -302,10 +393,61 @@ async function startNext(c: any, cfg: any) {
   }
 }
 
+async function alertWaFailed(c: any, cfg: any, job: any, reason: string) {
+  if (job.delivery?.wa_alerted) return;
+  const to = job.is_test ? [cfg.test_email] : (cfg.alert_to ?? ["christel@villagehub.co.za"]);
+  const cc = job.is_test ? [] : (cfg.alert_cc ?? [HELLO]);
+  const html = `<div style="font:400 15px/1.6 Arial,Helvetica,sans-serif;color:#2A2118">${P("Hi Christel,")}${BR}${P("The estate gate pass email went out, but WhatsApp did not deliver the code. Please send the code on WhatsApp by hand if the guest still needs it.")}${BR}${P(`<strong>Name</strong> ${esc(job.first_name)} ${esc(job.last_name)}<br><strong>Mobile</strong> ${esc(job.phone ?? "-")}<br><strong>Booking</strong> ${esc(job.booking_ref)}<br><strong>Code</strong> ${esc(job.code ?? "-")}<br><strong>Why</strong> ${esc(reason.slice(0, 200))}`)}${BR}${VH_SIGNATURE_HTML}</div>`;
+  const text = `Hi Christel,\n\nThe estate gate pass email went out, but WhatsApp did not deliver the code.\n\nName: ${clean(job.first_name)} ${clean(job.last_name)}\nMobile: ${job.phone ?? "-"}\nBooking: ${job.booking_ref}\nCode: ${job.code ?? "-"}\nWhy: ${reason.slice(0, 200)}`;
+  try { await resend(c, { to, cc, subject: `${job.is_test ? "[TEST] " : ""}Gate WhatsApp not delivered: ${clean(job.first_name)} ${clean(job.last_name)}`, html, text }, `vh-gate-wa-${job.id}`); }
+  catch (e) { await log(c, "error", "wa_alert_failed", job.booking_ref, { job: job.id, error: String(e).slice(0, 200) }); }
+}
+
+async function reconcileWa(c: any, cfg: any) {
+  const { data: rows } = await c.from("gate_code_jobs").select("*").eq("status", "ready").not("delivery->>wamid", "is", null).limit(30);
+  const out: any[] = [];
+  for (const job of rows ?? []) {
+    const d: any = { ...(job.delivery ?? {}) };
+    if (!d.wamid || d.wa_failed || d.wa_status === "delivered" || d.wa_status === "read") continue;
+    const fail = await waFailure(c, d.wamid);
+    if (!fail) {
+      const { data: ok } = await c.from("wa_message_statuses").select("status").eq("wa_message_id", d.wamid);
+      const delivered = (ok ?? []).some((r: any) => ["delivered", "read"].includes(String(r.status).toLowerCase()));
+      if (delivered) {
+        d.wa_status = "delivered";
+        await c.from("gate_code_jobs").update({ delivery: d, updated_at: new Date().toISOString() }).eq("id", job.id);
+      }
+      continue;
+    }
+    d.wa_status = "failed";
+    d.wa_failed = true;
+    d.wa_error = `${fail.code}: ${fail.detail}`;
+    delete d.wamid;
+    await c.from("gate_code_jobs").update({ delivery: d, updated_at: new Date().toISOString() }).eq("id", job.id);
+    await log(c, "error", "whatsapp_delivery_failed", job.booking_ref, { job: job.id, code: fail.code, detail: fail.detail });
+    await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_error);
+    d.wa_alerted = true;
+    await c.from("gate_code_jobs").update({ delivery: d, updated_at: new Date().toISOString() }).eq("id", job.id);
+    out.push({ job: job.id, wa_failed: true, code: fail.code });
+  }
+  return out;
+}
+
 async function deliverReady(c: any, cfg: any) {
   const { data: ready } = await c.from("gate_code_jobs").select("*").eq("status", "ready").is("notified_at", null).limit(10);
   const out: any[] = [];
   for (const job of ready ?? []) {
+    // v2: the same booking already got (or is getting) its pass under its other reference: send nothing.
+    const twin = job.notified_at ? null : await activeTwin(c, job);
+    if (twin && twin.status === "ready") {
+      const { data: tw } = await c.from("gate_code_jobs").select("notified_at,delivery").eq("id", twin.id).maybeSingle();
+      if (tw?.notified_at || tw?.delivery?.email_id || tw?.delivery?.wamid || tw?.delivery?.via) {
+        await c.from("gate_code_jobs").update({ delivery: { ...(job.delivery ?? {}), duplicate_of: twin.id }, notified_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", job.id);
+        await log(c, "warn", "duplicate_not_sent", job.booking_ref, { job: job.id, twin: twin.id, twin_ref: twin.booking_ref });
+        out.push({ job: job.id, duplicate: true, email: false, whatsapp: false });
+        continue;
+      }
+    }
     // Held for the booking confirmation: send nothing. The confirmation's email and WhatsApp
     // carry the code. After a release, or 30 minutes, this function may send it itself.
     if (heldForConfirmation(job)) {
@@ -332,12 +474,30 @@ async function deliverReady(c: any, cfg: any) {
       try {
         const phone = job.is_test ? cfg.test_phone : job.phone;
         const r = await sendWa(c, { ...job, phone }, img);
-        if ((r as any).wamid) { d.wamid = (r as any).wamid; d.wa_via = (r as any).via; d.wa_at = new Date().toISOString(); delete d.wa_error; } else d.wa_skipped = (r as any).skipped;
+        if ((r as any).wamid) {
+          d.wamid = (r as any).wamid; d.wa_via = (r as any).via; d.wa_at = new Date().toISOString(); d.wa_status = "accepted"; delete d.wa_error;
+          const fail = await waFailure(c, d.wamid);
+          if (fail) {
+            d.wa_status = "failed"; d.wa_failed = true; d.wa_error = `${fail.code}: ${fail.detail}`; delete d.wamid;
+            await log(c, "error", "whatsapp_delivery_failed", job.booking_ref, { job: job.id, code: fail.code });
+            await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_error);
+            d.wa_alerted = true;
+          }
+        } else {
+          d.wa_skipped = (r as any).skipped;
+          if ((r as any).window_closed) {
+            d.wa_error = d.wa_skipped;
+            await log(c, "warn", "whatsapp_window_closed", job.booking_ref, { job: job.id });
+            await alertWaFailed(c, cfg, { ...job, delivery: d }, d.wa_skipped);
+            d.wa_alerted = true;
+          }
+        }
       } catch (e) { d.wa_error = String(e).slice(0, 200); }
     }
-    const done = !!d.email_id || !!d.wamid;
+    const waOk = !!d.wamid && d.wa_status !== "failed";
+    const done = !!d.email_id || waOk;
     await c.from("gate_code_jobs").update({ delivery: d, notified_at: done ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", job.id);
-    out.push({ job: job.id, email: !!d.email_id, whatsapp: !!d.wamid, wa_via: d.wa_via ?? null, wa_error: d.wa_error ?? null, email_error: d.email_error ?? null });
+    out.push({ job: job.id, email: !!d.email_id, whatsapp: waOk, wa_via: d.wa_via ?? null, wa_error: d.wa_error ?? null, email_error: d.email_error ?? null });
   }
   return out;
 }
@@ -352,13 +512,28 @@ async function enqueue(c: any, cfg: any, body: any) {
   const rows = people.map((p: any, i: number) => ({
     booking_ref: ref, source: clean(body.source) || "manual", person_index: i + 1,
     first_name: clean(p.first_name) || "Guest", last_name: clean(p.last_name) || `Village Hub ${i + 1}`,
-    phone: localPhone(p.phone), email: clean(p.email) || null, start_date: start, days, validity: validityFor(days),
+    phone: storePhone(p.phone), email: clean(p.email) || null, start_date: start, days, validity: validityFor(days),
     is_test: body.is_test === true, delivery: body.hold_for_confirmation === true ? { hold_for_confirmation: true } : {},
   }));
-  const { data, error } = await c.from("gate_code_jobs").upsert(rows, { onConflict: "booking_ref,person_index", ignoreDuplicates: true }).select("id,person_index,status");
-  if (error) throw new Error(error.message);
-  await log(c, "info", "enqueued", ref, { count: rows.length, days, long_booking: dayDiff(start, end) + 1 > 5 });
-  return { enqueued: data ?? [], days, note: dayDiff(start, end) + 1 > 5 ? "booking longer than 5 days: pass covers the first 5 days only" : null };
+  // v2: same booking under its other reference already has a pass or a job queued/running -> no second job.
+  const aliases = await bookingAliases(c, ref);
+  const others = aliases.filter((r) => r !== ref);
+  let existing: any[] = [];
+  if (others.length) {
+    const { data: ex } = await c.from("gate_code_jobs").select("id,booking_ref,person_index,status").in("booking_ref", others).in("status", ACTIVE);
+    existing = ex ?? [];
+  }
+  const dupes = rows.filter((r: any) => existing.some((e) => Number(e.person_index) === r.person_index));
+  const fresh = rows.filter((r: any) => !dupes.includes(r));
+  let data: any[] = [];
+  if (fresh.length) {
+    const res = await c.from("gate_code_jobs").upsert(fresh, { onConflict: "booking_ref,person_index", ignoreDuplicates: true }).select("id,person_index,status");
+    if (res.error) throw new Error(res.error.message);
+    data = res.data ?? [];
+  }
+  if (dupes.length) await log(c, "warn", "duplicate_skipped", ref, { aliases, skipped: dupes.map((d: any) => d.person_index), existing: existing.map((e) => ({ id: e.id, ref: e.booking_ref, status: e.status })) });
+  await log(c, "info", "enqueued", ref, { count: fresh.length, days, long_booking: dayDiff(start, end) + 1 > 5 });
+  return { enqueued: data, duplicates_skipped: dupes.map((d: any) => ({ person_index: d.person_index, existing: existing.filter((e) => Number(e.person_index) === d.person_index).map((e) => ({ booking_ref: e.booking_ref, status: e.status })) })), aliases, days, note: dayDiff(start, end) + 1 > 5 ? "booking longer than 5 days: pass covers the first 5 days only" : null };
 }
 
 Deno.serve(async (req) => {
@@ -383,21 +558,35 @@ Deno.serve(async (req) => {
       const polled = await pollRunning(c, cfg, now);
       const started = await startNext(c, await config(c));
       const delivered = await deliverReady(c, cfg);
-      return j({ ok: true, mode, polled, started, delivered });
+      const wa_reconcile = await reconcileWa(c, await config(c));
+      return j({ ok: true, mode, polled, started, delivered, wa_reconcile });
     }
     if (mode === "status") {
-      const { data } = await c.from("gate_code_jobs").select("id,person_index,first_name,last_name,status,code,start_date,days,validity,pass_image_path,notified_at").eq("booking_ref", clean(body.booking_ref)).order("person_index");
+      const { data: all } = await c.from("gate_code_jobs").select("id,person_index,first_name,last_name,status,code,start_date,days,validity,pass_image_path,notified_at,booking_ref,created_at").in("booking_ref", await bookingAliases(c, clean(body.booking_ref))).order("created_at");
+      // v2: one job per person across both references; prefer a ready pass, then one in progress, then the rest.
+      const rank = (x: any) => x.status === "ready" ? 3 : (x.status === "running" || x.status === "queued") ? 2 : 1;
+      const best = new Map<number, any>();
+      for (const x of all ?? []) { const k = Number(x.person_index); const cur = best.get(k); if (!cur || rank(x) > rank(cur)) best.set(k, x); }
+      const data = [...best.values()].sort((a, b) => Number(a.person_index) - Number(b.person_index));
       const jobs = [];
       for (const r of data ?? []) jobs.push({ ...r, pass_url: r.status === "ready" ? await signed(c, r.pass_image_path) : null, window: windowText(r.start_date, r.days) });
       return j({ ok: true, jobs });
     }
     if (mode === "release" || mode === "mark_notified") {
-      const { data } = await c.from("gate_code_jobs").select("id,delivery").eq("booking_ref", clean(body.booking_ref));
+      const { data } = await c.from("gate_code_jobs").select("id,delivery").in("booking_ref", await bookingAliases(c, clean(body.booking_ref)));
       for (const r of data ?? []) {
         if (mode === "release") await c.from("gate_code_jobs").update({ delivery: { ...(r.delivery ?? {}), released: true } }).eq("id", r.id);
         else await c.from("gate_code_jobs").update({ delivery: { ...(r.delivery ?? {}), via: body.via ?? "confirmation" }, notified_at: new Date().toISOString() }).eq("id", r.id).eq("status", "ready");
       }
       return j({ ok: true, mode, rows: (data ?? []).length });
+    }
+    if (mode === "check") {
+      // v2 dry run: resolves aliases, shows which jobs exist, and says whether a WhatsApp number is usable. No writes, no sends.
+      const ref = clean(body.booking_ref);
+      const aliases = ref ? await bookingAliases(c, ref) : [];
+      const jobs = ref ? (await jobsForAliases(c, aliases)).map((x: any) => ({ id: x.id, booking_ref: x.booking_ref, person_index: x.person_index, status: x.status, notified: !!x.notified_at })) : [];
+      const phones = (Array.isArray(body.phones) ? body.phones : []).map((p: unknown, i: number) => ({ i, stored_kind: localPhone(p) ? "sa_local" : intlPhone(p) ? "international" : "invalid", wa_ok: !!waDest(storePhone(p)) }));
+      return j({ ok: true, mode, version: VERSION, aliases, jobs, phones });
     }
     if (mode === "resume") { await setConfig(c, { paused: false, pause_reason: null }); return j({ ok: true, mode }); }
     if (mode === "template_submit") {

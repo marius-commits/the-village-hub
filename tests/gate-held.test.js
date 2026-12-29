@@ -18,6 +18,7 @@ function table(name) {
     select() { return q; }, order() { return q; }, limit() { return q; },
     eq(c, v) { f.push((r) => pluck(r, c) === v); return q; },
     is(c, v) { f.push((r) => (pluck(r, c) ?? null) === v); return q; },
+    not(c, _o, v) { f.push((r) => (pluck(r, c) ?? null) !== v); return q; },
     maybeSingle() { one = true; return q; },
     then(ok, bad) { return Promise.resolve().then(exec).then(ok, bad); },
   };

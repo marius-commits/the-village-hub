@@ -126,7 +126,7 @@ function staffMails() {
 }
 
 test('website signature HTML matches the booking-confirmed signature', () => {
-  const booking = signatureFrom('supabase/functions/wifi-booking-voucher-next/_signature.js');
+  const booking = signatureFrom('supabase/functions/wifi-booking-voucher-v25/_signature.js');
   const gate = signatureFrom('supabase/functions/gate-code/_signature.js');
   assert.equal(VH_SIGNATURE_HTML, booking);
   assert.equal(VH_SIGNATURE_HTML, gate);
