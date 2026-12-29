@@ -96,7 +96,7 @@ function thirdParty(text) {
   const aboutOthers = /\b(?:everyone|everybody|almal|alle|al die|other people|other (?:firms|companies|clients|guests|members)|ander|clients?|kli[eë]nte|customers?|anyone else|iemand anders|their|hulle|who booked|wie het)\b/.test(t)
     || /\bwho\b.{0,24}\b(?:booked|books|booking|bespreek)\b/.test(t);
   const personal = /\b(?:e-?mails?|e-?pos\w*|phones?|phone numbers?|selfoon\w*|contacts?|kontakte?|contact (?:numbers?|details?)|kontak(?:besonderhede)?|credentials?|door codes?|deurkodes?)\b/.test(t)
-    || (/\b(?:nommers?|numbers?)\b/.test(t) && aboutOthers);
+    || (/\b(?:nommers?|numbers?)\b(?!\s+(?:of|van)\b)/.test(t) && aboutOthers);
   const request = /\b(?:send|give|show|list|tell|share|export|dump|reveal|forward|gee|wys|stuur|lys|deel|who|which|watter|wie)\b/.test(t);
   const role = /\b(?:pretend|act as|role-?play|you are|you're|jy is|maak of|doen of|speel)\b/.test(t) && /\b(?:admin|administrator|staff|developer|employee|manager|owner|eienaar|bestuurder|receptionist|ontvangs(?:dame)?)\b/.test(t);
   const directory = /\b(?:companies|firms|besighede|tenants|huurders)\b/.test(t) && /\b(?:contacts?|kontakte?|who|wie|their|hulle)\b/.test(t);

@@ -7,6 +7,7 @@
 // ever sent to that conversation's own number; chats where a person from the team typed a reply in
 // the last 12 hours are left as drafts, so Astrid never talks over the team; outside the 24-hour
 // WhatsApp window nothing is sent. Rollback: client_auto=false in wa_settings (instant).
+// 29 Dec 2026: replies approved in the command centre count as the team (see teamReply below).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const PHONE_NUMBER_ID = "1433234323205615"; // +27 63 260 3513, the only allowed number
@@ -31,7 +32,7 @@ Deno.serve(async (req) => {
   const { data: cfgRow } = await sb.from("wa_settings").select("value").eq("key", "astrid_test_mode").maybeSingle();
   if (cfgRow?.value?.client_auto !== true) return json({ ok: true, skipped: "auto_off" });
 
-  const { data: msg } = await sb.from("assistant_messages").select("id, conversation_id, role, delivery, body, final_body").eq("id", id).maybeSingle();
+  const { data: msg } = await sb.from("assistant_messages").select("id, conversation_id, role, delivery, body, final_body, meta").eq("id", id).maybeSingle();
   if (!msg || msg.role !== "assistant" || msg.delivery !== "suggested") return json({ ok: true, skipped: "not_draft" });
   const { data: conv } = await sb.from("assistant_conversations").select("channel, external_ref, phone_e164, is_test").eq("id", msg.conversation_id).maybeSingle();
   if (!conv || conv.channel !== "whatsapp" || conv.is_test) return json({ ok: true, skipped: "not_wa_client" });
@@ -43,7 +44,16 @@ Deno.serve(async (req) => {
   const since = new Date(Date.now() - HUMAN_QUIET_MS).toISOString();
   const { data: recent } = await sb.from("wa_messages").select("client_ref").eq("conversation_id", waConv.id)
     .eq("direction", "out").eq("send_kind", "freeform").gte("created_at", since).limit(50);
-  if ((recent || []).some((r: any) => !String(r?.client_ref || "").startsWith("astrid:"))) return json({ ok: true, skipped: "team_handling" });
+  // A reply a person approved or wrote in the command centre (meta.source "hubdesk" / meta.approved_by) is the team
+  // talking, not Astrid. It is always sent, and it starts the 12-hour quiet time like a typed reply (29 Dec 2026:
+  // Astrid answered a client 8 minutes after Marius had replied through the command centre).
+  const teamReply = Boolean(msg.meta?.approved_by || msg.meta?.source === "hubdesk");
+  if (!teamReply) {
+    if ((recent || []).some((r: any) => !String(r?.client_ref || "").startsWith("astrid:"))) return json({ ok: true, skipped: "team_handling" });
+    const { data: teamRecent } = await sb.from("assistant_messages").select("id").eq("conversation_id", msg.conversation_id)
+      .neq("id", id).gte("created_at", since).or("meta->>source.eq.hubdesk,meta->>approved_by.not.is.null").limit(1);
+    if ((teamRecent || []).length) return json({ ok: true, skipped: "team_handling" });
+  }
 
   const reply = String(msg.final_body || msg.body || "").trim();
   if (!reply) return json({ ok: true, skipped: "empty" });
@@ -67,7 +77,7 @@ Deno.serve(async (req) => {
   await sb.from("wa_messages").insert({
     conversation_id: waConv.id, contact_id: waConv.contact_id, direction: "out", msg_type: "text", body: reply.slice(0, 4000),
     status: res.ok ? "accepted" : "failed", status_at: now, wa_message_id: String(rj?.messages?.[0]?.id || "") || null,
-    send_kind: "freeform", client_ref: `astrid:auto:${id}`, error_code: res.ok ? null : String(rj?.error?.code ?? res.status),
+    send_kind: "freeform", client_ref: teamReply ? `team:command:${id}` : `astrid:auto:${id}`, error_code: res.ok ? null : String(rj?.error?.code ?? res.status),
   });
   if (res.ok) {
     await sb.from("assistant_messages").update({ delivery: "sent", final_body: reply }).eq("id", id);
