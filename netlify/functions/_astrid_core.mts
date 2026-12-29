@@ -1216,6 +1216,12 @@ const HOLIDAY_VIEWING = /\b(?:viewings?|view (?:the )?(?:facilit\w*|offices?|spa
 const BOT_ASK = /\b(?:are you (?:a |an )?(?:bot|robot|ai|chat ?bot|human|real person|real|person|machine)|is this (?:a |an )?(?:bot|robot|ai|real person|human)|am i (?:talking|chatting|speaking) (?:to|with) (?:a |an )?(?:bot|robot|ai|human|real person|person|machine)|is jy '?n (?:bot|robot|mens)|praat ek met '?n (?:bot|robot|mens|masjien))\b/i;
 const OWN_BOOKING = /\b(?:my|our|ons|my) (?:booking|reservation|bespreking)\b|\b(?:i|we|ek|ons)(?: have| had| already)? (?:booked|reserved|paid for|bespreek|betaal)\b/i;
 const BOOKING_TROUBLE = /\b(?:cancel|cancell?ation|reschedul|move (?:it|my|our)|change (?:it|my|our|the date)|closed|what happened|not available|unavailable|says|refund|kanselleer|skuif|verander|gesluit|toe)\b/i;
+// A long enquiry with several questions (29 Dec 2026, tutoring company): the fixed one-topic answers step aside so
+// the full answer covers every question instead of replying to one keyword.
+export function manyAsks(message: string): boolean {
+  const t = String(message || "");
+  return (t.match(/\?/g) || []).length >= 2 || t.split(/\s+/).filter(Boolean).length > 40;
+}
 export function quickAnswer(message: string, o: { now: Date; channel: string; activeBooking: boolean }): Turn | null {
   const t = String(message || "").replace(/[\u2019]/g, "'");
   const mk = (reply: string, escalate: boolean, reason: string, summary = ""): Turn => {
@@ -1238,9 +1244,8 @@ export function quickAnswer(message: string, o: { now: Date; channel: string; ac
   // Tshepo, 29 Dec 2026: a tour asked for 4 January or later is fine (the team confirms it), and a long enquiry with
   // several questions goes to the full answer, so the fixed reply never swallows the rest of the message.
   const tourDay = Live.parseDate(message, o.now);
-  const manyAsks = (t.match(/\?/g) || []).length >= 2 || t.split(/\s+/).filter(Boolean).length > 40;
   if (todayQ >= HOLIDAY_SERVICE.from && todayQ <= HOLIDAY_SERVICE.to && HOLIDAY_VIEWING.test(t) && !OWN_BOOKING.test(t)
-    && !(tourDay && tourDay > HOLIDAY_SERVICE.to) && !manyAsks) {
+    && !(tourDay && tourDay > HOLIDAY_SERVICE.to) && !manyAsks(message)) {
     const reply = "We're not doing viewings or tours over the holidays, so I'm afraid there's no one on site to show you around or let you in for a look.\n\n"
       + "If you'd like to work from the Hub, you can book a hot desk online and your access details come to you by WhatsApp and email once it's paid:\n" + LINKS.hotDesk + "\n\n"
       + "The team is back on Monday, 4 January. You can book a tour for then here:\n" + LINKS.office;
@@ -1312,7 +1317,8 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
     : await Classify.classify(message, { now, draft: r.draft, env: envGet });
   if (classified.usage && classified.source === "llm") await recordTurn(now, classified.usage);
   const llm = classified.source === "llm";
-  const guided = guideReply(message, now);
+  const longAsk = manyAsks(message);
+  const guided = longAsk && !Live.isComplaint(message) ? null : guideReply(message, now);
   const officeOnly = !activeBooking && blocksOfficeBooking(message);
   // "A desk for a week starting 4 January" is a price question about week options, not a one-day booking.
   const weekAsk = !activeBooking && Live.productOf(message) === "desk" && WEEK_RE.test(message.toLowerCase()) && !NOT_A_WEEK.test(message)
@@ -1371,7 +1377,7 @@ export async function runTurn(r: TurnRequest, onDelta?: (chunk: string) => void,
   }
   if (booked && booked.handoff) live = null;
   const talk = smallTalk(message);
-  const topic = talk ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {
+  const topic = talk || (longAsk && !Live.isComplaint(message)) ? null : await topicAnswer(message, talk ? "en" : detected, { now, io: await ioP, live }).catch((err) => {
     console.error("astrid topic failed:", String(err && (err as Error).message || err).slice(0, 160));
     return null;
   });
@@ -1625,7 +1631,7 @@ function guideReply(message: string, _now: Date): TopicResult | null {
   if (/\b(?:deposit|deposito)\b/.test(t) && /\b(?:refund|terug|back|money|geld)\b/.test(t)) return hand("I'm sorry. A deposit refund is something Christel handles, and I will hand this to her.", "billing");
   if (/double[\s-]?charg|charg(?:e|ed)(?:\s+\w+){0,3}\s+twice|billed(?:\s+\w+){0,3}\s+twice|twee keer/.test(t)) return hand("I'm sorry you were charged twice. I'll hand the billing to Christel.", "billing");
   if (wifiComplaint(t)) return hand("I'm sorry the Wi-Fi let you down. I'll hand this to Christel rather than guess at a fix.", "complaint");
-  if (/\b(?:noise|noisy|loud|geraas|lawaai|lawaaierig|raserig|te hard|harde musiek)\b/.test(t)) return hand("I'm sorry about the noise. I'll hand this to Christel.", "complaint");
+  if (/\b(?:noise|noisy|loud|geraas|lawaai|lawaaierig|raserig|te hard|harde musiek)\b/.test(t) && !/\b(?:would need|need to be|consider\w*|teaching|tutor\w*|lessons?|sessions?|out loud|quiet(?:er)? (?:space|spot|room|zone|place))\b/.test(t)) return hand("I'm sorry about the noise. I'll hand this to Christel.", "complaint");
   if (/\b(?:idiot|stupid|useless|moron|hate you|idioot|dom|vrot)\b/.test(t)) return hand("I'm sorry that landed badly. I'll hand this to Christel.", "complaint");
   if (Live.signals(message).wants_person || (/\b(?:speak|talk)\s+to\b/.test(t) && /\b(?:person|human|someone|manager|real)\b/.test(t))) return hand("I'll ask Christel to reply. I've passed your message on to the team.", "person");
   if (Live.isComplaint(t)) return hand("I'm sorry this has been a poor experience. I'll hand it to Christel.", "complaint");
